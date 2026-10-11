@@ -31,10 +31,12 @@
 // it observed afterwards were never loaded. A class extending IntersectionObserver lost its own
 // methods, because the hook built a native instance whatever the class.
 //
-// The methods are now replaced once on the prototype, the observers are held through weak
-// references, and their targets are kept in a set keyed by the observer, so that what the page drops
-// is released. The stub IntersectionObserver below never calls back by itself: the only calls this
-// suite sees are the ones the hook makes.
+// The methods are now replaced once on the prototype, and the observers and their targets are held
+// through weak references, so that what the page drops is released: in Chrome and Firefox, an
+// element still in the document stays reachable through one, and a detached element does not. The
+// observers are recorded only in the top window, the one where they are called. The stub
+// IntersectionObserver below never calls back by itself: the only calls this suite sees are the ones
+// the hook makes.
 
 const LOAD_DEFERRED_CONTENT_START_EVENT = "single-file-load-deferred-content-start";
 const LOAD_DEFERRED_CONTENT_END_EVENT = "single-file-load-deferred-content-end";
@@ -127,6 +129,23 @@ check("the replaced IntersectionObserver still looks native",
 }
 
 {
+	const targets = [];
+	const observer = new IntersectionObserver(entries => entries.forEach(entry => targets.push(entry.target)));
+	const target = new StubElement();
+	observer.observe(target);
+	observer.unobserve(target);
+	observer.observe(target);
+	loadDeferredContent();
+	check("a target observed again after it was unobserved is reported", sameTargets(targets, [target]));
+	targets.length = 0;
+	observer.disconnect();
+	observer.observe(target);
+	loadDeferredContent();
+	check("a target observed again after a disconnection is reported", sameTargets(targets, [target]));
+	observer.disconnect();
+}
+
+{
 	let error;
 	try {
 		IntersectionObserver.prototype.observe.call({}, new StubElement());
@@ -134,6 +153,16 @@ check("the replaced IntersectionObserver still looks native",
 		error = thrownError;
 	}
 	check("an error thrown by the native method is thrown to the caller", error instanceof TypeError);
+}
+
+// the observers are only called in the top window, so a frame does not record them
+{
+	const top = globalThis.top;
+	globalThis.top = {};
+	globalThis.IntersectionObserver = NativeIntersectionObserver;
+	new Function(await Deno.readTextFile(HOOK_PATH))();
+	check("the hook leaves IntersectionObserver alone in a frame", globalThis.IntersectionObserver === NativeIntersectionObserver);
+	globalThis.top = top;
 }
 
 console.log(failures ? `\n${failures} check(s) FAILED` : "\nall checks passed");

@@ -51,6 +51,7 @@
 	const GET_WORKLETS_REQUEST_EVENT = "single-file-request-get-worklets";
 	const GET_WORKLETS_RESPONSE_EVENT = "single-file-response-get-worklets";
 	const BOOTSTRAP_EVENT = "single-file-bootstrap";
+	const DOCUMENT_OPEN_EVENT = "single-file-document-open";
 	const DOCUMENT_OPEN_METHOD_NAMES = ["open", "write", "writeln"];
 	const FONT_STYLE_PROPERTIES = {
 		family: "font-family",
@@ -95,9 +96,10 @@
 	const ArrayBuffer = globalThis.ArrayBuffer;
 	const WeakRef = globalThis.WeakRef;
 	const FinalizationRegistry = globalThis.FinalizationRegistry;
+	const queueMicrotask = globalThis.queueMicrotask;
 
-	// the observers are referenced weakly and their data is keyed by them, so recording what a
-	// page observes does not keep alive an observer or a target the page has dropped
+	// the observers and their targets are referenced weakly, so recording what a page observes does
+	// not keep alive an observer or a target the page has dropped
 	const observers = new Set();
 	const observersData = new WeakMap();
 	const fontFaces = new Map();
@@ -131,37 +133,54 @@
 		document.addEventListener(GET_FONTS_REQUEST_EVENT, onGetFontsRequest);
 		document.addEventListener(GET_WORKLETS_REQUEST_EVENT, onGetWorkletsRequest);
 		document.addEventListener(BOOTSTRAP_EVENT, onBootstrap);
+		document.addEventListener(DOCUMENT_OPEN_EVENT, onDocumentOpen);
+	}
+
+	function onDocumentOpen() {
+		queueMicrotask(init);
 	}
 
 	// opening a document removes every listener of the document and of the window. open() always
-	// does it, and write() and writeln() do it when they are called on a document whose parsing has
-	// ended, which replaces its root element, so the listeners are added back after these calls
-	// rather than by observing the document until a capture needs them
+	// does it, and write() and writeln() do it when the document is not being parsed, so these calls
+	// are announced on the document they open, to the listeners of every world, which add themselves
+	// back once the call has returned, rather than observing the document until a capture needs them
 	function hookDocumentOpen() {
 		DOCUMENT_OPEN_METHOD_NAMES.forEach(methodName => {
 			let prototype = Object.getPrototypeOf(document);
 			while (prototype && !Object.prototype.hasOwnProperty.call(prototype, methodName)) {
 				prototype = Object.getPrototypeOf(prototype);
 			}
-			const method = prototype && prototype[methodName];
-			if (typeof method == "function") {
-				prototype[methodName] = function () {
-					try {
-						const documentElement = this.documentElement;
-						const result = method.apply(this, arguments);
-						if (this == document && (methodName == "open" || this.documentElement != documentElement)) {
-							init();
+			if (prototype) {
+				hookMethod(prototype, methodName, function (method, args) {
+					if (methodName == "open" || this.readyState != "loading" || !this.currentScript) {
+						try {
+							this.dispatchEvent(new CustomEvent(DOCUMENT_OPEN_EVENT));
+							// eslint-disable-next-line no-unused-vars
+						} catch (error) {
+							// ignored
 						}
-						return result;
-					} catch (error) {
-						error.stack = error.message + "\n" + "    \n" + error.stack.trim().split("\n").slice(-1).join("\n");
-						throw error;
 					}
-				};
-				prototype[methodName].toString = function () { return "function " + methodName + "() { [native code] }"; };
-				setFunctionName(prototype[methodName], methodName);
+					return method.apply(this, args);
+				});
 			}
 		});
+	}
+
+	function hookMethod(target, methodName, hook) {
+		const method = target[methodName];
+		if (typeof method == "function") {
+			target[methodName] = function () {
+				try {
+					return hook.call(this, method, arguments);
+				} catch (error) {
+					error.stack = error.message + "\n" + "    \n" + error.stack.trim().split("\n").slice(-1).join("\n");
+					throw error;
+				}
+			};
+			target[methodName].toString = function () { return "function " + methodName + "() { [native code] }"; };
+			setFunctionName(target[methodName], methodName);
+			Object.defineProperty(target[methodName], "length", { value: method.length, configurable: true });
+		}
 	}
 
 	function onLoadDeferredContentStart(event) {
@@ -381,13 +400,14 @@
 			dispatchResizeEvent();
 			const docBoundingRect = scrollingElement.getBoundingClientRect();
 			if (globalThis.window == globalThis.window.top) {
-				Array.from(observers).forEach(observerReference => {
+				[...observers].forEach(observerReference => {
 					const intersectionObserver = observerReference.deref();
 					const observer = intersectionObserver && observersData.get(intersectionObserver);
-					if (observer && observer.targetElements.size) {
+					const targetElements = observer ? [...observer.targetElements].map(targetReference => targetReference.deref()).filter(targetElement => targetElement) : [];
+					if (targetElements.length) {
 						const getBoundingClientRectDefined = observer.options && observer.options.root && observer.options.root.getBoundingClientRect;
 						const rootBoundingRect = getBoundingClientRectDefined && observer.options.root.getBoundingClientRect();
-						const params = Array.from(observer.targetElements).map(target => {
+						const params = targetElements.map(target => {
 							const boundingClientRect = target.getBoundingClientRect();
 							const isIntersecting = true;
 							const intersectionRatio = 1;
@@ -469,7 +489,7 @@
 				if (!new.target) {
 					return origFontFace();
 				}
-				const fontFace = new origFontFace(family, source, ...args);
+				const fontFace = Reflect.construct(origFontFace, [family, source, ...args], new.target);
 				addFontFace(fontFace, source);
 				return fontFace;
 			} catch (error) {
@@ -507,21 +527,22 @@
 		setFunctionName(document.fonts.clear, "clear");
 	}
 
-	// observers are only recorded here: they are called with every target they observe when deferred
-	// content is loaded. The observe(), unobserve() and disconnect() methods are replaced once on the
-	// prototype instead of on each instance, and an observer stays recorded when its last target is
-	// unobserved, so that the targets it observes later are not missed
-	if (globalThis.IntersectionObserver && WeakRef && FinalizationRegistry) {
+	// observers are only recorded here, in the top window, where deferred content is loaded by calling
+	// them with every target they observe. The observe(), unobserve() and disconnect() methods are
+	// replaced once on the prototype instead of on each instance, and an observer stays recorded when
+	// its last target is unobserved, so that the targets it observes later are not missed
+	if (globalThis.window == globalThis.top && globalThis.IntersectionObserver && WeakRef && FinalizationRegistry) {
 		const origIntersectionObserver = globalThis.IntersectionObserver;
 		const intersectionObserverPrototype = origIntersectionObserver.prototype;
 		const observersRegistry = new FinalizationRegistry(observerReference => observers.delete(observerReference));
+		const targetsRegistry = new FinalizationRegistry(({ targetElements, targetReference }) => targetElements.delete(targetReference));
 		globalThis.IntersectionObserver = function IntersectionObserver(callback) {
 			try {
 				const intersectionObserver = Reflect.construct(origIntersectionObserver, arguments, new.target || origIntersectionObserver);
 				const observerReference = new WeakRef(intersectionObserver);
 				observers.add(observerReference);
 				observersRegistry.register(intersectionObserver, observerReference);
-				observersData.set(intersectionObserver, { callback, options: arguments[1], targetElements: new Set() });
+				observersData.set(intersectionObserver, { callback, options: arguments[1], targetElements: new Set(), targetReferences: new WeakMap() });
 				return intersectionObserver;
 			} catch (error) {
 				error.stack = error.message + "\n" + "    \n" + error.stack.trim().split("\n").slice(-1).join("\n");
@@ -531,31 +552,38 @@
 		globalThis.IntersectionObserver.prototype = intersectionObserverPrototype;
 		globalThis.IntersectionObserver.toString = function () { return "function IntersectionObserver() { [native code] }"; };
 		setFunctionName(globalThis.IntersectionObserver, "IntersectionObserver");
-		hookIntersectionObserverMethod(intersectionObserverPrototype, "observe", (targetElements, targetElement) => targetElements.add(targetElement));
-		hookIntersectionObserverMethod(intersectionObserverPrototype, "unobserve", (targetElements, targetElement) => targetElements.delete(targetElement));
-		hookIntersectionObserverMethod(intersectionObserverPrototype, "disconnect", targetElements => targetElements.clear());
+		hookIntersectionObserverMethod(intersectionObserverPrototype, "observe", (observer, targetElement) => {
+			if (!observer.targetReferences.has(targetElement)) {
+				const targetReference = new WeakRef(targetElement);
+				observer.targetReferences.set(targetElement, targetReference);
+				observer.targetElements.add(targetReference);
+				targetsRegistry.register(targetElement, { targetElements: observer.targetElements, targetReference }, targetReference);
+			}
+		});
+		hookIntersectionObserverMethod(intersectionObserverPrototype, "unobserve", (observer, targetElement) => {
+			const targetReference = observer.targetReferences.get(targetElement);
+			if (targetReference) {
+				observer.targetReferences.delete(targetElement);
+				observer.targetElements.delete(targetReference);
+				targetsRegistry.unregister(targetReference);
+			}
+		});
+		hookIntersectionObserverMethod(intersectionObserverPrototype, "disconnect", observer => {
+			observer.targetElements.forEach(targetReference => targetsRegistry.unregister(targetReference));
+			observer.targetElements.clear();
+			observer.targetReferences = new WeakMap();
+		});
 	}
 
-	function hookIntersectionObserverMethod(prototype, methodName, updateTargetElements) {
-		const method = prototype[methodName];
-		if (typeof method == "function") {
-			prototype[methodName] = function () {
-				try {
-					const result = method.apply(this, arguments);
-					const observer = observersData.get(this);
-					if (observer) {
-						updateTargetElements(observer.targetElements, arguments[0]);
-					}
-					return result;
-				} catch (error) {
-					error.stack = error.message + "\n" + "    \n" + error.stack.trim().split("\n").slice(-1).join("\n");
-					throw error;
-				}
-			};
-			prototype[methodName].toString = function () { return "function " + methodName + "() { [native code] }"; };
-			setFunctionName(prototype[methodName], methodName);
-			Object.defineProperty(prototype[methodName], "length", { value: method.length, configurable: true });
-		}
+	function hookIntersectionObserverMethod(prototype, methodName, updateObserver) {
+		hookMethod(prototype, methodName, function (method, args) {
+			const result = method.apply(this, args);
+			const observer = observersData.get(this);
+			if (observer) {
+				updateObserver(observer, args[0]);
+			}
+			return result;
+		});
 	}
 
 	const originalReplaceSync = CSSStyleSheet.prototype.replaceSync;
@@ -665,17 +693,17 @@
 	}
 
 	function onGetFontsRequest() {
-		const fontsData = Array.from(fontFaces.values()).map(fontData => {
+		const fontsData = [...fontFaces.values()].map(fontData => {
 			if (fontData.source instanceof Uint8Array) {
 				fontData.source = "url(data:application/octet-stream;base64," + getBase64(fontData.source) + ")";
 			}
 			return Object.assign({}, fontData.descriptors, { src: fontData.source });
 		});
-		document.dispatchEvent(new CustomEvent(GET_FONTS_RESPONSE_EVENT, { detail: JSON.stringify(fontsData) }));
+		document.dispatchEvent(new CustomEvent(GET_FONTS_RESPONSE_EVENT, { detail: fontsData }));
 	}
 
 	function onGetWorkletsRequest() {
-		document.dispatchEvent(new CustomEvent(GET_WORKLETS_RESPONSE_EVENT, { detail: JSON.stringify(Array.from(worklets.values())) }));
+		document.dispatchEvent(new CustomEvent(GET_WORKLETS_RESPONSE_EVENT, { detail: [...worklets.values()] }));
 	}
 
 	// the face is recorded while the page waits for the constructor, so nothing thrown here may reach
@@ -704,10 +732,10 @@
 	// a binary source is copied when the face is created, because the page can detach or reuse its
 	// buffer afterwards, and it is encoded only when a capture asks for it
 	function getFontSource(source) {
-		if (source instanceof ArrayBuffer) {
-			return new Uint8Array(source.slice(0));
-		} else if (ArrayBuffer.isView(source)) {
+		if (ArrayBuffer.isView(source)) {
 			return new Uint8Array(source.buffer, source.byteOffset, source.byteLength).slice();
+		} else if (source instanceof ArrayBuffer || Object.prototype.toString.call(source) == "[object ArrayBuffer]") {
+			return new Uint8Array(source).slice();
 		} else {
 			return source;
 		}

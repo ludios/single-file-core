@@ -122,6 +122,36 @@ check("no face is reported before one is created", getFontsData().length === 0);
 		detail && detail.src === "url(data:application/octet-stream;base64," + btoa("wOFF") + ")");
 }
 
+// The page world answered with JSON at first, built with the page's own prototypes. Prototype.js
+// defines Array.prototype.toJSON, which made the answer a string that failed every save of the page,
+// and replaces Array.from with $A, which returns nothing for the values of a Map. It now answers with
+// objects, which the browser copies to the extension's world. In this harness both worlds share one
+// realm, so the $A below is the one the extension's world sees too: it copies an array, as $A does.
+{
+	const { from } = Array;
+	const descriptor = Object.getOwnPropertyDescriptor(Array.prototype, "toJSON");
+	Array.from = iterable => {
+		const length = (iterable && iterable.length) || 0, results = new Array(length);
+		for (let index = 0; index < length; index++) {
+			results[index] = iterable[index];
+		}
+		return results;
+	};
+	Array.prototype.toJSON = function () { return "[" + this.join(",") + "]"; };
+	const fontsData = getFontsData();
+	Array.from = from;
+	if (descriptor) {
+		Object.defineProperty(Array.prototype, "toJSON", descriptor);
+	} else {
+		delete Array.prototype.toJSON;
+	}
+	check("the faces are reported when the page replaces Array.from and defines Array.prototype.toJSON",
+		Array.isArray(fontsData) && fontsData.some(fontData => fontData["font-family"] === "\"Goudy Bookletter 1911\""));
+}
+
+// a frame read by its parent is asked for its own faces, not for those of the parent
+check("a document without the page-world hook reports no face", getFontsData(new globalThis.Document()).length === 0);
+
 // the face is recorded while the page waits for the constructor, which used to report it later
 {
 	const buffer = new ArrayBuffer(4);
@@ -206,7 +236,7 @@ function installStubs() {
 			}
 		}
 		dispatchEvent(event) {
-			Array.from(this.listeners.get(event.type) || []).forEach(listener => listener(event));
+			[...(this.listeners.get(event.type) || [])].forEach(listener => listener(event));
 			return true;
 		}
 		querySelectorAll() {

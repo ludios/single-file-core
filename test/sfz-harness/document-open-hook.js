@@ -23,15 +23,17 @@
 
 // The page-world hook answers the extension through listeners on the document, and opening a
 // document removes every listener of the document and of the window: document.open() always does it,
-// and write() or writeln() do it when they are called after the parsing of the document has ended. A
-// self-extracting page displays itself that way. The hook used to observe the children of the
-// document for as long as the page lived, to add its listeners back when they changed, so every page
-// had an observer before anything was saved. It now adds them back after the calls that reopen the
-// document. The stub document below models the one rule this turns on: reopening it removes its
-// listeners and replaces its root element.
+// and write() or writeln() do it when the document is not being parsed. A self-extracting page
+// displays itself that way. The hook used to observe the children of the document for as long as the
+// page lived, to add its listeners back when they changed, so every page had an observer before
+// anything was saved. It now announces these calls on the document they open, before the listeners
+// are removed, and the listeners of every world add themselves back once the call has returned. The
+// stub document below models the rules this turns on: reopening it removes its listeners, and
+// write() reopens it unless it is being parsed.
 
 const FETCH_SUPPORTED_REQUEST_EVENT = "single-file-request-fetch-supported";
 const FETCH_SUPPORTED_RESPONSE_EVENT = "single-file-response-fetch-supported";
+const DOCUMENT_OPEN_EVENT = "single-file-document-open";
 const HOOK_PATH = new URL("../../processors/hooks/content/content-hooks-frames-web.js", import.meta.url);
 
 let failures = 0, mutationObservers = 0, addedListeners = 0;
@@ -51,48 +53,83 @@ check("the hook answers a request once loaded", isAnswered());
 });
 
 {
+	let listenedWhenAnnounced;
+	document.addEventListener(DOCUMENT_OPEN_EVENT, () => listenedWhenAnnounced = document.listeners.has(FETCH_SUPPORTED_REQUEST_EVENT));
 	const result = document.open();
 	check("open() returns what the native method returns", result === document);
-	check("the hook still answers a request after open()", isAnswered());
-	document.write("<p>");
+	check("open() is announced while the listeners are still there", listenedWhenAnnounced === true);
+	check("the listeners are removed by open() itself", !isAnswered());
+	await nextMicrotask();
+	check("the hook answers a request again once open() has returned", isAnswered());
 	document.close();
 }
 
 {
 	document.open();
 	document.open();
-	check("the hook still answers a request after open() is called on a document already opened", isAnswered());
+	await nextMicrotask();
+	check("the hook answers a request after open() is called on a document already opened", isAnswered());
 	document.close();
 }
 
-// the first write() after open() creates the root element, which the hook cannot tell from a write()
-// that reopened the document, so it adds its listeners again, which adds nothing to the document
 {
 	document.open();
-	document.write("<p>");
+	await nextMicrotask();
+	const announcements = countAnnouncements(document);
 	const listeners = addedListeners;
+	document.currentScript = {};
 	document.write("<p>");
 	document.writeln("<p>");
-	check("write() and writeln() add nothing while the document is parsed", addedListeners === listeners);
+	document.currentScript = null;
+	await nextMicrotask();
+	check("write() and writeln() from a script the document is parsing are not announced", announcements() === 0);
+	check("and add no listener", addedListeners === listeners);
 	document.close();
 }
 
 {
 	document.write("<p>");
-	check("the hook still answers a request after write() reopens a parsed document", isAnswered());
+	await nextMicrotask();
+	check("the hook answers a request after write() reopens a parsed document", isAnswered());
 	document.close();
 	document.writeln("<p>");
-	check("the hook still answers a request after writeln() reopens a parsed document", isAnswered());
+	await nextMicrotask();
+	check("the hook answers a request after writeln() reopens a parsed document", isAnswered());
+}
+
+// a timer or an event handler can write while the document is loading, with no script being parsed
+{
+	document.readyState = "loading";
+	document.write("<p>");
+	await nextMicrotask();
+	check("the hook answers a request after write() reopens a loading document from outside a script", isAnswered());
 	document.close();
 }
 
+// a parent page can call these methods on the document of a frame, through its own prototype
 {
 	const otherDocument = new StubDocument();
+	const announcements = countAnnouncements(otherDocument);
 	const listeners = addedListeners;
 	otherDocument.open();
-	otherDocument.write("<p>");
+	await nextMicrotask();
+	check("reopening another document is announced on that document", announcements() === 1);
+	check("and adds nothing to this one", addedListeners === listeners);
 	otherDocument.close();
-	check("reopening another document adds nothing to this one", addedListeners === listeners && !otherDocument.listeners.size);
+}
+
+{
+	document.failToListen = true;
+	let error;
+	try {
+		document.open();
+	} catch (thrownError) {
+		error = thrownError;
+	}
+	document.failToListen = false;
+	check("adding the listeners back cannot make the page's call throw", !error);
+	await nextMicrotask();
+	document.close();
 }
 
 {
@@ -119,6 +156,16 @@ function isAnswered() {
 	return answered;
 }
 
+function countAnnouncements(doc) {
+	let count = 0;
+	doc.addEventListener(DOCUMENT_OPEN_EVENT, () => count++);
+	return () => count;
+}
+
+function nextMicrotask() {
+	return new Promise(resolve => setTimeout(resolve, 0));
+}
+
 function check(label, condition) {
 	if (!condition) {
 		failures++;
@@ -127,8 +174,7 @@ function check(label, condition) {
 }
 
 // the stub models only what the hook touches while it installs itself, and a document whose open(),
-// write() and writeln() follow the rules above: reopening it leaves it without a root element until
-// something is written; it is deliberately not a DOM
+// write() and writeln() follow the rules above; it is deliberately not a DOM
 function installStubs() {
 	class StubDocumentBase {
 		open() {
@@ -141,34 +187,34 @@ function installStubs() {
 			return this;
 		}
 		write() {
-			if (!this.parsing) {
+			if (!this.currentScript) {
 				this.reopen();
-			}
-			if (!this.documentElement) {
-				this.documentElement = {};
 			}
 		}
 		writeln() {
 			this.write();
 		}
 		close() {
-			this.parsing = false;
+			this.readyState = "complete";
 		}
 	}
 	class StubDocument extends StubDocumentBase {
 		constructor() {
 			super();
 			this.listeners = new Map();
+			this.readyState = "complete";
+			this.currentScript = null;
 			this.documentElement = {};
-			this.parsing = false;
 			this.fonts = { add() { }, delete() { return true; }, clear() { }, forEach() { } };
 		}
 		reopen() {
 			this.listeners.clear();
-			this.documentElement = null;
-			this.parsing = true;
+			this.readyState = "loading";
 		}
 		addEventListener(type, listener) {
+			if (this.failToListen) {
+				throw new Error("the page broke addEventListener");
+			}
 			if (this == globalThis.document) {
 				addedListeners++;
 			}

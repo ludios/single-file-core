@@ -42,7 +42,6 @@ const GET_WORKLETS_RESPONSE_EVENT = "single-file-response-get-worklets";
 
 const CustomEvent = globalThis.CustomEvent;
 const document = globalThis.document;
-const Document = globalThis.Document;
 const JSON = globalThis.JSON;
 
 export {
@@ -55,30 +54,37 @@ export {
 	IMAGE_LOADED_EVENT
 };
 
-// the fonts and the worklets are recorded in the page world, which is asked for them only when a
-// capture needs them, so nothing in this world has to listen to the page before
-function getFontsData() {
-	return requestPageData(GET_FONTS_REQUEST_EVENT, GET_FONTS_RESPONSE_EVENT);
+// the fonts and the worklets are recorded in the page world of each document, which is asked for them
+// only when a capture needs them, so nothing in this world has to listen to the page before
+function getFontsData(doc = document) {
+	return requestPageData(doc, GET_FONTS_REQUEST_EVENT, GET_FONTS_RESPONSE_EVENT);
 }
 
-function getWorkletsData() {
-	return requestPageData(GET_WORKLETS_REQUEST_EVENT, GET_WORKLETS_RESPONSE_EVENT);
+function getWorkletsData(doc = document) {
+	return requestPageData(doc, GET_WORKLETS_REQUEST_EVENT, GET_WORKLETS_RESPONSE_EVENT);
 }
 
-function requestPageData(requestEventName, responseEventName) {
+// the page world answers with objects rather than JSON, which it would build with the page's own
+// prototypes, and they are copied here
+function requestPageData(doc, requestEventName, responseEventName) {
 	let data = [];
-	if (document instanceof Document) {
+	if (doc && typeof doc.dispatchEvent == "function") {
 		const onResponse = event => {
 			try {
-				data = JSON.parse(event.detail);
+				data = Array.from(event.detail || [], item => Object.assign({}, item));
 				// eslint-disable-next-line no-unused-vars
 			} catch (error) {
 				// ignored
 			}
 		};
-		document.addEventListener(responseEventName, onResponse);
-		document.dispatchEvent(new CustomEvent(requestEventName));
-		document.removeEventListener(responseEventName, onResponse);
+		doc.addEventListener(responseEventName, onResponse);
+		try {
+			doc.dispatchEvent(new CustomEvent(requestEventName));
+			// eslint-disable-next-line no-unused-vars
+		} catch (error) {
+			// ignored
+		}
+		doc.removeEventListener(responseEventName, onResponse);
 	}
 	return data;
 }

@@ -52,6 +52,7 @@ const INIT_REQUEST_MESSAGE = "singlefile.frameTree.initRequest";
 const ACK_INIT_REQUEST_MESSAGE = "singlefile.frameTree.ackInitRequest";
 const CLEANUP_REQUEST_MESSAGE = "singlefile.frameTree.cleanupRequest";
 const INIT_RESPONSE_MESSAGE = "singlefile.frameTree.initResponse";
+const DOCUMENT_OPEN_EVENT = "single-file-document-open";
 const TARGET_ORIGIN = "*";
 const TIMEOUT_INIT_REQUEST_MESSAGE = 5000;
 const TIMEOUT_INIT_RESPONSE_MESSAGE = 10000;
@@ -86,11 +87,7 @@ if (TOP_WINDOW) {
 		});
 	}
 }
-// document.open() removes these listeners, and the document is not observed until a capture to add
-// them back: a frame whose document is reopened by its parent has the origin of its parent, which
-// reads it directly, and the frame scripts injected when the page is saved add them back otherwise
 init();
-initUserScriptHandler();
 
 export {
 	getAsync,
@@ -100,8 +97,18 @@ export {
 	TIMEOUT_INIT_REQUEST_MESSAGE
 };
 
+// reopening the document removes these listeners, and the page-world hook announces the calls that
+// reopen it, so they are added back once the call has returned
 function init() {
 	globalThis.addEventListener("message", onMessage, true);
+	initUserScriptHandler();
+	if (document) {
+		document.addEventListener(DOCUMENT_OPEN_EVENT, onDocumentOpen);
+	}
+}
+
+function onDocumentOpen() {
+	Promise.resolve().then(init);
 }
 
 async function onMessage(event) {

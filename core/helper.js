@@ -364,8 +364,8 @@ function preProcessDoc(doc, win, options) {
 	}
 	return {
 		canvases: elementsInfo.canvases,
-		fonts: getFontsData(),
-		worklets: getWorkletsData(),
+		fonts: getFontsData(doc),
+		worklets: getWorkletsData(doc),
 		stylesheets: getStylesheetsData(doc, elementsInfo.markedElements),
 		linkStylesheets,
 		images: elementsInfo.images,
@@ -1331,12 +1331,12 @@ function getWidth(styleName, computedStyle) {
 	}
 }
 
-function getFontsData() {
-	return hooksFrames.getFontsData();
+function getFontsData(doc) {
+	return hooksFrames.getFontsData(doc);
 }
 
-function getWorkletsData() {
-	return hooksFrames.getWorkletsData();
+function getWorkletsData(doc) {
+	return hooksFrames.getWorkletsData(doc);
 }
 
 function serialize(doc) {
