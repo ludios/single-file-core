@@ -46,11 +46,12 @@
 	const UNREGISTER_GET_ADOPTED_STYLESHEETS_REQUEST_EVENT = "single-file-unregister-request-get-adopted-stylesheets";
 	const GET_ADOPTED_STYLESHEETS_RESPONSE_EVENT = "single-file-response-get-adopted-stylesheets";
 	const CLEAR_ADOPTED_STYLESHEETS_CACHE_EVENT = "single-file-clear-adopted-stylesheets-cache";
-	const NEW_FONT_FACE_EVENT = "single-file-new-font-face";
-	const DELETE_FONT_EVENT = "single-file-delete-font";
-	const CLEAR_FONTS_EVENT = "single-file-clear-fonts";
-	const NEW_WORKLET_EVENT = "single-file-new-worklet";
+	const GET_FONTS_REQUEST_EVENT = "single-file-request-get-fonts";
+	const GET_FONTS_RESPONSE_EVENT = "single-file-response-get-fonts";
+	const GET_WORKLETS_REQUEST_EVENT = "single-file-request-get-worklets";
+	const GET_WORKLETS_RESPONSE_EVENT = "single-file-response-get-worklets";
 	const BOOTSTRAP_EVENT = "single-file-bootstrap";
+	const DOCUMENT_OPEN_METHOD_NAMES = ["open", "write", "writeln"];
 	const FONT_STYLE_PROPERTIES = {
 		family: "font-family",
 		ascentOverride: "ascent-override",
@@ -89,12 +90,14 @@
 	const Uint8Array = globalThis.Uint8Array;
 	const btoa = globalThis.btoa;
 	const JSON = globalThis.JSON;
-	const MutationObserver = globalThis.MutationObserver;
 	const URL = globalThis.URL;
 	const CSSStyleSheet = globalThis.CSSStyleSheet;
+	const ArrayBuffer = globalThis.ArrayBuffer;
 
 	const observers = new Map();
 	const observedElements = new Map();
+	const fontFaces = new Map();
+	const worklets = new Map();
 
 	let dispatchScrollEvent;
 	let adoptedStylesheetsData = new WeakMap();
@@ -102,7 +105,7 @@
 	const shadowRootsData = new WeakMap();
 
 	init();
-	new MutationObserver(init).observe(document, { childList: true });
+	hookDocumentOpen();
 
 	function init() {
 		document.addEventListener(LOAD_DEFERRED_CONTENT_START_EVENT, onLoadDeferredContentStart);
@@ -121,7 +124,40 @@
 		document.addEventListener(FETCH_REQUEST_EVENT, onFetchRequest);
 		document.addEventListener(GET_ADOPTED_STYLESHEETS_REQUEST_EVENT, getAdoptedStylesheetsListener);
 		document.addEventListener(CLEAR_ADOPTED_STYLESHEETS_CACHE_EVENT, clearAdoptedStylesheetsCache);
+		document.addEventListener(GET_FONTS_REQUEST_EVENT, onGetFontsRequest);
+		document.addEventListener(GET_WORKLETS_REQUEST_EVENT, onGetWorkletsRequest);
 		document.addEventListener(BOOTSTRAP_EVENT, onBootstrap);
+	}
+
+	// opening a document removes every listener of the document and of the window. open() always
+	// does it, and write() and writeln() do it when they are called on a document whose parsing has
+	// ended, which replaces its root element, so the listeners are added back after these calls
+	// rather than by observing the document until a capture needs them
+	function hookDocumentOpen() {
+		DOCUMENT_OPEN_METHOD_NAMES.forEach(methodName => {
+			let prototype = Object.getPrototypeOf(document);
+			while (prototype && !Object.prototype.hasOwnProperty.call(prototype, methodName)) {
+				prototype = Object.getPrototypeOf(prototype);
+			}
+			const method = prototype && prototype[methodName];
+			if (typeof method == "function") {
+				prototype[methodName] = function () {
+					try {
+						const documentElement = this.documentElement;
+						const result = method.apply(this, arguments);
+						if (this == document && (methodName == "open" || this.documentElement != documentElement)) {
+							init();
+						}
+						return result;
+					} catch (error) {
+						error.stack = error.message + "\n" + "    \n" + error.stack.trim().split("\n").slice(-1).join("\n");
+						throw error;
+					}
+				};
+				prototype[methodName].toString = function () { return "function " + methodName + "() { [native code] }"; };
+				setFunctionName(prototype[methodName], methodName);
+			}
+		});
 	}
 
 	function onLoadDeferredContentStart(event) {
@@ -410,7 +446,7 @@
 				const result = addModule.apply(globalThis.CSS.paintWorklet, arguments);
 				const options = arguments[1];
 				moduleURL = new URL(moduleURL, document.baseURI).href;
-				document.dispatchEvent(new CustomEvent(NEW_WORKLET_EVENT, { detail: { moduleURL, options } }));
+				worklets.set(moduleURL, { moduleURL, options });
 				return result;
 			} catch (error) {
 				error.stack = error.message + "\n" + "    \n" + error.stack.trim().split("\n").slice(-1).join("\n");
@@ -429,7 +465,7 @@
 					return origFontFace();
 				}
 				const fontFace = new origFontFace(family, source, ...args);
-				getDetailObject(fontFace, source).then(detail => document.dispatchEvent(new CustomEvent(NEW_FONT_FACE_EVENT, { detail })));
+				addFontFace(fontFace, source);
 				return fontFace;
 			} catch (error) {
 				error.stack = error.message + "\n" + "    \n" + error.stack.trim().split("\n").slice(-1).join("\n");
@@ -442,8 +478,9 @@
 		const deleteFont = document.fonts.delete;
 		document.fonts.delete = function (fontFace) {
 			try {
-				getDetailObject(fontFace).then(detail => document.dispatchEvent(new CustomEvent(DELETE_FONT_EVENT, { detail })));
-				return deleteFont.call(document.fonts, fontFace);
+				const result = deleteFont.call(document.fonts, fontFace);
+				fontFaces.delete(JSON.stringify(getFontDescriptors(fontFace)));
+				return result;
 			} catch (error) {
 				error.stack = error.message + "\n" + "    \n" + error.stack.trim().split("\n").slice(-1).join("\n");
 				throw error;
@@ -454,7 +491,7 @@
 		const clearFonts = document.fonts.clear;
 		document.fonts.clear = function () {
 			try {
-				document.dispatchEvent(new CustomEvent(CLEAR_FONTS_EVENT));
+				fontFaces.clear();
 				return clearFonts.call(document.fonts);
 			} catch (error) {
 				error.stack = error.message + "\n" + "    \n" + error.stack.trim().split("\n").slice(-1).join("\n");
@@ -631,24 +668,61 @@
 		adoptedStylesheetsTexts = new WeakMap();
 	}
 
-	async function getDetailObject(fontFace, src) {
-		const detail = {};
+	function onGetFontsRequest() {
+		const fontsData = Array.from(fontFaces.values()).map(fontData => {
+			if (fontData.source instanceof Uint8Array) {
+				fontData.source = "url(data:application/octet-stream;base64," + getBase64(fontData.source) + ")";
+			}
+			return Object.assign({}, fontData.descriptors, { src: fontData.source });
+		});
+		document.dispatchEvent(new CustomEvent(GET_FONTS_RESPONSE_EVENT, { detail: JSON.stringify(fontsData) }));
+	}
+
+	function onGetWorkletsRequest() {
+		document.dispatchEvent(new CustomEvent(GET_WORKLETS_RESPONSE_EVENT, { detail: JSON.stringify(Array.from(worklets.values())) }));
+	}
+
+	// the face is recorded while the page waits for the constructor, so nothing thrown here may reach
+	// the page: a detached buffer, for example, cannot be copied
+	function addFontFace(fontFace, source) {
+		try {
+			const descriptors = getFontDescriptors(fontFace);
+			fontFaces.set(JSON.stringify(descriptors), { descriptors, source: getFontSource(source) });
+			// eslint-disable-next-line no-unused-vars
+		} catch (error) {
+			// ignored
+		}
+	}
+
+	function getFontDescriptors(fontFace) {
+		const descriptors = {};
 		Object.keys(FONT_STYLE_PROPERTIES).forEach(descriptor => {
 			const value = fontFace[descriptor];
 			if (typeof value == "string" && value && value.toLowerCase() != FONT_FACE_DEFAULT_VALUES[descriptor]) {
-				detail[FONT_STYLE_PROPERTIES[descriptor]] = value;
+				descriptors[FONT_STYLE_PROPERTIES[descriptor]] = value;
 			}
 		});
-		detail.src = src;
-		if (detail.src instanceof ArrayBuffer) {
-			const bytes = new Uint8Array(detail.src);
-			let content = "";
-			for (let offset = 0; offset < bytes.length; offset += 8192) {
-				content += String.fromCharCode(...bytes.subarray(offset, offset + 8192));
-			}
-			detail.src = "url(data:application/octet-stream;base64," + btoa(content) + ")";
+		return descriptors;
+	}
+
+	// a binary source is copied when the face is created, because the page can detach or reuse its
+	// buffer afterwards, and it is encoded only when a capture asks for it
+	function getFontSource(source) {
+		if (source instanceof ArrayBuffer) {
+			return new Uint8Array(source.slice(0));
+		} else if (ArrayBuffer.isView(source)) {
+			return new Uint8Array(source.buffer, source.byteOffset, source.byteLength).slice();
+		} else {
+			return source;
 		}
-		return detail;
+	}
+
+	function getBase64(bytes) {
+		let content = "";
+		for (let offset = 0; offset < bytes.length; offset += 8192) {
+			content += String.fromCharCode(...bytes.subarray(offset, offset + 8192));
+		}
+		return btoa(content);
 	}
 
 	function setFunctionName(fn, name) {

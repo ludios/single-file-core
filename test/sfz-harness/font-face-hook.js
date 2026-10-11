@@ -32,39 +32,48 @@
 // drives this hook in the three engines: 15 of 21 name and engine pairs lost the font before, none after.
 //
 // document.fonts.delete reported only `fontFace.family`, which never equalled the key of the face it
-// added (raw family and constructor descriptors), so a deleted face was still saved. Both events are
-// now built from the face, so the keys match. The stub FontFace below serializes the family the way
-// Chromium does, with quotes.
+// added (raw family and constructor descriptors), so a deleted face was still saved. Both are now
+// keyed by the attributes of the face, so the keys match. The stub FontFace below serializes the
+// family the way Chromium does, with quotes.
+//
+// The faces used to be sent one event at a time to the extension's world, which recorded them in a
+// map it kept listening for, and observed the document to listen again after document.open(). The
+// page world now keeps them, and the extension's world asks for them when a capture needs them, so
+// this suite drives both halves: the hook, and getFontsData() in content-hooks-frames.js. A binary
+// source used to be encoded in base64 as soon as the face was created; it is now copied then, and
+// encoded only when it is asked for.
 
-const NEW_FONT_FACE_EVENT = "single-file-new-font-face";
-const DELETE_FONT_EVENT = "single-file-delete-font";
 const HOOK_PATH = new URL("../../processors/hooks/content/content-hooks-frames-web.js", import.meta.url);
+const HOOKS_FRAMES_PATH = new URL("../../processors/hooks/content/content-hooks-frames.js", import.meta.url);
 
-let failures = 0;
+const { btoa } = globalThis;
 
-const dispatchedEvents = [];
+let failures = 0, base64Encodings = 0;
+
 installStubs();
 const NativeFontFace = globalThis.FontFace;
 new Function(await Deno.readTextFile(HOOK_PATH))();
+const { getFontsData, getWorkletsData } = await import(HOOKS_FRAMES_PATH);
 
 check("the hook replaces FontFace", globalThis.FontFace !== NativeFontFace);
 check("the replaced FontFace still looks native",
 	globalThis.FontFace.toString() === "function FontFace() { [native code] }" && globalThis.FontFace.name === "FontFace");
+check("no face is reported before one is created", getFontsData().length === 0);
 
 {
 	const face = new globalThis.FontFace("Goudy Bookletter 1911", "url(font.woff2)");
-	const detail = await nextDetail(NEW_FONT_FACE_EVENT);
+	const detail = getFontData("\"Goudy Bookletter 1911\"");
 	check("the constructor returns the native face", face instanceof NativeFontFace);
-	check("a family that is invalid unquoted is reported as the engine serializes it", detail["font-family"] === "\"Goudy Bookletter 1911\"");
-	check("the source is reported as given", detail.src === "url(font.woff2)");
-	check("descriptors left at their defaults are not reported", sameKeys(detail, ["font-family", "src"]));
+	check("a family that is invalid unquoted is reported as the engine serializes it", Boolean(detail));
+	check("the source is reported as given", detail && detail.src === "url(font.woff2)");
+	check("descriptors left at their defaults are not reported", detail && sameKeys(detail, ["font-family", "src"]));
 }
 
 {
 	new globalThis.FontFace("'Quoted Font'", "url(font.woff2)", { weight: "700", unicodeRange: "U+41" });
-	const detail = await nextDetail(NEW_FONT_FACE_EVENT);
-	check("quotes passed in the family are reported the way the engine reads them", detail["font-family"] === "\"'Quoted Font'\"");
-	check("descriptors are reported from the face", detail["font-weight"] === "700" && detail["unicode-range"] === "U+41");
+	const detail = getFontData("\"'Quoted Font'\"");
+	check("quotes passed in the family are reported the way the engine reads them", Boolean(detail));
+	check("descriptors are reported from the face", detail && detail["font-weight"] === "700" && detail["unicode-range"] === "U+41");
 }
 
 // size-adjust was missing from the descriptors the hook reports, so a scripted face lost it and its
@@ -72,37 +81,78 @@ check("the replaced FontFace still looks native",
 // with css-corpus/tmp-aster/fontface/size-adjust-probe.mjs.
 {
 	new globalThis.FontFace("Adjusted", "url(font.woff2)", { sizeAdjust: "90%" });
-	const detail = await nextDetail(NEW_FONT_FACE_EVENT);
-	check("size-adjust is reported", detail["size-adjust"] === "90%");
+	const detail = getFontData("\"Adjusted\"");
+	check("size-adjust is reported", detail && detail["size-adjust"] === "90%");
 }
 
 {
+	const count = getFontsData().length;
 	new globalThis.FontFace("Broken", "url(font.woff2)", { weight: "invalid" });
-	const detail = await nextDetail(NEW_FONT_FACE_EVENT);
-	check("a face the engine rejected reports no family, so insertFonts skips it", !("font-family" in detail));
+	const fontsData = getFontsData();
+	check("a face the engine rejected reports no family, so insertFonts skips it",
+		fontsData.length === count + 1 && !("font-family" in fontsData[fontsData.length - 1]));
 }
 
 {
 	const face = new globalThis.FontFace("Deleted Font", "url(font.woff2)", { style: "italic" });
-	const added = await nextDetail(NEW_FONT_FACE_EVENT);
+	check("a face is reported once created", Boolean(getFontData("\"Deleted Font\"")));
 	globalThis.document.fonts.delete(face);
-	const deleted = await nextDetail(DELETE_FONT_EVENT);
-	check("deleting a face reports the key its creation reported", getKey(deleted) === getKey(added));
+	check("deleting a face removes the face its creation added", !getFontData("\"Deleted Font\""));
+}
+
+{
+	const bytes = new Uint8Array([0x77, 0x4f, 0x46, 0x32]);
+	new globalThis.FontFace("Binary", bytes.buffer);
+	bytes[0] = 0;
+	check("a binary source is not encoded when the face is created", base64Encodings === 0);
+	const detail = getFontData("\"Binary\"");
+	check("a binary source is reported as a data URI of the bytes it had when the face was created",
+		detail && detail.src === "url(data:application/octet-stream;base64," + btoa("wOF2") + ")");
+	const encodings = base64Encodings;
+	getFontsData();
+	check("a binary source is encoded once however many captures ask for it", base64Encodings === encodings);
+}
+
+// a typed array was passed through as is, and insertFonts wrote it as a list of numbers
+{
+	const bytes = new Uint8Array([0, 0x77, 0x4f, 0x46, 0x46, 0]);
+	new globalThis.FontFace("View", bytes.subarray(1, 5));
+	const detail = getFontData("\"View\"");
+	check("a typed array source is reported as a data URI of the bytes it views",
+		detail && detail.src === "url(data:application/octet-stream;base64," + btoa("wOFF") + ")");
+}
+
+// the face is recorded while the page waits for the constructor, which used to report it later
+{
+	const buffer = new ArrayBuffer(4);
+	buffer.transfer();
+	let error;
+	try {
+		new globalThis.FontFace("Detached", buffer);
+	} catch (thrownError) {
+		error = thrownError;
+	}
+	check("a source the hook cannot copy does not make the constructor throw", !error);
+}
+
+{
+	globalThis.document.fonts.clear();
+	check("clearing the fonts removes every face", getFontsData().length === 0);
+}
+
+{
+	check("no worklet is reported before one is added", getWorkletsData().length === 0);
+	globalThis.CSS.paintWorklet.addModule("worklet.js", { credentials: "include" });
+	const worklets = getWorkletsData();
+	check("a worklet is reported with its resolved URL and its options",
+		worklets.length === 1 && worklets[0].moduleURL === "https://example.com/dir/worklet.js" && worklets[0].options.credentials === "include");
 }
 
 console.log(failures ? `\n${failures} check(s) FAILED` : "\nall checks passed");
 Deno.exit(failures ? 1 : 0);
 
-async function nextDetail(type) {
-	await new Promise(resolve => setTimeout(resolve, 0));
-	const index = dispatchedEvents.findIndex(event => event.type === type);
-	return index === -1 ? {} : dispatchedEvents.splice(index, 1)[0].detail;
-}
-
-function getKey(detail) {
-	const key = Object.assign({}, detail);
-	delete key.src;
-	return JSON.stringify(key);
+function getFontData(family) {
+	return getFontsData().find(fontData => fontData["font-family"] === family);
 }
 
 function sameKeys(object, keys) {
@@ -116,8 +166,9 @@ function check(label, condition) {
 	console.log((condition ? "PASS" : "FAIL") + " " + label);
 }
 
-// the stub models only what the hook touches while it installs itself and while it reports a face;
-// it is deliberately not a DOM
+// the stub models only what the hook touches while it installs itself and while it reports a face,
+// and a document that calls its listeners, so that a request is answered synchronously the way a
+// browser answers it; it is deliberately not a DOM
 function installStubs() {
 	class StubFontFace {
 		constructor(family, source, descriptors = {}) {
@@ -136,11 +187,38 @@ function installStubs() {
 			this.sizeAdjust = parsed ? descriptors.sizeAdjust || "100%" : "";
 		}
 	}
+	class StubDocument {
+		constructor() {
+			this.listeners = new Map();
+			this.baseURI = "https://example.com/dir/page.html";
+			this.documentElement = {};
+			this.fonts = { add() { }, delete() { return true; }, clear() { }, forEach() { } };
+		}
+		addEventListener(type, listener) {
+			if (!this.listeners.has(type)) {
+				this.listeners.set(type, new Set());
+			}
+			this.listeners.get(type).add(listener);
+		}
+		removeEventListener(type, listener) {
+			if (this.listeners.has(type)) {
+				this.listeners.get(type).delete(listener);
+			}
+		}
+		dispatchEvent(event) {
+			Array.from(this.listeners.get(event.type) || []).forEach(listener => listener(event));
+			return true;
+		}
+		querySelectorAll() {
+			return [];
+		}
+	}
 	function StubElement() { }
 	StubElement.prototype.attachShadow = function () { return {}; };
 	globalThis.FontFace = StubFontFace;
 	globalThis.Element = StubElement;
 	globalThis.CSSStyleSheet = class CSSStyleSheet { };
+	globalThis.CSS = { paintWorklet: { addModule() { return Promise.resolve(); } } };
 	globalThis.CustomEvent = class CustomEvent {
 		constructor(type, init = {}) {
 			this.type = type;
@@ -150,17 +228,13 @@ function installStubs() {
 	globalThis.Event = class Event { constructor(type) { this.type = type; } };
 	globalThis.UIEvent = globalThis.Event;
 	globalThis.screen = { width: 0, height: 0 };
-	globalThis.MutationObserver = class MutationObserver { observe() { } };
 	globalThis.fetch = () => Promise.reject(new Error("the hook test makes no request"));
-	globalThis.document = {
-		addEventListener() { },
-		removeEventListener() { },
-		dispatchEvent(event) {
-			dispatchedEvents.push(event);
-			return true;
-		},
-		querySelectorAll: () => [],
-		documentElement: {},
-		fonts: { add() { }, delete() { return true; }, clear() { }, forEach() { } }
+	const btoa = globalThis.btoa;
+	globalThis.btoa = data => {
+		base64Encodings++;
+		return btoa(data);
 	};
+	globalThis.window = globalThis;
+	globalThis.Document = StubDocument;
+	globalThis.document = new StubDocument();
 }

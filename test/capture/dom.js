@@ -1,7 +1,7 @@
-// Three modules read globals when they are evaluated, so every one of them has to exist before core
-// is imported: core/util.js captures DOMParser, and processors/hooks/content/content-hooks-frames.js
-// reads globalThis.window, then calls init() and new MutationObserver(init) at module scope. That
-// hook belongs to the page world and does nothing useful here; it only has to load without throwing.
+// Modules read globals when they are evaluated, so every one of them has to exist before core is
+// imported: core/util.js captures DOMParser, and processors/hooks/content/content-hooks-frames.js
+// captures Document, which it checks before asking the page world for the fonts and the worklets it
+// recorded. There is no page world here, so it gets no answer and reports none.
 // Import this module first and import single-file.js dynamically, the way common.js does.
 //
 // happy-dom rather than deno-dom, because core reads IDL properties and deno-dom implements almost
@@ -26,9 +26,9 @@ globalThis.window = globalThis;
 // by the DOMParser above, not to this window, and happy-dom answers for it all the same.
 globalThis.getComputedStyle = element => window.getComputedStyle(element);
 
-// happy-dom has a real MutationObserver, and that is the reason not to use it: the hook above
-// observes the document and re-runs init() on every mutation a capture makes. It has nothing to do
-// here, and the stub keeps it from being called once per mutation for the length of a capture.
+// happy-dom has a real MutationObserver, and that is the reason not to use it: the lazy loader
+// observes the document while it loads deferred content, which has nothing to do here, and the stub
+// keeps it from being called once per mutation for the length of a capture.
 // core reads the referrerPolicy IDL property, which a browser reflects "limited to only known values":
 // matched case-insensitively, never trimmed, and "" for anything else. Measured in Chrome on
 // "No-Referrer", " origin " and "bogus": "no-referrer", "", "". happy-dom returns the raw attribute

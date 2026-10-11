@@ -138,7 +138,6 @@ const crypto = globalThis.crypto;
 const TextEncoder = globalThis.TextEncoder;
 const Blob = globalThis.Blob;
 const CustomEvent = globalThis.CustomEvent;
-const MutationObserver = globalThis.MutationObserver;
 const URL = globalThis.URL;
 const DOMParser = globalThis.DOMParser;
 const Uint8Array = globalThis.Uint8Array;
@@ -243,14 +242,8 @@ function getPosterDataURI(canvasElement) {
 	}
 }
 
-let userScriptHandlerObserver;
-
 function initUserScriptHandler() {
 	addEventListener(ON_INIT_USERSCRIPT_EVENT, onInitUserScript);
-	if (!userScriptHandlerObserver) {
-		userScriptHandlerObserver = new MutationObserver(initUserScriptHandler);
-		userScriptHandlerObserver.observe(globalThis.document, { childList: true });
-	}
 }
 
 function onInitUserScript({ detail }) {

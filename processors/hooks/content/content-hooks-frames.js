@@ -35,65 +35,15 @@ const BLOCK_STORAGE_START_EVENT = "single-file-block-storage-start";
 const BLOCK_STORAGE_END_EVENT = "single-file-block-storage-end";
 const LOAD_IMAGE_EVENT = "single-file-load-image";
 const IMAGE_LOADED_EVENT = "single-file-image-loaded";
-const NEW_FONT_FACE_EVENT = "single-file-new-font-face";
-const DELETE_FONT_EVENT = "single-file-delete-font";
-const CLEAR_FONTS_EVENT = "single-file-clear-fonts";
-const NEW_WORKLET_EVENT = "single-file-new-worklet";
-const FONT_FACE_PROPERTY_NAME = "_singleFile_fontFaces";
-const WORKLET_PROPERTY_NAME = "_singleFile_worklets";
+const GET_FONTS_REQUEST_EVENT = "single-file-request-get-fonts";
+const GET_FONTS_RESPONSE_EVENT = "single-file-response-get-fonts";
+const GET_WORKLETS_REQUEST_EVENT = "single-file-request-get-worklets";
+const GET_WORKLETS_RESPONSE_EVENT = "single-file-response-get-worklets";
 
 const CustomEvent = globalThis.CustomEvent;
 const document = globalThis.document;
 const Document = globalThis.Document;
 const JSON = globalThis.JSON;
-const MutationObserver = globalThis.MutationObserver;
-
-let fontFaces, worklets;
-if (globalThis.window[FONT_FACE_PROPERTY_NAME]) {
-	fontFaces = globalThis.window[FONT_FACE_PROPERTY_NAME];
-} else {
-	fontFaces = globalThis.window[FONT_FACE_PROPERTY_NAME] = new Map();
-}
-if (globalThis.window[WORKLET_PROPERTY_NAME]) {
-	worklets = globalThis.window[WORKLET_PROPERTY_NAME];
-} else {
-	worklets = globalThis.window[WORKLET_PROPERTY_NAME] = new Map();
-}
-
-init();
-new MutationObserver(init).observe(document, { childList: true });
-
-function init() {
-	if (document instanceof Document) {
-		document.addEventListener(NEW_FONT_FACE_EVENT, onNewFontFace);
-		document.addEventListener(DELETE_FONT_EVENT, onDeleteFont);
-		document.addEventListener(CLEAR_FONTS_EVENT, onClearFonts);
-		document.addEventListener(NEW_WORKLET_EVENT, onNewWorklet);
-	}
-}
-
-function onNewFontFace(event) {
-	const detail = event.detail;
-	const key = Object.assign({}, detail);
-	delete key.src;
-	fontFaces.set(JSON.stringify(key), detail);
-}
-
-function onDeleteFont(event) {
-	const detail = event.detail;
-	const key = Object.assign({}, detail);
-	delete key.src;
-	fontFaces.delete(JSON.stringify(key));
-}
-
-function onClearFonts() {
-	fontFaces.clear();
-}
-
-function onNewWorklet(event) {
-	const detail = event.detail;
-	worklets.set(detail.moduleURL, detail);
-}
 
 export {
 	getFontsData,
@@ -105,12 +55,32 @@ export {
 	IMAGE_LOADED_EVENT
 };
 
+// the fonts and the worklets are recorded in the page world, which is asked for them only when a
+// capture needs them, so nothing in this world has to listen to the page before
 function getFontsData() {
-	return Array.from(fontFaces.values());
+	return requestPageData(GET_FONTS_REQUEST_EVENT, GET_FONTS_RESPONSE_EVENT);
 }
 
 function getWorkletsData() {
-	return Array.from(worklets.values());
+	return requestPageData(GET_WORKLETS_REQUEST_EVENT, GET_WORKLETS_RESPONSE_EVENT);
+}
+
+function requestPageData(requestEventName, responseEventName) {
+	let data = [];
+	if (document instanceof Document) {
+		const onResponse = event => {
+			try {
+				data = JSON.parse(event.detail);
+				// eslint-disable-next-line no-unused-vars
+			} catch (error) {
+				// ignored
+			}
+		};
+		document.addEventListener(responseEventName, onResponse);
+		document.dispatchEvent(new CustomEvent(requestEventName));
+		document.removeEventListener(responseEventName, onResponse);
+	}
+	return data;
 }
 
 function loadDeferredContentStart(options) {

@@ -64,7 +64,6 @@ const top = globalThis.top;
 const MessageChannel = globalThis.MessageChannel;
 const document = globalThis.document;
 const JSON = globalThis.JSON;
-const MutationObserver = globalThis.MutationObserver;
 const DOMParser = globalThis.DOMParser;
 
 let sessions = globalThis.sessions;
@@ -87,9 +86,11 @@ if (TOP_WINDOW) {
 		});
 	}
 }
+// document.open() removes these listeners, and the document is not observed until a capture to add
+// them back: a frame whose document is reopened by its parent has the origin of its parent, which
+// reads it directly, and the frame scripts injected when the page is saved add them back otherwise
 init();
 initUserScriptHandler();
-new MutationObserver(init).observe(document, { childList: true });
 
 export {
 	getAsync,
