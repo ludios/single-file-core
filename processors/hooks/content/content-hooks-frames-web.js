@@ -93,9 +93,13 @@
 	const URL = globalThis.URL;
 	const CSSStyleSheet = globalThis.CSSStyleSheet;
 	const ArrayBuffer = globalThis.ArrayBuffer;
+	const WeakRef = globalThis.WeakRef;
+	const FinalizationRegistry = globalThis.FinalizationRegistry;
 
-	const observers = new Map();
-	const observedElements = new Map();
+	// the observers are referenced weakly and their data is keyed by them, so recording what a
+	// page observes does not keep alive an observer or a target the page has dropped
+	const observers = new Set();
+	const observersData = new WeakMap();
 	const fontFaces = new Map();
 	const worklets = new Map();
 
@@ -377,12 +381,13 @@
 			dispatchResizeEvent();
 			const docBoundingRect = scrollingElement.getBoundingClientRect();
 			if (globalThis.window == globalThis.window.top) {
-				[...observers].forEach(([intersectionObserver, observer]) => {
-					const getBoundingClientRectDefined = observer.options && observer.options.root && observer.options.root.getBoundingClientRect;
-					const rootBoundingRect = getBoundingClientRectDefined && observer.options.root.getBoundingClientRect();
-					const targetElements = observedElements.get(intersectionObserver);
-					if (targetElements) {
-						const params = targetElements.map(target => {
+				Array.from(observers).forEach(observerReference => {
+					const intersectionObserver = observerReference.deref();
+					const observer = intersectionObserver && observersData.get(intersectionObserver);
+					if (observer && observer.targetElements.size) {
+						const getBoundingClientRectDefined = observer.options && observer.options.root && observer.options.root.getBoundingClientRect;
+						const rootBoundingRect = getBoundingClientRectDefined && observer.options.root.getBoundingClientRect();
+						const params = Array.from(observer.targetElements).map(target => {
 							const boundingClientRect = target.getBoundingClientRect();
 							const isIntersecting = true;
 							const intersectionRatio = 1;
@@ -502,64 +507,55 @@
 		setFunctionName(document.fonts.clear, "clear");
 	}
 
-	if (globalThis.IntersectionObserver) {
+	// observers are only recorded here: they are called with every target they observe when deferred
+	// content is loaded. The observe(), unobserve() and disconnect() methods are replaced once on the
+	// prototype instead of on each instance, and an observer stays recorded when its last target is
+	// unobserved, so that the targets it observes later are not missed
+	if (globalThis.IntersectionObserver && WeakRef && FinalizationRegistry) {
 		const origIntersectionObserver = globalThis.IntersectionObserver;
+		const intersectionObserverPrototype = origIntersectionObserver.prototype;
+		const observersRegistry = new FinalizationRegistry(observerReference => observers.delete(observerReference));
 		globalThis.IntersectionObserver = function IntersectionObserver(callback) {
 			try {
-				const intersectionObserver = new origIntersectionObserver(...arguments);
-				const observeIntersection = origIntersectionObserver.prototype.observe || intersectionObserver.observe;
-				const unobserveIntersection = origIntersectionObserver.prototype.unobserve || intersectionObserver.unobserve;
-				const options = arguments[1];
-				if (observeIntersection) {
-					intersectionObserver.observe = function (targetElement) {
-						try {
-							let targetElements = observedElements.get(intersectionObserver);
-							if (!targetElements) {
-								targetElements = [];
-								observedElements.set(intersectionObserver, targetElements);
-							}
-							targetElements.push(targetElement);
-							return observeIntersection.call(intersectionObserver, targetElement);
-						} catch (error) {
-							error.stack = error.message + "\n" + "    \n" + error.stack.trim().split("\n").slice(-1).join("\n");
-							throw error;
-						}
-					};
-					intersectionObserver.observe.toString = function () { return "function observe() { [native code] }"; };
-					setFunctionName(intersectionObserver.observe, "observe");
-				}
-				if (unobserveIntersection) {
-					intersectionObserver.unobserve = function (targetElement) {
-						try {
-							let targetElements = observedElements.get(intersectionObserver);
-							if (targetElements) {
-								targetElements = targetElements.filter(element => element != targetElement);
-								if (targetElements.length) {
-									observedElements.set(intersectionObserver, targetElements);
-								} else {
-									observedElements.delete(intersectionObserver);
-									observers.delete(intersectionObserver);
-								}
-							}
-							return unobserveIntersection.call(intersectionObserver, targetElement);
-						} catch (error) {
-							error.stack = error.message + "\n" + "    \n" + error.stack.trim().split("\n").slice(-1).join("\n");
-							throw error;
-						}
-					};
-					intersectionObserver.unobserve.toString = function () { return "function unobserve() { [native code] }"; };
-					setFunctionName(intersectionObserver.unobserve, "unobserve");
-				}
-				observers.set(intersectionObserver, { callback, options });
+				const intersectionObserver = Reflect.construct(origIntersectionObserver, arguments, new.target || origIntersectionObserver);
+				const observerReference = new WeakRef(intersectionObserver);
+				observers.add(observerReference);
+				observersRegistry.register(intersectionObserver, observerReference);
+				observersData.set(intersectionObserver, { callback, options: arguments[1], targetElements: new Set() });
 				return intersectionObserver;
 			} catch (error) {
 				error.stack = error.message + "\n" + "    \n" + error.stack.trim().split("\n").slice(-1).join("\n");
 				throw error;
 			}
 		};
-		globalThis.IntersectionObserver.prototype = origIntersectionObserver.prototype;
+		globalThis.IntersectionObserver.prototype = intersectionObserverPrototype;
 		globalThis.IntersectionObserver.toString = function () { return "function IntersectionObserver() { [native code] }"; };
 		setFunctionName(globalThis.IntersectionObserver, "IntersectionObserver");
+		hookIntersectionObserverMethod(intersectionObserverPrototype, "observe", (targetElements, targetElement) => targetElements.add(targetElement));
+		hookIntersectionObserverMethod(intersectionObserverPrototype, "unobserve", (targetElements, targetElement) => targetElements.delete(targetElement));
+		hookIntersectionObserverMethod(intersectionObserverPrototype, "disconnect", targetElements => targetElements.clear());
+	}
+
+	function hookIntersectionObserverMethod(prototype, methodName, updateTargetElements) {
+		const method = prototype[methodName];
+		if (typeof method == "function") {
+			prototype[methodName] = function () {
+				try {
+					const result = method.apply(this, arguments);
+					const observer = observersData.get(this);
+					if (observer) {
+						updateTargetElements(observer.targetElements, arguments[0]);
+					}
+					return result;
+				} catch (error) {
+					error.stack = error.message + "\n" + "    \n" + error.stack.trim().split("\n").slice(-1).join("\n");
+					throw error;
+				}
+			};
+			prototype[methodName].toString = function () { return "function " + methodName + "() { [native code] }"; };
+			setFunctionName(prototype[methodName], methodName);
+			Object.defineProperty(prototype[methodName], "length", { value: method.length, configurable: true });
+		}
 	}
 
 	const originalReplaceSync = CSSStyleSheet.prototype.replaceSync;
