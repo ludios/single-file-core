@@ -64,7 +64,7 @@ import {
 	getStylesheetReferrer,
 	resizeImage,
 	toDataURI
-} from "./processor-helper-common.js";
+} from "./processor-helper-common.ts";
 
 export {
 	getProcessorHelperClass,

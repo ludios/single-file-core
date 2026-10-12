@@ -21,4 +21,4 @@
  *   Source.
  */
 
-import "./processors/hooks/content/content-hooks-frames-web.js";
+import "./processors/hooks/content/content-hooks-frames-web.ts";

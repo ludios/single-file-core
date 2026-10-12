@@ -1,4 +1,4 @@
-import "./dom.js";
+import "./dom.ts";
 import { Window } from "npm:happy-dom@20.14.5";
 
 // A <link> stylesheet the page loaded can still fail when core fetches it again: a font host such as
@@ -12,7 +12,7 @@ import { Window } from "npm:happy-dom@20.14.5";
 // The fallback is only for a fetch that failed (an exception or a status of 400 or more). A resource
 // core leaves out on purpose, like blocked mixed content, must stay out, and a sheet whose rules
 // cannot be read (Chromium throws a SecurityError) leaves the page as it was before.
-import { capture, captureArchive, frameData, html, helper, WIN_ID_ATTRIBUTE_NAME } from "./common.js";
+import { capture, captureArchive, frameData, html, helper, WIN_ID_ATTRIBUTE_NAME } from "./common.ts";
 
 const LINK_ATTRIBUTE = helper.LINK_STYLESHEET_ATTRIBUTE_NAME;
 const PAGE_URL = "https://example.com/page.html";

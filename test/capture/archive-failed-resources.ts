@@ -4,7 +4,7 @@
 // situation was already left as `data:,` with nothing registered, and that is also what the inline
 // helper writes for every failed resource. The three paths now do the same: `data:,` in the page,
 // no entry in the archive.
-import { captureArchive, html } from "./common.js";
+import { captureArchive, html } from "./common.ts";
 
 const PAGE_URL = "https://example.com/page.html";
 const FONT_URL = "https://cdn.example.net/font.woff2";

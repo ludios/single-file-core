@@ -1,4 +1,4 @@
-import { createProcessor, html } from "./common.js";
+import { createProcessor, html } from "./common.ts";
 
 // Runner.initialize creates pendingPromises for the REPLACE_DATA stage and Runner.run only awaits it
 // after the whole batch fetch has finished, so between those two points the promise has no handler.

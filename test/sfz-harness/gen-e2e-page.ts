@@ -1,4 +1,4 @@
-import { makePageData, makeOptions, runProcess } from "./common.js";
+import { makePageData, makeOptions, runProcess } from "./common.ts";
 
 const outPath = Deno.args[0];
 const seed = Number(Deno.args[1] ?? 1);

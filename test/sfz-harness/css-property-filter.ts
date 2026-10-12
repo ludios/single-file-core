@@ -10,7 +10,7 @@
 // The rule this pins: unknown must fail open. A dropped valid declaration breaks rendering; a kept
 // invalid one is ignored by the browser.
 import * as cssTree from "../../vendor/css-tree.js";
-import { isUnsupportedPropertyValue, getValueValidity, VALIDITY_VALID, VALIDITY_UNKNOWN, VALIDITY_INVALID } from "../../modules/css-rules-minifier.js";
+import { isUnsupportedPropertyValue, getValueValidity, VALIDITY_VALID, VALIDITY_UNKNOWN, VALIDITY_INVALID } from "../../modules/css-rules-minifier.ts";
 
 // the moving target: every css-tree update learns properties (3.2.1 learned stop-opacity,
 // text-box-trim and corner-shape, which earlier versions of this file relied on), so the checks

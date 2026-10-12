@@ -75,8 +75,8 @@ import {
 	getStylesheetReferrer,
 	resizeImage,
 	toDataURI
-} from "./processor-helper-common.js";
-import { getFontWeight } from "./../helper.js";
+} from "./processor-helper-common.ts";
+import { getFontWeight } from "./../helper.ts";
 
 export {
 	getProcessorHelperClass,

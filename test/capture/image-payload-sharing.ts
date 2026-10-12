@@ -1,4 +1,4 @@
-// The archive-side sibling of font-payload-sharing.js for the resources an attribute or a url()
+// The archive-side sibling of font-payload-sharing.ts for the resources an attribute or a url()
 // points at. BatchRequest dedups by URL, so two images that serve the same bytes from two URLs were
 // stored twice: a wiki background served identical bytes for scale-to-width-down/1500 and /2048 and
 // the archive carried 462,660 bytes twice, 16% of its size; a site logo under a header and a footer
@@ -9,7 +9,7 @@
 // wherever the page holds it: the attributes processPageResources fills, srcset candidates, url()
 // in stylesheets and url() in style attributes, including the -sf-url-original form. The earlier one
 // is the lowest indexResource, for the reason the font suite gives: the map is in completion order.
-import { captureArchive, html } from "./common.js";
+import { captureArchive, html } from "./common.ts";
 
 const PAGE_URL = "https://example.com/images.html";
 const IMAGE_A_URL = "https://example.com/a.png";

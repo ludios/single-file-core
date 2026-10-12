@@ -1,4 +1,4 @@
-import { makePageData, makeOptions, runProcess, freezeDate } from "./common.js";
+import { makePageData, makeOptions, runProcess, freezeDate } from "./common.ts";
 
 const startSeed = Number(Deno.args[0] ?? 1);
 const seedCount = Number(Deno.args[1] ?? 100);

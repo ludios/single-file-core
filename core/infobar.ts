@@ -25,7 +25,7 @@
 
 import {
 	SINGLE_FILE_SIGNATURE,
-} from "./constants.js";
+} from "./constants.ts";
 
 const INFOBAR_TAGNAME = "single-file-infobar";
 const INFOBAR_STYLES = `

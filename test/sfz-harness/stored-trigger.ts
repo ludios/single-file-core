@@ -1,4 +1,4 @@
-import { makePageData, makeOptions, runProcess, mulberry32 } from "./common.js";
+import { makePageData, makeOptions, runProcess, mulberry32 } from "./common.ts";
 
 function storedResource(name, literals) {
 	const rand = mulberry32(0xbeef);

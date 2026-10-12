@@ -1,5 +1,5 @@
-import "./dom-stub.js";
-import { makePageData, makeOptions, runProcess, mulberry32, freezeDate } from "./common.js";
+import "./dom-stub.ts";
+import { makePageData, makeOptions, runProcess, mulberry32, freezeDate } from "./common.ts";
 import { ZipReader, ZipWriter, BlobReader } from "../../vendor/zip/zip.js";
 
 // the quote is there because the escaper the title shares with the table of contents encodes
@@ -255,11 +255,11 @@ function makeNewlinePageData(seed, newlineCount) {
 // the file, so the default budget is 16361 appended bytes: that window minus the 22-byte record.
 // This fixture's payload lands between the default and the 65535-byte comment ceiling, which is
 // the range the old budget kept appended and bsdtar could not open.
-// The Date must be frozen: `archiveTime` (compression.js:155) puts an ISO timestamp in the
+// The Date must be frozen: `archiveTime` (compression.ts:155) puts an ISO timestamp in the
 // archive, whose milliseconds move a few newline bytes in and out of the recovered range and
 // therefore change the payload length build to build. The boundary checks below compare a budget
 // against a run measured in an EARLIER build, so without freezing they are off by a few bytes one
-// run in three. check-determinism.js asserts both halves of that
+// run in three. check-determinism.ts asserts both halves of that
 {
 	const restoreDate = freezeDate();
 	try {

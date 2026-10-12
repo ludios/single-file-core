@@ -21,8 +21,8 @@
  *   Source.
  */
 
-import { getProcessorHelperClass as getHelperInlineClass, cssTree } from "./lib/processor-helper-inline.js";
-import { getProcessorHelperClass as getHelperClass } from "./lib/processor-helper.js";
+import { getProcessorHelperClass as getHelperInlineClass, cssTree } from "./lib/processor-helper-inline.ts";
+import { getProcessorHelperClass as getHelperClass } from "./lib/processor-helper.ts";
 
 export {
 	getProcessorHelperClass,

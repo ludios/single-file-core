@@ -15,7 +15,7 @@
 // every case below as well, measured; the later read was kept because it is the same moment the
 // root reads its own count. The stylesheet case covers resources a frame registers through a
 // sheet rather than through its elements, which is the batch the frame's stage 1 fills.
-import { capture, frameData, html, WIN_ID_ATTRIBUTE_NAME } from "./common.js";
+import { capture, frameData, html, WIN_ID_ATTRIBUTE_NAME } from "./common.ts";
 
 const HOST_URL = "https://example.com/host.html";
 const FRAME_URL = "https://example.com/frame.html";

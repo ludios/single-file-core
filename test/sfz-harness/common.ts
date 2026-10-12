@@ -1,4 +1,4 @@
-import { process } from "../../processors/compression/compression.js";
+import { process } from "../../processors/compression/compression.ts";
 import { configure, ZipWriter, BlobWriter, TextReader } from "../../vendor/zip/zip.js";
 
 configure({ useWebWorkers: false });

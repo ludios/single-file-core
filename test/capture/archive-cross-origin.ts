@@ -1,4 +1,4 @@
-// core/lib/processor-helper.js rewrites every resource URL to a file stored beside the page, and a
+// core/lib/processor-helper.ts rewrites every resource URL to a file stored beside the page, and a
 // crossorigin attribute describing the ORIGINAL fetch used to survive that rewrite. It no longer
 // means anything once the URL is local, and it is actively harmful: from a file:// page Chromium
 // refuses a CORS-mode request for a sibling file, so an archive unzipped and opened from disk lost
@@ -10,7 +10,7 @@
 //
 // The attribute goes only where the URL is rewritten into the archive, which is what the last case
 // holds: a resource left pointing at where it came from keeps the attribute that describes it.
-import { captureArchive, html } from "./common.js";
+import { captureArchive, html } from "./common.ts";
 
 const PAGE_URL = "https://example.com/cross-origin.html";
 const SHEET_URL = "https://example.com/sheet.css";

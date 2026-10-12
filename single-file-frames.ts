@@ -21,4 +21,4 @@
  *   Source.
  */
 
-export * from "./processors/frame-tree/content/content-frame-tree.js";
+export * from "./processors/frame-tree/content/content-frame-tree.ts";

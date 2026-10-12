@@ -1,5 +1,5 @@
 // The inline helper replaces an `@import` with the imported sheet as text, so every condition the
-// import carried has to be written back around that text. `core/lib/processor-helper-inline.js`
+// import carried has to be written back around that text. `core/lib/processor-helper-inline.ts`
 // looked for a `LayerList` node to find the layer, and css-tree gives none for an `@import`: a named
 // layer is `Function(layer)` holding `Layer(name)` and the bare keyword is a plain `Identifier`. The
 // branch could therefore never run, and EVERY layer form came out unlayered — where it beats every
@@ -11,7 +11,7 @@
 //
 // The media wrap is pinned here beside it because it is the branch that did work, and because the
 // two compose: the layer goes outside the media, which is the order the import declares them in.
-import { capture, html } from "./common.js";
+import { capture, html } from "./common.ts";
 
 const PAGE_URL = "https://example.com/page.html";
 const IMPORT_URL = "https://example.com/imported.css";

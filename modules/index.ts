@@ -21,13 +21,13 @@
  *   Source.
  */
 
-import * as fontsMinifier from "./css-fonts-minifier.js";
-import * as mediasAltMinifier from "./css-medias-alt-minifier.js";
-import * as cssRulesMinifier from "./css-rules-minifier.js";
-import * as imagesAltMinifier from "./html-images-alt-minifier.js";
-import * as htmlMinifier from "./html-minifier.js";
-import * as serializer from "./html-serializer.js";
-import * as templateFormatter from "./template-formatter.js";
+import * as fontsMinifier from "./css-fonts-minifier.ts";
+import * as mediasAltMinifier from "./css-medias-alt-minifier.ts";
+import * as cssRulesMinifier from "./css-rules-minifier.ts";
+import * as imagesAltMinifier from "./html-images-alt-minifier.ts";
+import * as htmlMinifier from "./html-minifier.ts";
+import * as serializer from "./html-serializer.ts";
+import * as templateFormatter from "./template-formatter.ts";
 
 export {
 	fontsMinifier,

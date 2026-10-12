@@ -1,6 +1,6 @@
 /* global TextEncoder, crypto */
 
-import "./dom.js";
+import "./dom.ts";
 
 // The manifest option makes core record what it observed while capturing: one entry per resource
 // the batch fetched, with the bytes hashed as they arrived, the final URL, the status, a few
@@ -9,7 +9,7 @@ import "./dom.js";
 // that shape the output. It exists so that a host (the CLI, an extension) can join it with what the
 // network layer saw and write a verifiable sidecar, and so the hashes are computed by the same
 // code that embeds the bytes.
-import { capturePageData, frameData, html, WIN_ID_ATTRIBUTE_NAME } from "./common.js";
+import { capturePageData, frameData, html, WIN_ID_ATTRIBUTE_NAME } from "./common.ts";
 
 const PAGE_URL = "https://example.com/page.html";
 const STYLESHEET_URL = "https://example.com/style.css";

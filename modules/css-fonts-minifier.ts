@@ -23,8 +23,8 @@
 
 import * as cssTree from "./../vendor/css-tree.js";
 import * as fontPropertyParser from "./../vendor/css-font-property-parser.js";
-import { getNestedChildren } from "./css-nested-rules.js";
-import { decodeName } from "./css-identifier.js";
+import { getNestedChildren } from "./css-nested-rules.ts";
+import { decodeName } from "./css-identifier.ts";
 import {
 	normalizeFontFamily,
 	flatten,
@@ -32,7 +32,7 @@ import {
 	getFontStretch,
 	getStylesheetsInCascadeOrder,
 	removeQuotes
-} from "./../core/helper.js";
+} from "./../core/helper.ts";
 
 const helper = {
 	normalizeFontFamily,

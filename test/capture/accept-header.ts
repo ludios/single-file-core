@@ -1,4 +1,4 @@
-import { capture, html } from "./common.js";
+import { capture, html } from "./common.ts";
 
 const PAGE_URL = "https://example.com/page.html";
 const IMAGE_ACCEPT = "image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8";

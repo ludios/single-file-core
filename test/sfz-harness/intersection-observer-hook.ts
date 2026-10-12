@@ -40,7 +40,7 @@
 
 const LOAD_DEFERRED_CONTENT_START_EVENT = "single-file-load-deferred-content-start";
 const LOAD_DEFERRED_CONTENT_END_EVENT = "single-file-load-deferred-content-end";
-const HOOK_PATH = new URL("../../processors/hooks/content/content-hooks-frames-web.js", import.meta.url);
+const HOOK_PATH = new URL("../../processors/hooks/content/content-hooks-frames-web.ts", import.meta.url);
 
 let failures = 0;
 

@@ -36,9 +36,9 @@
 // function declares that function and nothing else, so there is no module scope to close over.
 
 const MODULES = [
-	{ path: "../../processors/compression/compression-display.js", functions: ["display"] },
-	{ path: "../../processors/compression/compression-extract.js", functions: ["extract"] },
-	{ path: "../../processors/compression/compression-router.js", functions: ["router"] }
+	{ path: "../../processors/compression/compression-display.ts", functions: ["display"] },
+	{ path: "../../processors/compression/compression-extract.ts", functions: ["extract"] },
+	{ path: "../../processors/compression/compression-router.ts", functions: ["router"] }
 ];
 const TOP_LEVEL_DECLARATION = /^(?:export\s+)?(?:async\s+)?(?:function|const|let|var|class)\s+([A-Za-z_$][\w$]*)/;
 
@@ -64,9 +64,9 @@ for (const { path, functions } of MODULES) {
 		unexpected.length === 0, unexpected.join(", "));
 }
 
-// the one inlined function that does live beside module scope, in compression.js, states the rule
+// the one inlined function that does live beside module scope, in compression.ts, states the rule
 // in a comment and binds every global it uses itself; assert that binding is still there
-const compression = await Deno.readTextFile(new URL("../../processors/compression/compression.js", import.meta.url));
+const compression = await Deno.readTextFile(new URL("../../processors/compression/compression.ts", import.meta.url));
 const getContentBody = compression.slice(compression.indexOf("async function getContent()"));
 check("getContent binds its globals locally",
 	/const \{[^}]*\} = globalThis;/.test(getContentBody.slice(0, 2000)));

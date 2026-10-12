@@ -14,7 +14,7 @@
 // The presence is what is copied, not a value: a frame the page loaded with a src gets an empty one,
 // and a frame that never had one keeps none, so a page styling `iframe:not([src])` sees in the saved
 // page exactly what it saw live.
-import { capture, captureArchive, frameData, html, WIN_ID_ATTRIBUTE_NAME } from "./common.js";
+import { capture, captureArchive, frameData, html, WIN_ID_ATTRIBUTE_NAME } from "./common.ts";
 
 const HOST_URL = "https://example.com/host.html";
 const FRAME_URL = "https://example.com/frame.html";

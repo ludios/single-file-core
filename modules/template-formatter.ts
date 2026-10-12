@@ -23,8 +23,8 @@
 
 /* global btoa, atob, TextEncoder, TextDecoder */
 
-import { parse } from "./template-parser.js";
-import { getContentSize, digest, getValidFilename } from "./../core/helper.js";
+import { parse } from "./template-parser.ts";
+import { getContentSize, digest, getValidFilename } from "./../core/helper.ts";
 
 const Blob = globalThis.Blob;
 const URL = globalThis.URL;

@@ -1,4 +1,4 @@
-import { capture, html } from "./common.js";
+import { capture, html } from "./common.ts";
 
 // The batch fetch layer is armed in two steps that nothing joined up. Runner.initialize starts the
 // REPLACE_DATA stage WITHOUT awaiting it, and Runner.run snapshots the queue a few microtask turns

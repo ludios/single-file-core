@@ -27,13 +27,13 @@
 //     the families it holds were dropped
 import * as cssTree from "../../vendor/css-tree.js";
 
-// the module reaches core/helper.js, which pulls in the frame hooks, and those install themselves
+// the module reaches core/helper.ts, which pulls in the frame hooks, and those install themselves
 // against window and document as they are evaluated: the stubs go in before the dynamic import
 globalThis.window = globalThis;
 globalThis.document = {};
 globalThis.Document = class Document { };
 globalThis.MutationObserver = class MutationObserver { observe() { } };
-const { process: removeUnusedFonts } = await import("../../modules/css-fonts-minifier.js");
+const { process: removeUnusedFonts } = await import("../../modules/css-fonts-minifier.ts");
 
 const FONT_FACES = `
 	@font-face{font-family:"UsedOne";src:url(one.woff2)}
@@ -149,7 +149,7 @@ check("a property naming itself through another one falls back to the fonts that
 // the same answer as a short one: every rendered element has a computed font-family, so an empty
 // list means the computed styles could not be read at all. It happens for real. A frame whose
 // contentDocument is unreachable is re-parsed from its srcdoc with DOMParser
-// (processors/frame-tree/content/content-frame-tree.js), and that document is never rendered, so
+// (processors/frame-tree/content/content-frame-tree.ts), and that document is never rendered, so
 // it reports no font and the frame lost EVERY face it declared — measured on derstandard.at,
 // where the newsletter box inside such a frame fell back to a system font, and on MDN, where the
 // text in the CSS-demo frame reflowed. The families are named right there in the frame's own CSS.

@@ -41,7 +41,7 @@
 // be observed here: the parse core asks finds no invented paragraph in happy-dom. Nor does happy-dom
 // clone a link nested in a link as a browser does, so the load-time checks start from the fixture,
 // which is Chrome's parse of the saved page, rather than from a parse of the capture.
-import { capture, html, helper } from "./common.js";
+import { capture, html, helper } from "./common.ts";
 
 const PAGE_URL = "https://example.com/nesting.html";
 const TRACK = "data-sf-nesting-track-id";
@@ -195,7 +195,7 @@ let failed = false;
 }
 
 // The load-time script is written into the saved page as source text, and bundlers rename the
-// module-level aliases core keeps for globals (`const JSON = globalThis.JSON` in helper.js): a bare
+// module-level aliases core keeps for globals (`const JSON = globalThis.JSON` in helper.ts): a bare
 // `JSON` in it became `lr` in the CLI bundle, threw inside a try, and re-created nothing, with no
 // error. The function may only reach those globals through `globalThis`.
 {

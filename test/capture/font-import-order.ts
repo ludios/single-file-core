@@ -9,7 +9,7 @@
 // read the stylesheets in cascade order, imports first. Each case runs in the saved page and in the
 // archive, which have to agree.
 
-import { capture, captureArchive, html } from "./common.js";
+import { capture, captureArchive, html } from "./common.ts";
 
 const PAGE_URL = "https://example.com/fonts.html";
 const FONT_CONTENT_TYPE = "font/woff2";

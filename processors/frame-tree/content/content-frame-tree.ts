@@ -21,7 +21,7 @@
  *   Source.
  */
 
-import * as lazy from "./../../lazy/content/content-lazy-loader.js";
+import * as lazy from "./../../lazy/content/content-lazy-loader.ts";
 import {
 	ON_BEFORE_CAPTURE_EVENT_NAME,
 	ON_AFTER_CAPTURE_EVENT_NAME,
@@ -33,7 +33,7 @@ import {
 	postProcessDoc,
 	getShadowRoot,
 	initUserScriptHandler
-} from "./../../../core/helper.js";
+} from "./../../../core/helper.ts";
 
 const helper = {
 	ON_BEFORE_CAPTURE_EVENT_NAME,

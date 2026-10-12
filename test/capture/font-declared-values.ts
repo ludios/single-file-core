@@ -9,10 +9,10 @@
 // body had one, so a section redefining it, `.dark{--font-heading:...}`, was never seen and the face
 // it named was dropped. Every declared value is now a candidate next to the computed one; the
 // control pins that a face named by no candidate is still dropped.
-import { capture, html } from "./common.js";
+import { capture, html } from "./common.ts";
 
 const cssTree = await import("../../vendor/css-tree.js");
-const fontsMinifier = await import("../../modules/css-fonts-minifier.js");
+const fontsMinifier = await import("../../modules/css-fonts-minifier.ts");
 
 const PAGE_URL = "https://example.com/values.html";
 const FONT_URL = "https://example.com/t.woff2";

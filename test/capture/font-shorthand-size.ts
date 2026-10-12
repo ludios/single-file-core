@@ -5,7 +5,7 @@
 // the error was swallowed, and the families of the declaration were counted as unused. caniuse.com
 // sets `body{font:100%/1.5"Open Sans",…}` and lost Open Sans on 184 of its 206 text elements.
 
-import { capture, html } from "./common.js";
+import { capture, html } from "./common.ts";
 
 const PAGE_URL = "https://example.com/fonts.html";
 const FONT_URL = "https://example.com/used.woff2";

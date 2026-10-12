@@ -1,11 +1,11 @@
-import "./dom.js";
+import "./dom.ts";
 
 // A text resource used to lose every U+FEFF it held, not only the byte-order mark at its start:
 // the strip was a global replace. A stylesheet using the character as a zero-width no-break space
 // in `content` was altered on save. Only a leading mark is removed now; the decoder already drops
 // the one carried by the bytes. Scripts never went through that path: they are embedded as data
 // URIs of their bytes, and the check below pins that down so the two paths cannot drift apart.
-import { capture, html } from "./common.js";
+import { capture, html } from "./common.ts";
 
 const atob = globalThis.atob;
 

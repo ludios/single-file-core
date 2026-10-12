@@ -21,6 +21,6 @@
  *   Source.
  */
 
-export * from "./processors/compression/compression.js";
-export * from "./processors/compression/compression-packager.js";
+export * from "./processors/compression/compression.ts";
+export * from "./processors/compression/compression-packager.ts";
 export * from "./vendor/zip/zip.js";

@@ -21,8 +21,8 @@
  *   Source.
  */
 
-import * as frameTree from "./processors/frame-tree/content/content-frame-tree.js";
-import * as serializer from "./modules/html-serializer.js";
+import * as frameTree from "./processors/frame-tree/content/content-frame-tree.ts";
+import * as serializer from "./modules/html-serializer.ts";
 import {
 	COMMENT_HEADER,
 	COMMENT_HEADER_LEGACY,
@@ -33,7 +33,7 @@ import {
 	postProcessDoc,
 	markInvalidNesting,
 	getShadowRoot
-} from "./core/helper.js";
+} from "./core/helper.ts";
 
 const processors = { frameTree };
 const helper = {

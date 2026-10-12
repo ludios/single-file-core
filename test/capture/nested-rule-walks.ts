@@ -8,7 +8,7 @@
 // met in @page and its margin rules, to processStyle whole, where their url() used to stay remote,
 // and recognizes @font-face in any case. Each case is paired with the same CSS written flat,
 // which every pass handled before, so a case cannot pass on a capture that keeps everything.
-import { capture, html } from "./common.js";
+import { capture, html } from "./common.ts";
 
 const PAGE_URL = "https://example.com/nested.html";
 const FONT_URL = "https://example.com/t.woff2";

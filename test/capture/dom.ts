@@ -1,8 +1,8 @@
 // Modules read globals when they are evaluated, so every one of them has to exist before core is
-// imported: core/util.js captures DOMParser, and processors/hooks/content/content-hooks-frames.js
+// imported: core/util.ts captures DOMParser, and processors/hooks/content/content-hooks-frames.ts
 // captures Document, which it checks before asking the page world for the fonts and the worklets it
 // recorded. There is no page world here, so it gets no answer and reports none.
-// Import this module first and import single-file.js dynamically, the way common.js does.
+// Import this module first and import single-file.ts dynamically, the way common.ts does.
 //
 // happy-dom rather than deno-dom, because core reads IDL properties and deno-dom implements almost
 // none of them. Three of those gaps needed shims here, and the fourth was not noticed until it broke
@@ -21,7 +21,7 @@ globalThis.Document = window.Document;
 globalThis.Element = window.Element;
 globalThis.window = globalThis;
 
-// core/infobar.js resets the host element by enumerating its computed style, so a capture that
+// core/infobar.ts resets the host element by enumerating its computed style, so a capture that
 // includes the infobar throws without this. The element it enumerates belongs to a document parsed
 // by the DOMParser above, not to this window, and happy-dom answers for it all the same.
 globalThis.getComputedStyle = element => window.getComputedStyle(element);

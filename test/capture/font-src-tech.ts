@@ -4,7 +4,7 @@
 // colour font the browser had drawn was dropped. Measured on 2026-10-04 with the capture harness. Support
 // for a technology differs by browser, so a valid tech() source is now kept with the fallback chosen
 // among the other sources, in the order the page wrote them.
-import { capture, captureArchive, html } from "./common.js";
+import { capture, captureArchive, html } from "./common.ts";
 
 const PAGE_URL = "https://example.com/tech.html";
 const URL_A = "https://example.com/a.woff2";

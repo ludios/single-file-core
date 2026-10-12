@@ -23,22 +23,22 @@
 
 import * as cssUnescape from "./../vendor/css-unescape.js";
 import * as srcsetParser from "./../vendor/html-srcset-parser.js";
-import * as sha from "./lib/sha.js";
-import * as hooksFrames from "./../processors/hooks/content/content-hooks-frames.js";
-import * as infobar from "./infobar.js";
+import * as sha from "./lib/sha.ts";
+import * as hooksFrames from "./../processors/hooks/content/content-hooks-frames.ts";
+import * as infobar from "./infobar.ts";
 import {
 	SINGLE_FILE_PREFIX,
 	COMMENT_HEADER,
 	WAIT_FOR_USERSCRIPT_PROPERTY_NAME,
 	MESSAGE_PREFIX,
 	NO_SCRIPT_PROPERTY_NAME
-} from "./constants.js";
+} from "./constants.ts";
 import {
 	getValidFilename,
 	DEFAULT_REPLACED_CHARACTERS,
 	DEFAULT_REPLACEMENT_CHARACTER,
 	DEFAULT_REPLACEMENT_CHARACTERS
-} from "./filename.js";
+} from "./filename.ts";
 
 const ON_BEFORE_CAPTURE_EVENT_NAME = SINGLE_FILE_PREFIX + "on-before-capture";
 const ON_AFTER_CAPTURE_EVENT_NAME = SINGLE_FILE_PREFIX + "on-after-capture";

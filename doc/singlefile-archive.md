@@ -140,7 +140,7 @@ Three consequences shape everything below:
 | **ZIP region** | The contiguous byte range holding the archive proper: from the first local file header the ZIP writer emitted through the last byte of the End Of Central Directory record. It spans the `zip-entries`, `pdf-central-record` (when present) and `central-directory · eocd` blocks of §3, and in the HTML variants it is the content of the last wrapper, exactly so on the element rungs and preceded by the `sfz-data` identifier on the comment rung, which the extractor steps over. It does **not** include `pdf-local-header` or the PDF document, which sit earlier in the file. |
 | **archive** | The *logical* ZIP file: the set of entries the central directory describes, wherever their bytes lie. This is distinct from the ZIP region above, which is a contiguous byte range. Every entry but one has its bytes inside the region; `page.pdf` is the deliberate exception, an entry of the archive whose local header and data sit before the region (§4.2). "Archive" in this document always means the logical file, "ZIP region" always the byte range, and the two differ only in the PDF-with-HTML variants. |
 | **recovered range** | What the universal extractor reproduces (§4.5): the ZIP region minus its last two bytes, the comment-length field of the End Of Central Directory record. That field is the one part of the record whose value depends on what follows the region, so leaving it out is what lets a writer decide the appended-data form after the recovery payload is final (§4.2). The extractor supplies the two bytes itself, as zeroes — the recovered range carries no comment. |
-| **reference writer** | `createArchive()` in single-file-core `processors/compression/compression.js`. |
+| **reference writer** | `createArchive()` in single-file-core `processors/compression/compression.ts`. |
 | **bootstrap** | The inline script in the HTML face that locates, extracts and displays the archived page. |
 | **`sfz` identifiers** | Three byte-level identifiers carrying the `sfz` prefix matter to this document: `data-sfz`, `<sfz-extra-data>` and `sfz-data`. A conforming file may hold others the format says nothing about — the reference bootstrap gives its own status messages `sfz`-prefixed ids, which no reader has any reason to look for. The prefix is inherited from SingleFileZ, the browser extension the format originated in (since merged into SingleFile), and is kept unchanged for compatibility with existing files. They are wire identifiers, not the format's name. Two of the three have a role in the format: `<sfz-extra-data>` is the element carrying the recovery payload, and `sfz-data` is the identifier the universal extractor addresses the ZIP region with — an `id` attribute on the wrapper element, or the first characters of the wrapper comment's data (§4.5). `data-sfz` is a marker the reference writer happens to put on the root element; this document mentions it only where it describes bytes those files contain. |
 
@@ -1330,7 +1330,7 @@ field at its sentinel. A writer MUST NOT let the injection push a 16-bit or 32-b
 field to its sentinel value without emitting the corresponding zip64 record: a count
 of `0xFFFF` sends readers looking for a zip64 record that does not exist.
 
-`test/sfz-harness/zip64.js` covers this: the sentinels stay, the counts and the
+`test/sfz-harness/zip64.ts` covers this: the sentinels stay, the counts and the
 directory size land in the zip64 record, its directory offset points at the injected
 record, `page.pdf` is the first record in the directory, and a reader lists every entry.
 
@@ -1856,7 +1856,7 @@ is the set of relations between the rows — the doctype opening the file with t
 element start tag immediately after it, the charset declaration immediately after that
 and the comment immediately after that, the identifier's twelve bytes ahead of the
 region, the EOCD's directory offset being an absolute file position, and the entry
-order. Those are checked by `test/sfz-harness/byte-map.js`, which builds an equivalent
+order. Those are checked by `test/sfz-harness/byte-map.ts`, which builds an equivalent
 specimen without a network.
 
 | Offset | Bytes | Region |
@@ -1923,7 +1923,7 @@ Two specimens cannot be produced from a URL alone. The **ladder** specimen, whic
 forces the second rung of §5.1, needs a page referencing an image whose stored bytes
 contain `-->`; the archive then wraps in `<script type=sfz-data>`. The **zip64** specimen requires
 an archive past the thresholds of §5.7, so it is produced by calling the writer
-directly with zip64 forced on the ZIP writer, as `test/sfz-harness/zip64.js` does.
+directly with zip64 forced on the ZIP writer, as `test/sfz-harness/zip64.ts` does.
 
 The measurements quoted elsewhere in this document come from the same harness: the
 payload growth rate of §5.2 (86 KB → 181 bytes, 283 KB → 465, 1.07 MB → 1645, 4.2 MB
@@ -1933,7 +1933,7 @@ of §5.7.
 ### 8.4 The charset round trip, measured
 
 Two claims of §2.1 were verified. The first is re-derived on every run by
-`test/sfz-harness/charset-round-trip.js`, which reads the tables below out of the
+`test/sfz-harness/charset-round-trip.ts`, which reads the tables below out of the
 runtime's own decoders rather than trusting this section, and checks the reverse table
 the extractor ships against the one the rule of §5.5 produces.
 
@@ -1948,7 +1948,7 @@ document, measured in Chrome as `document.characterSet` reading `windows-1252` f
 page declaring `<meta charset=x-user-defined>` while a page declaring `koi8-r` reads
 back as declared, so a file built on it fails recovery on every load. Only a decoder
 called directly, `TextDecoder` for one, honors the label — which is why the
-injectivity table alone admitted it, and why `charset-round-trip.js` pins its
+injectivity table alone admitted it, and why `charset-round-trip.ts` pins its
 exclusion rather than re-deriving it, Deno having no document parser. It would also
 have been a poor choice: it maps 0x80–0xFF into the Private Use Area, U+F780–U+F7FF,
 so the payload's characters have no meaning outside this round trip.

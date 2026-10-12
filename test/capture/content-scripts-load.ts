@@ -1,11 +1,11 @@
-// single-file-frames.js is loaded in every frame of every page, and single-file-bootstrap.js in every
+// single-file-frames.ts is loaded in every frame of every page, and single-file-bootstrap.ts in every
 // top window, long before anything is saved and on pages that never are. They used to observe the
 // document as soon as they were evaluated, three observers per bundle, so that the listeners a call
 // to document.open() removes were added back. The page-world hook now announces the calls that reopen
 // the document, and the frame tree adds its listeners back after them: the one that answers a parent
 // frame, which an automatic save relies on since it injects nothing, and the one a user script
 // registers through. Loading the scripts creates no observer.
-import "./dom.js";
+import "./dom.ts";
 import { Window } from "npm:happy-dom@20.14.5";
 
 const DOCUMENT_OPEN_EVENT = "single-file-document-open";
@@ -29,9 +29,9 @@ globalThis.addEventListener = (type, listener, options) => {
 	return addEventListener(type, listener, options);
 };
 
-await import("../../single-file-frames.js");
+await import("../../single-file-frames.ts");
 check("loading the frame scripts creates no MutationObserver", mutationObservers === 0);
-await import("../../single-file-bootstrap.js");
+await import("../../single-file-bootstrap.ts");
 check("loading the bootstrap script creates no MutationObserver", mutationObservers === 0);
 
 {

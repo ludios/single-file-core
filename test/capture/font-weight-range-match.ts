@@ -6,7 +6,7 @@
 // removed and the whole page was drawn in bold. §5.2 matches a weight inside a range exactly, before
 // any search.
 
-import { capture, html } from "./common.js";
+import { capture, html } from "./common.ts";
 
 const PAGE_URL = "https://example.com/fonts.html";
 const VARIABLE_FONT_URL = "https://example.com/variable.woff2";

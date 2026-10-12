@@ -6,10 +6,10 @@
 //
 // zipWriter.options is a live reference to the object the ZipWriter was constructed with, so the
 // writeEntries callback can force zip64 on without any production change.
-import "./dom-stub.js";
-import { createArchive } from "../../processors/compression/compression.js";
+import "./dom-stub.ts";
+import { createArchive } from "../../processors/compression/compression.ts";
 import { TextReader, ZipReader, BlobReader } from "../../vendor/zip/zip.js";
-import { FIXED_DATE, blobBytes } from "./common.js";
+import { FIXED_DATE, blobBytes } from "./common.ts";
 
 const ZIP64_EOCD_SIGNATURE = 0x06064b50;
 const ZIP64_LOCATOR_SIGNATURE = 0x07064b50;

@@ -1,8 +1,8 @@
-import "./dom.js";
+import "./dom.ts";
 
-// the namespace rather than a destructured SingleFile: single-file.js declares it with `let` and
+// the namespace rather than a destructured SingleFile: single-file.ts declares it with `let` and
 // assigns it inside init(), so only the live binding on the namespace is the class
-const singleFile = await import("../../single-file.js");
+const singleFile = await import("../../single-file.ts");
 const { init, getPageData, helper } = singleFile;
 
 const WIN_ID_ATTRIBUTE_NAME = helper.WIN_ID_ATTRIBUTE_NAME;
@@ -59,17 +59,17 @@ async function capture(pageResources, options) {
 }
 
 // The same run as capture(), returning everything getPageData() produced next to the page: the
-// manifest, the hash of --add-proof, the links. Goes through single-file.js, so what is computed
+// manifest, the hash of --add-proof, the links. Goes through single-file.ts, so what is computed
 // after the processor, such as the output section of the manifest, is there too.
 async function capturePageData(pageResources, options) {
 	resources = pageResources instanceof Map ? pageResources : new Map(Object.entries(pageResources));
 	return getPageData({ ...EMPTY_DOC_DATA, ...options }, initOptions, null, null);
 }
 
-// The archive side of the helper split. core/processor-helper.js picks the helper from
-// options.compressContent, so anything in core/lib/processor-helper.js is unreachable through
+// The archive side of the helper split. core/processor-helper.ts picks the helper from
+// options.compressContent, so anything in core/lib/processor-helper.ts is unreachable through
 // capture() above, which always takes the inline one. Driving the class directly also stops one step
-// short of single-file.js, which compresses pageData and then deletes pageData.resources — the very
+// short of single-file.ts, which compresses pageData and then deletes pageData.resources — the very
 // map these tests need to read. Returns the whole pageData: .content is the page, .resources holds
 // the separate files the archive would carry.
 async function captureArchive(pageResources, options) {

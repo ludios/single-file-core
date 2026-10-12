@@ -1,5 +1,5 @@
 // Whether an entry is deflated or stored was decided by its extension alone, and the extension is
-// only a guess: core/index.js takes it from the content type when the type is in its map and from
+// only a guess: core/index.ts takes it from the content type when the type is in its map and from
 // the URL otherwise. CONTENT_TYPE_EXTENSIONS has no entry for text/javascript, so a module served
 // as text/javascript from a ".ts" URL — every Vite dev server — was named ".ts", matched
 // NO_COMPRESSION_EXTENSIONS, and went into the archive uncompressed: measured on a real capture at
@@ -7,11 +7,11 @@
 //
 // The rule is now: a textual content type is authoritative when the server sent one, and the
 // extension list decides everything else. The second half is what the octet-stream rows pin — the
-// sniffer in core/util.js only covers image, font, video and audio, so an image format it cannot
+// sniffer in core/util.ts only covers image, font, video and audio, so an image format it cannot
 // recognize keeps application/octet-stream, and deflating it must stay off the table.
 
-import "./dom-stub.js";
-const { process } = await import("./../../processors/compression/compression.js");
+import "./dom-stub.ts";
+const { process } = await import("./../../processors/compression/compression.ts");
 const { ZipReader, BlobReader } = await import("./../../vendor/zip/zip.js");
 
 const TEXT = "console.log(\"probe\");\n".repeat(100);

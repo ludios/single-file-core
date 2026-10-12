@@ -14,7 +14,7 @@
 // are still captured in parallel and the numbering no longer depends on who wins. The spec allows
 // this: doc/singlefile-archive.md calls the layout under frames/<n>/ implementation-defined and makes
 // no claim about how <n> is assigned.
-import { captureArchive, frameData, html, WIN_ID_ATTRIBUTE_NAME } from "./common.js";
+import { captureArchive, frameData, html, WIN_ID_ATTRIBUTE_NAME } from "./common.ts";
 
 const HOST_URL = "https://example.com/host.html";
 const FIRST_FRAME_URL = "https://example.com/first.html";
@@ -54,7 +54,7 @@ let failed = false;
 	check("with the page unchanged", frameReferences(content), ["frames/0/index.html", "frames/1/index.html"]);
 }
 
-// The frame resource is what compression.js packages as the frame's page data, so its manifest.json
+// The frame resource is what compression.ts packages as the frame's page data, so its manifest.json
 // records whatever fields the resource carries. The title was not one of them: processFrame stored
 // name, content, resources and url, and the frame's manifest came out without a title while the
 // frame's page data had one. A frame with no <title> gets the same fallback as a page, the last path

@@ -14,7 +14,7 @@
 // The checks below assert the contents each url() resolves to rather than the numbers, because the
 // numbering itself is implementation-defined: what the page must never lose is which file its first
 // import means.
-import { captureArchive, html } from "./common.js";
+import { captureArchive, html } from "./common.ts";
 
 const PAGE_URL = "https://example.com/page.html";
 const FIRST_URL = "https://example.com/first.css";

@@ -149,7 +149,7 @@ check("all 256 byte values survive decode and reverse mapping, under every quali
 
 // the extractor's own table, re-derived. It is inlined into every archive, so an error here is
 // not caught by any build step and corrupts one byte per occurrence in the recovered region
-const compression = await Deno.readTextFile(new URL("../../processors/compression/compression.js", import.meta.url));
+const compression = await Deno.readTextFile(new URL("../../processors/compression/compression.ts", import.meta.url));
 const literal = compression.slice(compression.indexOf("const characterMap = new Map(["));
 const shipped = new Map([...literal.slice(0, literal.indexOf("]);")).matchAll(/\[(\d+),\s*(\d+)\]/g)]
 	.map(([, codePoint, byte]) => [Number(codePoint), Number(byte)]));

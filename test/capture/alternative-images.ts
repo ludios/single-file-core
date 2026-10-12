@@ -1,4 +1,4 @@
-import { capture, helper, html } from "./common.js";
+import { capture, helper, html } from "./common.ts";
 import { Window } from "npm:happy-dom@20.14.5";
 
 const PAGE_URL = "https://example.com/page.html";

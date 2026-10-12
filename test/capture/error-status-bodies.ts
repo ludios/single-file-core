@@ -8,7 +8,7 @@
 //
 // Frames outside raw mode are serialized from the live DOM and never carry a status; the document
 // case here is the raw-page fetch, the one path where core fetches a frame itself.
-import { capture, captureArchive, html } from "./common.js";
+import { capture, captureArchive, html } from "./common.ts";
 
 const PAGE_URL = "https://example.com/page.html";
 const HOST_URL = "https://example.com/host.html";

@@ -18,7 +18,7 @@
 // safe — `:not(:hover)` over-matches — because tracking the parity of nested `:not()` to prove it
 // costs more than the handful of selectors it would recover.
 import * as cssTree from "../../vendor/css-tree.js";
-import { process as minifyRules } from "../../modules/css-rules-minifier.js";
+import { process as minifyRules } from "../../modules/css-rules-minifier.ts";
 
 let failures = 0;
 

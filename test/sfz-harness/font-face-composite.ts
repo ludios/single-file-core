@@ -31,13 +31,13 @@
 // declaration order that getFontsDetails records, so nothing about it depends on who finishes.
 import * as cssTree from "../../vendor/css-tree.js";
 
-// helper.js reaches the frame hooks, which install themselves against window and document as they
+// helper.ts reaches the frame hooks, which install themselves against window and document as they
 // are evaluated: the stubs go in before the dynamic import
 globalThis.window = globalThis;
 globalThis.document = {};
 globalThis.Document = class Document { };
 globalThis.MutationObserver = class MutationObserver { observe() { } };
-const { getProcessorHelperCommonClass } = await import("../../core/lib/processor-helper-common.js");
+const { getProcessorHelperCommonClass } = await import("../../core/lib/processor-helper-common.ts");
 
 const ProcessorHelperCommon = getProcessorHelperCommonClass({}, cssTree);
 

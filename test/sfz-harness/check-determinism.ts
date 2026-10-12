@@ -1,4 +1,4 @@
-import { makePageData, makeOptions, runProcess, freezeDate, buildZip, generateContent, sameBytes, firstDifference } from "./common.js";
+import { makePageData, makeOptions, runProcess, freezeDate, buildZip, generateContent, sameBytes, firstDifference } from "./common.ts";
 
 const SEED = 1;
 const SIZE = 512 * 1024;

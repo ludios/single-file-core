@@ -1,4 +1,4 @@
-import { capture, html, helper } from "./common.js";
+import { capture, html, helper } from "./common.ts";
 
 const PAGE_URL = "https://example.com/page.html";
 const SHADOW_ROOT = helper.SHADOW_ROOT_ATTRIBUTE_NAME;
@@ -13,7 +13,7 @@ let failed = false;
 // assigned child with the slot's index, and the saved page names them, so named assignment places the
 // children where assign() did. A child assigned nowhere gets a name no slot carries, so it stays hidden.
 // The slot names are written inside the template, which happy-dom routes to template.content where no
-// query looks (see nesting-repair.js), so only the host side is checked here; the whole path is checked
+// query looks (see nesting-repair.ts), so only the host side is checked here; the whole path is checked
 // in Chrome through the CLI.
 {
 	const page = html(`<span id="host" ${SHADOW_ROOT}="0"><i id="a">A</i><i id="b" ${ASSIGNED_SLOT}="1.0">B</i><i id="c" ${ASSIGNED_SLOT}="0.0" slot="x">C</i></span>`);

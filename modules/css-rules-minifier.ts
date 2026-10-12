@@ -22,10 +22,10 @@
  */
 
 import * as cssTree from "./../vendor/css-tree.js";
-import { computeMaxSpecificity, PSEUDO_ELEMENT_SYNONYMS } from "./css-specificity.js";
-import { parsePrelude } from "./css-scope-prelude-parser.js";
-import { sanitizeSelector, matchUnqueryableAttributeSelector, matchUnqueryablePseudoClass } from "./css-selector-sanitizer.js";
-import { ESCAPE_CHARACTER, decodeIdentifier, decodeName } from "./css-identifier.js";
+import { computeMaxSpecificity, PSEUDO_ELEMENT_SYNONYMS } from "./css-specificity.ts";
+import { parsePrelude } from "./css-scope-prelude-parser.ts";
+import { sanitizeSelector, matchUnqueryableAttributeSelector, matchUnqueryablePseudoClass } from "./css-selector-sanitizer.ts";
+import { ESCAPE_CHARACTER, decodeIdentifier, decodeName } from "./css-identifier.ts";
 
 const DEBUG = false;
 

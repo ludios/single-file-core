@@ -30,7 +30,7 @@ globalThis.OffscreenCanvas = class OffscreenCanvas {
 	}
 };
 
-const { resizeImage } = await import("../../core/lib/processor-helper-common.js");
+const { resizeImage } = await import("../../core/lib/processor-helper-common.ts");
 
 const WEBP_DATA_URI = "data:image/webp;base64,UklGRgAAAABXRUJQVlA4IA==";
 

@@ -24,7 +24,7 @@
 import {
 	getProcessorHelperClass,
 	cssTree
-} from "./processor-helper.js";
+} from "./processor-helper.ts";
 
 const DEBUG = false;
 

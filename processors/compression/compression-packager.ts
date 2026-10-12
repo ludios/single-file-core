@@ -35,7 +35,7 @@ import {
 	createArchive,
 	escapeHTML,
 	PROCESS_OPTION_NAMES
-} from "./compression.js";
+} from "./compression.ts";
 
 const browser = globalThis.browser;
 

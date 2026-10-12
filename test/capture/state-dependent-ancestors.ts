@@ -1,4 +1,4 @@
-import { capture, html } from "./common.js";
+import { capture, html } from "./common.ts";
 
 const PAGE_URL = "https://example.com/page.html";
 

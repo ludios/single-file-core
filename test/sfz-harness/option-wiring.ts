@@ -1,10 +1,10 @@
-// The compression processor is reached through a whitelist in single-file.js. An option this
+// The compression processor is reached through a whitelist in single-file.ts. An option this
 // module reads but the whitelist omits is undefined at every call site, so the feature works on
 // the multi-page path (which calls createArchive directly) and silently does nothing on every
 // single-page capture. That is how --declare-appended-data and --include-BOM both shipped inert,
 // and no test caught either: the other suites call compression.process() directly, one layer
 // below the wiring they would have to see.
-import { PROCESS_OPTION_NAMES } from "../../processors/compression/compression.js";
+import { PROCESS_OPTION_NAMES } from "../../processors/compression/compression.ts";
 
 // names matched by the source scan that are NOT caller options. Keeping them listed here rather
 // than filtering them out silently is the point of this test: a new name must be classified as
@@ -14,7 +14,7 @@ const INTERNAL_OPTION_NAMES = [
 	"extraDataSize",
 	"extractDataFromPageTags",
 	"preventEmbeddedPdfEntry",
-	// supplied by compression-packager.js, which calls createArchive directly
+	// supplied by compression-packager.ts, which calls createArchive directly
 	"multiPageArchive",
 	// read for the root directory name, but no caller has ever passed it
 	"tabId",
@@ -31,12 +31,12 @@ function check(label, actual, expected) {
 	failed ||= !ok;
 }
 
-const compressionSource = await Deno.readTextFile(new URL("../../processors/compression/compression.js", import.meta.url));
-const singleFileSource = await Deno.readTextFile(new URL("../../single-file.js", import.meta.url));
+const compressionSource = await Deno.readTextFile(new URL("../../processors/compression/compression.ts", import.meta.url));
+const singleFileSource = await Deno.readTextFile(new URL("../../single-file.ts", import.meta.url));
 const readNames = [...new Set([...compressionSource.matchAll(/options\.([A-Za-z0-9_]+)/g)].map(match => match[1]))].sort();
 
 const unclassified = readNames.filter(name => !PROCESS_OPTION_NAMES.includes(name) && !INTERNAL_OPTION_NAMES.includes(name));
-check("every option compression.js reads is classified", unclassified.join(", "), "");
+check("every option compression.ts reads is classified", unclassified.join(", "), "");
 
 const unread = PROCESS_OPTION_NAMES.filter(name => !readNames.includes(name));
 check("no declared caller option is dead", unread.join(", "), "");
@@ -46,10 +46,10 @@ check("no option is both a caller option and internal", misclassified.join(", ")
 
 check("the declared list is sorted", PROCESS_OPTION_NAMES.join(), [...PROCESS_OPTION_NAMES].sort().join());
 
-// the guard is only worth anything while single-file.js builds its argument from the list; a
+// the guard is only worth anything while single-file.ts builds its argument from the list; a
 // literal object there would drift again, which is exactly the bug this file exists to prevent
-check("single-file.js builds its argument from the list", singleFileSource.includes("PROCESS_OPTION_NAMES"), true);
-check("single-file.js keeps no literal option whitelist", /insertTextBody:\s*options\.insertTextBody/.test(singleFileSource), false);
+check("single-file.ts builds its argument from the list", singleFileSource.includes("PROCESS_OPTION_NAMES"), true);
+check("single-file.ts keeps no literal option whitelist", /insertTextBody:\s*options\.insertTextBody/.test(singleFileSource), false);
 
 check("includeBOM reaches the compressed path", PROCESS_OPTION_NAMES.includes("includeBOM"), true);
 

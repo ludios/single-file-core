@@ -35,12 +35,12 @@
 // 0x5A3C, and the element rung pages lost their data. So the contents of the raw text elements are
 // cut out before happy-dom parses the page and put back as their text afterwards.
 /* global clearTimeout */
-import "./dom-stub.js";
+import "./dom-stub.ts";
 import { Window } from "npm:happy-dom@20.14.5";
 import { inflateRaw, ZipReader, BlobReader, TextWriter } from "../../vendor/zip/zip.js";
-import { makePageData, makeOptions, runProcess, sameBytes } from "./common.js";
+import { makePageData, makeOptions, runProcess, sameBytes } from "./common.ts";
 
-const COMPRESSION_SOURCE = await Deno.readTextFile(new URL("../../processors/compression/compression.js", import.meta.url));
+const COMPRESSION_SOURCE = await Deno.readTextFile(new URL("../../processors/compression/compression.ts", import.meta.url));
 
 const window = new Window();
 const DECODER = new TextDecoder("windows-1252");

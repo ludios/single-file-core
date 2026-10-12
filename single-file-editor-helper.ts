@@ -21,13 +21,13 @@
  *   Source.
  */
 
-import * as serializer from "./modules/html-serializer.js";
-import { formatFilename } from "./modules/template-formatter.js";
-import * as infobar from "./core/infobar.js";
-import { getInstance } from "./core/util.js";
+import * as serializer from "./modules/html-serializer.ts";
+import { formatFilename } from "./modules/template-formatter.ts";
+import * as infobar from "./core/infobar.ts";
+import { getInstance } from "./core/util.ts";
 import * as zip from "./vendor/zip/zip.js";
-import { extract } from "./processors/compression/compression-extract.js";
-import { display } from "./processors/compression/compression-display.js";
+import { extract } from "./processors/compression/compression-extract.ts";
+import { display } from "./processors/compression/compression-display.ts";
 
 const util = getInstance();
 const helper = {

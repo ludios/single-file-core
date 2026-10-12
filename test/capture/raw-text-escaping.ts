@@ -11,7 +11,7 @@
 // css-tree fork vendored since parses that rule and writes its `url()` out again, which drops the
 // backslashes, so a style no longer reaches the defect and a script carries the escape instead: the
 // pass never rewrites script text.
-import { capture, html } from "./common.js";
+import { capture, html } from "./common.ts";
 
 const PAGE_URL = "https://example.com/raw-text.html";
 const SVG_RULE = ".list{.theme &>li{mask-image:url(data:image/svg+xml;utf8,<svg\\ xmlns=\\\"http://www.w3.org/2000/svg\\\"><circle\\ r=\\\"1\\\"\\/><\\/svg>)}}";

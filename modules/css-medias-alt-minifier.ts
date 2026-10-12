@@ -22,14 +22,14 @@
  */
 
 import * as cssTree from "./../vendor/css-tree.js";
-import { flatten } from "./../core/helper.js";
-import { getNestedChildren } from "./css-nested-rules.js";
+import { flatten } from "./../core/helper.ts";
+import { getNestedChildren } from "./css-nested-rules.ts";
 import {
 	parseMediaListSafe,
 	containsNotKeyword as utilContainsNotKeyword,
 	extractMediaTypes,
 	isFeaturefulOrCompound
-} from "./css-media-query-utils.js";
+} from "./css-media-query-utils.ts";
 
 const helper = {
 	flatten

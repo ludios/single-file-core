@@ -8,7 +8,7 @@
 // (css-corpus/tmp-aster/specificity/ renders the same before and after in Chromium, Firefox and WebKit),
 // but the values are now the ones the specs give.
 import * as cssTree from "../../vendor/css-tree.js";
-import { computeMaxSpecificity } from "../../modules/css-specificity.js";
+import { computeMaxSpecificity } from "../../modules/css-specificity.ts";
 
 const MDN_EXAMPLES = [
 	["#example", "1-0-0"], [".myClass", "0-1-0"], ["[type=\"radio\"]", "0-1-0"], ["[lang|=\"fr\"]", "0-1-0"],

@@ -3,7 +3,7 @@
 // indexResource is assigned synchronously in BatchRequest.run before the first await, in the order the
 // requests were registered. What moved was the order the entries were WRITTEN in. processFont and its
 // neighbours fill resources.fonts after `await batchRequest.addURL(...)` resolves, so the Map is in
-// fetch-completion order; getAdditionalPageData turned it straight into an array and compression.js
+// fetch-completion order; getAdditionalPageData turned it straight into an array and compression.ts
 // adds the zip entries in that array order.
 //
 // Measured on three captures of sandordargo.com, same build, --remove-saved-date=true: identical names
@@ -18,13 +18,13 @@
 // unconditional sort.
 import * as cssTree from "../../vendor/css-tree.js";
 
-// helper.js reaches the frame hooks, which install themselves against window and document as they are
+// helper.ts reaches the frame hooks, which install themselves against window and document as they are
 // evaluated: the stubs go in before the dynamic import
 globalThis.window = globalThis;
 globalThis.document = {};
 globalThis.Document = class Document { };
 globalThis.MutationObserver = class MutationObserver { observe() { } };
-const { getProcessorHelperClass } = await import("../../core/lib/processor-helper.js");
+const { getProcessorHelperClass } = await import("../../core/lib/processor-helper.ts");
 
 const util = {
 	getDoctypeString: () => "<!DOCTYPE html>"

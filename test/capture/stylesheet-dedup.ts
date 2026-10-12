@@ -1,16 +1,16 @@
-// core/lib/processor-helper.js `replaceStylesheets` had zero coverage. Nothing in test/ mentioned
+// core/lib/processor-helper.ts `replaceStylesheets` had zero coverage. Nothing in test/ mentioned
 // inlineStylesheets or inlineStylesheetsRefs and no fixture carried duplicate <style> blocks, so the
 // whole duplicate-group path was unexercised: a full green suite said nothing about a change to it.
 // That was measured while prototyping the "duplicate stylesheet stored twice" fix, where 141 of 141
 // checks passed with the behaviour deliberately changed.
 //
 // The path only exists on the archive side of the helper split, so every check here goes through
-// captureArchive(). resolveStylesheetsURLs in core/index.js groups <style> elements by exact
+// captureArchive(). resolveStylesheetsURLs in core/index.ts groups <style> elements by exact
 // textContent: the last of a repeated content is the master (the first when the block declares a
 // layer or an import, see the layer case below), every other copy is a ref, and only contents that
 // have at least one ref become a shared file.
 
-import { capture, captureArchive, html } from "./common.js";
+import { capture, captureArchive, html } from "./common.ts";
 
 const PAGE_URL = "https://example.com/dedup.html";
 const SHEET_URL = "https://example.com/external.css";

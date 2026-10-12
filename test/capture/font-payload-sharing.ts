@@ -15,7 +15,7 @@
 // as the fetches resolve, so "first in the map" is completion order and the name that won would vary
 // between runs of the same capture.
 
-import { captureArchive, html } from "./common.js";
+import { captureArchive, html } from "./common.ts";
 
 const PAGE_URL = "https://example.com/fonts.html";
 const FONT_A_URL = "https://example.com/a.woff2";

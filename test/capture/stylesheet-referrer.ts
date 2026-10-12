@@ -1,4 +1,4 @@
-import { capture, captureArchive, html } from "./common.js";
+import { capture, captureArchive, html } from "./common.ts";
 
 // A browser requests what a stylesheet references with that stylesheet as the referrer, under the
 // stylesheet's own Referrer-Policy header, never the document's. Measured with the CLI in Chromium

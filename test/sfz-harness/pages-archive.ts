@@ -14,9 +14,9 @@
 //     page folders, and only a symlink gives both.
 //   - the titles written into the table of contents are CRAWLED, so they are attacker-controlled
 //     text going into an href attribute and into element content. Both escapers are checked here.
-import "./dom-stub.js";
-import { makePageData, makeOptions, runProcess, freezeDate } from "./common.js";
-import { createPagesArchive } from "../../processors/compression/compression-packager.js";
+import "./dom-stub.ts";
+import { makePageData, makeOptions, runProcess, freezeDate } from "./common.ts";
+import { createPagesArchive } from "../../processors/compression/compression-packager.ts";
 import { ZipReader, ZipWriter, BlobReader, TextReader, TextWriter, Uint8ArrayWriter } from "../../vendor/zip/zip.js";
 
 // a title as it comes back from a crawl: the quote closes the href it is written into, the angle

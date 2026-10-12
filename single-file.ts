@@ -21,12 +21,12 @@
  *   Source.
  */
 
-import * as processors from "./processors/index.js";
+import * as processors from "./processors/index.ts";
 import * as vendor from "./vendor/index.js";
-import * as modules from "./modules/index.js";
-import * as core from "./core/index.js";
-import * as helper from "./core/helper.js";
-import * as util from "./core/util.js";
+import * as modules from "./modules/index.ts";
+import * as core from "./core/index.ts";
+import * as helper from "./core/helper.ts";
+import * as util from "./core/util.ts";
 
 let SingleFile;
 

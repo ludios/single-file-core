@@ -22,7 +22,7 @@
  */
 
 
-import { decodeName } from "./css-identifier.js";
+import { decodeName } from "./css-identifier.ts";
 
 const RULE_TYPE = "Rule";
 const AT_RULE_TYPE = "Atrule";

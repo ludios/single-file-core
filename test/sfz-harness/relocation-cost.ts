@@ -5,7 +5,7 @@
 // it over-counted by the whole element. This pins the corrected arithmetic. The cost is the
 // reservation margin alone, it is positive on every rung whenever an element exists, and the only
 // way to make relocation save bytes is to have no element to relocate.
-import { makePageData, makeOptions, runProcess, freezeDate } from "./common.js";
+import { makePageData, makeOptions, runProcess, freezeDate } from "./common.ts";
 
 const DECODER = new TextDecoder("windows-1252");
 const OPEN_TAG = "<sfz-extra-data>";

@@ -39,7 +39,7 @@ const REQUEST_EVENT = "single-file-request-get-adopted-stylesheets";
 const RESPONSE_EVENT = "single-file-response-get-adopted-stylesheets";
 const UNREGISTER_EVENT = "single-file-unregister-request-get-adopted-stylesheets";
 const CLEAR_EVENT = "single-file-clear-adopted-stylesheets-cache";
-const HOOK_PATH = new URL("../../processors/hooks/content/content-hooks-frames-web.js", import.meta.url);
+const HOOK_PATH = new URL("../../processors/hooks/content/content-hooks-frames-web.ts", import.meta.url);
 
 let failures = 0;
 

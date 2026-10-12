@@ -1,4 +1,4 @@
-import { makePageData, makeOptions, runProcess } from "./common.js";
+import { makePageData, makeOptions, runProcess } from "./common.ts";
 
 const options = makeOptions();
 const pageData = makePageData(1, 256 * 1024);

@@ -1,4 +1,4 @@
-import { helper } from "./common.js";
+import { helper } from "./common.ts";
 
 // The loadDeferredImages* options were renamed to loadDeferredContent* because they never applied to
 // images only: they govern every kind of deferred content, including frames and whole virtualized

@@ -9,19 +9,19 @@
 // Unlike the chain it replaces, one red suite no longer hides the nineteen behind it: everything
 // runs, and the summary says what failed.
 //
-//   deno run --allow-read --allow-run test/run.js            every suite
-//   deno run --allow-read --allow-run test/run.js cap font   suites whose path matches an argument
-//   deno run --allow-read --allow-run test/run.js --verbose  with the output of the suites that pass
+//   deno run --allow-read --allow-run test/run.ts            every suite
+//   deno run --allow-read --allow-run test/run.ts cap font   suites whose path matches an argument
+//   deno run --allow-read --allow-run test/run.ts --verbose  with the output of the suites that pass
 
 const SUITE_DIRECTORIES = ["sfz-harness", "capture"];
 const NOT_SUITES = [
-	"sfz-harness/common.js",
-	"sfz-harness/dom-stub.js",
-	"sfz-harness/gen-e2e-page.js",
-	"sfz-harness/search-triggers.js",
-	"sfz-harness/smoke.js",
-	"capture/common.js",
-	"capture/dom.js"
+	"sfz-harness/common.ts",
+	"sfz-harness/dom-stub.ts",
+	"sfz-harness/gen-e2e-page.ts",
+	"sfz-harness/search-triggers.ts",
+	"sfz-harness/smoke.ts",
+	"capture/common.ts",
+	"capture/dom.ts"
 ];
 
 const verbose = Deno.args.includes("--verbose");
@@ -67,7 +67,7 @@ async function findSuites() {
 	for (const directory of SUITE_DIRECTORIES) {
 		const names = [];
 		for await (const entry of Deno.readDir(new URL(directory + "/", import.meta.url))) {
-			if (entry.isFile && entry.name.endsWith(".js")) {
+			if (entry.isFile && entry.name.endsWith(".ts")) {
 				names.push(entry.name);
 			}
 		}

@@ -1,4 +1,4 @@
-import { capture, captureArchive, html } from "./common.js";
+import { capture, captureArchive, html } from "./common.ts";
 
 // The browser computes the Referer of a request from the referrerpolicy attribute of the element that
 // made it, and core fetched every resource with the page's policy instead. Measured with the CLI on a

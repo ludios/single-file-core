@@ -22,7 +22,7 @@
  */
 
 import * as cssTree from "./../vendor/css-tree.js";
-import { decodeName } from "./css-identifier.js";
+import { decodeName } from "./css-identifier.ts";
 
 const PSEUDO_ELEMENT_SYNONYMS = new Set(["after", "before", "first-letter", "first-line"]);
 const SELECTOR_ARGUMENT_PSEUDO_CLASSES = new Set(["host", "host-context"]);

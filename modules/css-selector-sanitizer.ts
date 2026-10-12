@@ -23,7 +23,7 @@
  */
 
 import * as cssTree from "./../vendor/css-tree.js";
-import { decodeName } from "./css-identifier.js";
+import { decodeName } from "./css-identifier.ts";
 
 const TREE_STRUCTURAL_PSEUDO_CLASSES = [
 	"root",

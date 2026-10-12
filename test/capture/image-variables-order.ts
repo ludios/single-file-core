@@ -1,11 +1,11 @@
-import "./dom.js";
+import "./dom.ts";
 
 // Grouped duplicate images are written as `--sf-img-N` variables in one `:root` rule, and the
 // rule listed them in the order their fetches completed: the map holding them is filled from the
 // callbacks of the batch, which resolve as the network answers. Two captures of the same page
 // could therefore differ in bytes, and in hash, with identical content. The rule now lists the
 // variables by their resource index, which is the order the batch assigned.
-import { capture, html, helper } from "./common.js";
+import { capture, html, helper } from "./common.ts";
 
 const PAGE_URL = "https://example.com/page.html";
 const SLOW_IMAGE_URL = "https://example.com/slow.png";

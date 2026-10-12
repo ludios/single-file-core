@@ -31,7 +31,7 @@ globalThis.OffscreenCanvas = class OffscreenCanvas {
 	}
 };
 
-const { resizeImage } = await import("../../core/lib/processor-helper-common.js");
+const { resizeImage } = await import("../../core/lib/processor-helper-common.ts");
 
 const ORIGINAL_LENGTH = 30;
 const ORIGINAL = "data:image/webp;base64," + globalThis.btoa("x".repeat(ORIGINAL_LENGTH));

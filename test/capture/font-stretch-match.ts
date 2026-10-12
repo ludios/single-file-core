@@ -4,7 +4,7 @@
 // removed: measured in Chrome and Firefox, the saved page drew with the normal face. The stretch the
 // browser computed is the fifth item of a usedFonts entry; an entry without it skips the stretch step.
 
-import { capture, html } from "./common.js";
+import { capture, html } from "./common.ts";
 
 const PAGE_URL = "https://example.com/fonts.html";
 const NORMAL_FONT_URL = "https://example.com/normal.woff2";

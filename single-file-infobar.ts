@@ -23,7 +23,7 @@
 
 /* global document */
 
-import { appendInfobar, refreshInfobarInfo, extractInfobarData } from "./core/infobar.js";
+import { appendInfobar, refreshInfobarInfo, extractInfobarData } from "./core/infobar.ts";
 
 (() => {
 

@@ -11,10 +11,10 @@
 // archive would land on the table of contents instead. A hash that is NOT a route is a plain
 // fragment, and the only page it can mean is the first one, which is where the archive used to
 // land before the fragment was ever read.
-import "./dom-stub.js";
-import { makePageData, makeOptions, runProcess } from "./common.js";
-import { createPagesArchive } from "../../processors/compression/compression-packager.js";
-import { router } from "../../processors/compression/compression-router.js";
+import "./dom-stub.ts";
+import { makePageData, makeOptions, runProcess } from "./common.ts";
+import { createPagesArchive } from "../../processors/compression/compression-packager.ts";
+import { router } from "../../processors/compression/compression-router.ts";
 import * as zip from "../../vendor/zip/zip.js";
 
 const ARCHIVE_URL = "https://example.com/archive.html";

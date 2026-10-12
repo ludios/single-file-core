@@ -1,4 +1,4 @@
-import { capture, html } from "./common.js";
+import { capture, html } from "./common.ts";
 
 const PAGE_URL = "https://example.com/page.html";
 const FILE_URL = "file:///tmp/page.html";
@@ -11,7 +11,7 @@ const resources = {
 
 let failed = false;
 
-// insertCanonicalLink was forced to true in single-file.js after the options were merged, so it read
+// insertCanonicalLink was forced to true in single-file.ts after the options were merged, so it read
 // as an option in three places and could be set from none: the CLI flag was written, measured doing
 // nothing, and removed again rather than shipped. It now defaults to true instead of being forced,
 // which is what makes the flag and the extension config key mean anything.

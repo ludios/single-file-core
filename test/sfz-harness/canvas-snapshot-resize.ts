@@ -35,7 +35,7 @@ globalThis.OffscreenCanvas = class OffscreenCanvas {
 };
 
 const cssTree = await import("../../vendor/css-tree.js");
-const { getProcessorHelperClass } = await import("../../core/lib/processor-helper.js");
+const { getProcessorHelperClass } = await import("../../core/lib/processor-helper.ts");
 const ProcessorHelper = getProcessorHelperClass({}, cssTree);
 const helper = new ProcessorHelper();
 

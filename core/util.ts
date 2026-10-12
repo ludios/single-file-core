@@ -22,9 +22,9 @@
  */
 
 import * as vendor from "./../vendor/index.js";
-import * as modules from "./../modules/index.js";
-import * as helper from "./helper.js";
-import { getDoctypeString } from "./lib/doctype.js";
+import * as modules from "./../modules/index.ts";
+import * as helper from "./helper.ts";
+import { getDoctypeString } from "./lib/doctype.ts";
 
 const DEBUG = false;
 const ONE_MB = 1024 * 1024;

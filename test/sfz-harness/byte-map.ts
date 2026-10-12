@@ -6,8 +6,8 @@
 // about 20 KB. This builds an equivalent specimen from the harness, deterministically and with no
 // network, and asserts both the offsets the document prints and the structural relations they
 // stand for. A writer change that moves the layout fails here instead of rotting in the prose.
-import "./dom-stub.js";
-import { makeOptions, runProcess, freezeDate } from "./common.js";
+import "./dom-stub.ts";
+import { makeOptions, runProcess, freezeDate } from "./common.ts";
 
 const zipScript = await Deno.readTextFile(new URL("../../vendor/zip/zip.min.js", import.meta.url));
 

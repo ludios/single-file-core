@@ -34,7 +34,7 @@
 const FETCH_SUPPORTED_REQUEST_EVENT = "single-file-request-fetch-supported";
 const FETCH_SUPPORTED_RESPONSE_EVENT = "single-file-response-fetch-supported";
 const DOCUMENT_OPEN_EVENT = "single-file-document-open";
-const HOOK_PATH = new URL("../../processors/hooks/content/content-hooks-frames-web.js", import.meta.url);
+const HOOK_PATH = new URL("../../processors/hooks/content/content-hooks-frames-web.ts", import.meta.url);
 
 let failures = 0, mutationObservers = 0, addedListeners = 0;
 

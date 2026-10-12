@@ -1,4 +1,4 @@
-import { capture, frameData, html, WIN_ID_ATTRIBUTE_NAME } from "./common.js";
+import { capture, frameData, html, WIN_ID_ATTRIBUTE_NAME } from "./common.ts";
 
 const PAGE_URL = "https://example.com/big.html";
 const HOST_URL = "https://example.com/host.html";
@@ -6,7 +6,7 @@ const IMAGE_URL = "https://example.com/big.png";
 const PAGE_MARKER = "BIG PAGE MARKER";
 const HOST_MARKER = "HOST PAGE MARKER";
 
-// One paragraph of 2.1 MB rather than many small ones, for the reason common.js gives.
+// One paragraph of 2.1 MB rather than many small ones, for the reason common.ts gives.
 const BIG_PAGE = html("<h1>" + PAGE_MARKER + "</h1><p>" + "filler ".repeat(300000) + "</p>");
 const HOST_PAGE = html("<h1>" + HOST_MARKER + "</h1><iframe src=\"" + PAGE_URL + "\" " + WIN_ID_ATTRIBUTE_NAME + "=\"0.1\"></iframe>");
 const IMAGE_PAGE = html("<h1>" + HOST_MARKER + "</h1><img src=\"" + IMAGE_URL + "\">");

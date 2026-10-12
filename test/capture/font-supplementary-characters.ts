@@ -4,7 +4,7 @@
 // was removed, and Chrome, Firefox and Safari drew the emoji with the system font instead. Google Fonts
 // serves its emoji and CJK Extension B subsets this way. The characters are now read with codePointAt.
 
-import { capture, html } from "./common.js";
+import { capture, html } from "./common.ts";
 
 const PAGE_URL = "https://example.com/fonts.html";
 const FONT_CONTENT_TYPE = "font/woff2";

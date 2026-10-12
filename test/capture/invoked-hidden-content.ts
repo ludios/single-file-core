@@ -1,4 +1,4 @@
-import "./dom.js";
+import "./dom.ts";
 import { Window } from "npm:happy-dom@20.14.5";
 
 // preProcessDoc marks what removeHiddenElements will prune, from the live page: a hidden element is
@@ -6,7 +6,7 @@ import { Window } from "npm:happy-dom@20.14.5";
 // its summary opens it with no script. A popover with a popovertarget button and a dialog with a
 // commandfor button open the same way, so a saved page kept their invokers and lost what they
 // showed: an empty popover under a display:none !important class that no click could lift.
-const singleFile = await import("../../single-file.js");
+const singleFile = await import("../../single-file.ts");
 const { helper } = singleFile;
 
 const HIDDEN = helper.HIDDEN_CONTENT_ATTRIBUTE_NAME;

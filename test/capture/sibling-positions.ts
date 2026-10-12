@@ -7,7 +7,7 @@
 // input now leaves an empty element of the same tag, which does nothing and keeps the count; one in the
 // head is still removed outright, where no sibling position is rendered. The HTML minifier no longer
 // drops an empty body style or script for the same reason.
-import { capture, html } from "./common.js";
+import { capture, html } from "./common.ts";
 
 const PAGE_URL = "https://example.com/siblings.html";
 const BODY = "<ul id=\"s\"><script>var a = 1;</script><li>a</li><li>b</li></ul>" +

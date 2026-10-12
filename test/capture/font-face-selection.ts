@@ -7,7 +7,7 @@
 // would pick it. Every expectation below was measured in Chrome 154 and Firefox 156, rendering the
 // page before and after the capture.
 
-import { capture, html } from "./common.js";
+import { capture, html } from "./common.ts";
 
 const PAGE_URL = "https://example.com/fonts.html";
 const FONT_CONTENT_TYPE = "font/woff2";

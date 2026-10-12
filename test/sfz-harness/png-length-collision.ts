@@ -11,8 +11,8 @@
 // the --> family, which is what makes it a family, and the first of the ]]> family with the face
 // pushed onto the CDATA rung. The two neighbours of the first are the controls: one byte short
 // and one byte over must both go out unpadded.
-import "./dom-stub.js";
-import { makePageData, makeOptions, runProcess, freezeDate } from "./common.js";
+import "./dom-stub.ts";
+import { makePageData, makeOptions, runProcess, freezeDate } from "./common.ts";
 
 const KEYWORD = "tEXtZIP\0";
 const PNG_TAIL_LENGTH = 4 + 12;

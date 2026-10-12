@@ -6,7 +6,7 @@
 // alone would break the other engines the opposite way, so a face whose width depends on the name it
 // is declared with is matched under both readings, each against the faces of its own reading, and
 // kept when either selects it.
-import { capture, html } from "./common.js";
+import { capture, html } from "./common.ts";
 
 const PAGE_URL = "https://example.com/width.html";
 const FONT_URLS = ["https://example.com/0.woff2", "https://example.com/1.woff2"];

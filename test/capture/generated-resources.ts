@@ -15,7 +15,7 @@
 //
 // Only the ARCHIVE helper extracts them. A plain HTML save has nowhere to put a file, so the inline
 // helper keeps the data: URI, which the last check here pins.
-import { capture, captureArchive, html } from "./common.js";
+import { capture, captureArchive, html } from "./common.ts";
 
 const atob = globalThis.atob;
 

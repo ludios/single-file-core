@@ -21,11 +21,11 @@
  *   Source.
  */
 
-import * as hooksFrames from "./../../hooks/content/content-hooks-frames.js";
+import * as hooksFrames from "./../../hooks/content/content-hooks-frames.ts";
 import {
 	LAZY_SRC_ATTRIBUTE_NAME,
 	SINGLE_FILE_UI_ELEMENT_CLASS
-} from "./../../../core/helper.js";
+} from "./../../../core/helper.ts";
 const helper = {
 	LAZY_SRC_ATTRIBUTE_NAME,
 	SINGLE_FILE_UI_ELEMENT_CLASS

@@ -1,4 +1,4 @@
-import "./dom.js";
+import "./dom.ts";
 
 // imageReductionFactor must not resize the image of a `background` attribute (body, table, cells).
 // The browser tiles it at its natural size with background-size auto, so a smaller image draws the
@@ -27,7 +27,7 @@ globalThis.OffscreenCanvas = class OffscreenCanvas {
 	}
 };
 
-const { capture, captureArchive, html } = await import("./common.js");
+const { capture, captureArchive, html } = await import("./common.ts");
 
 const PAGE_URL = "https://example.com/page.html";
 const RESIZED = "data:image/png;base64," + btoa("resized");

@@ -1,4 +1,4 @@
-import "./dom.js";
+import "./dom.ts";
 import { Window } from "npm:happy-dom@20.14.5";
 
 // customStylesheet is CSS the user wants applied to the page before it is saved: a chat site clamps
@@ -7,7 +7,7 @@ import { Window } from "npm:happy-dom@20.14.5";
 // marked for removal, so the stylesheet is inserted into the live document first, as the last
 // stylesheet so its rules win ties. The element travels with the serialized page, loses its
 // marker there, and is removed from the live page by postProcessDoc.
-import { capture, html, helper } from "./common.js";
+import { capture, html, helper } from "./common.ts";
 
 const ATTRIBUTE = helper.CUSTOM_STYLESHEET_ATTRIBUTE_NAME;
 const REMOVED = helper.REMOVED_CONTENT_ATTRIBUTE_NAME;

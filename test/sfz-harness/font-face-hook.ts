@@ -39,12 +39,12 @@
 // The faces used to be sent one event at a time to the extension's world, which recorded them in a
 // map it kept listening for, and observed the document to listen again after document.open(). The
 // page world now keeps them, and the extension's world asks for them when a capture needs them, so
-// this suite drives both halves: the hook, and getFontsData() in content-hooks-frames.js. A binary
+// this suite drives both halves: the hook, and getFontsData() in content-hooks-frames.ts. A binary
 // source used to be encoded in base64 as soon as the face was created; it is now copied then, and
 // encoded only when it is asked for.
 
-const HOOK_PATH = new URL("../../processors/hooks/content/content-hooks-frames-web.js", import.meta.url);
-const HOOKS_FRAMES_PATH = new URL("../../processors/hooks/content/content-hooks-frames.js", import.meta.url);
+const HOOK_PATH = new URL("../../processors/hooks/content/content-hooks-frames-web.ts", import.meta.url);
+const HOOKS_FRAMES_PATH = new URL("../../processors/hooks/content/content-hooks-frames.ts", import.meta.url);
 
 const { btoa } = globalThis;
 

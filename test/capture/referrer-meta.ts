@@ -7,7 +7,7 @@
 // style in generation 1, style then meta in generations 2 and 3. The meta now takes the place of the
 // one the page has. The re-capture case shows it with the canonical link, which core appends to the
 // head later as well, because this harness marks no hidden element.
-import { capture, html } from "./common.js";
+import { capture, html } from "./common.ts";
 
 const PAGE_URL = "https://example.com/referrer.html";
 

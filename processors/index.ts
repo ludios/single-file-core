@@ -21,10 +21,10 @@
  *   Source.
  */
 
-import * as compression from "./compression/compression.js";
-import * as frameTree from "./frame-tree/content/content-frame-tree.js";
-import * as hooksFrames from "./hooks/content/content-hooks-frames.js";
-import * as lazy from "./lazy/content/content-lazy-loader.js";
+import * as compression from "./compression/compression.ts";
+import * as frameTree from "./frame-tree/content/content-frame-tree.ts";
+import * as hooksFrames from "./hooks/content/content-hooks-frames.ts";
+import * as lazy from "./lazy/content/content-lazy-loader.ts";
 
 export {
 	compression,

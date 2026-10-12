@@ -1,10 +1,10 @@
-import "./dom.js";
+import "./dom.ts";
 
-// core/util.js captures globalThis.DOMParser when it loads, and no DOM available under Deno parses
+// core/util.ts captures globalThis.DOMParser when it loads, and no DOM available under Deno parses
 // this metadata usefully: deno-dom threw outright on "text/xml", and happy-dom accepts it but then
 // matches neither `RDF > Description > originalurl` by local name nor the RDF prefix through
 // getAttributeNS, both measured. So this substitutes a stub for that one mime type, installed before
-// common.js imports core, the same ordering constraint dom.js itself documents.
+// common.ts imports core, the same ordering constraint dom.ts itself documents.
 //
 // What the stub stands for and what it does not. The two defects fixed alongside this suite are both
 // about what core does with what the parser HANDS BACK — an attribute that came back null, and which
@@ -36,7 +36,7 @@ globalThis.DOMParser = class {
 	}
 };
 
-const { capture, frameData, html, WIN_ID_ATTRIBUTE_NAME } = await import("./common.js");
+const { capture, frameData, html, WIN_ID_ATTRIBUTE_NAME } = await import("./common.ts");
 
 const PAGE_URL = "https://example.com/page.html";
 const RDF_URL = "https://example.com/index.rdf";

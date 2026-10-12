@@ -16,7 +16,7 @@
 // strictly inside it other than the merged faces' own. options.usedFonts is where that is read from,
 // so an empty list, which means the computed styles could not be read, blocks the merge entirely.
 
-import { capture, html } from "./common.js";
+import { capture, html } from "./common.ts";
 
 const PAGE_URL = "https://example.com/fonts.html";
 const FONT_A_URL = "https://example.com/a.woff2";

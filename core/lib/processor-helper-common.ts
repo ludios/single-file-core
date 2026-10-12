@@ -27,10 +27,10 @@ import {
 	getFontStretch,
 	getStylesheetsInCascadeOrder,
 	getDataURI
-} from "./../helper.js";
+} from "./../helper.ts";
 import { serialize as serializeSrcset } from "./../../vendor/html-srcset-parser.js";
-import { getNestedChildren } from "./../../modules/css-nested-rules.js";
-import { decodeName } from "./../../modules/css-identifier.js";
+import { getNestedChildren } from "./../../modules/css-nested-rules.ts";
+import { decodeName } from "./../../modules/css-identifier.ts";
 
 const DATA_URI_PREFIX = "data:";
 const ABOUT_BLANK_URI = "about:blank";

@@ -1,4 +1,4 @@
-import { captureArchive, html } from "./common.js";
+import { captureArchive, html } from "./common.ts";
 
 const PAGE_URL = "https://example.com/page.html";
 const IMPORT_URL = "https://example.com/imported.css";

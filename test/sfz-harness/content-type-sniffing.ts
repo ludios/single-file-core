@@ -1,4 +1,4 @@
-// `core/util.js` used to trust any Content-Type the server sent and sniff the bytes only when the
+// `core/util.ts` used to trust any Content-Type the server sent and sniff the bytes only when the
 // header was missing or `application/octet-stream`. science.org serves its woff2 files as
 // `text/plain;charset=UTF-8` — 12 of them — and every one was embedded as `data:text/plain`, which
 // costs twice: a browser with no `format()` hint in the `@font-face` rule has nothing left to
@@ -12,16 +12,16 @@
 // wants the sync byte at the 188-byte packet stride, and the case below is the regression guard.
 /* global Response */
 
-import "./dom-stub.js";
-// util.js pulls in the page-world hooks, which register a document listener as they are evaluated.
-// None of it is exercised here; the stubs exist so that importing util.js is possible at all
+import "./dom-stub.ts";
+// util.ts pulls in the page-world hooks, which register a document listener as they are evaluated.
+// None of it is exercised here; the stubs exist so that importing util.ts is possible at all
 globalThis.window = globalThis.window || {};
 globalThis.document = globalThis.document || {};
 globalThis.Document = globalThis.Document || class { };
 globalThis.MutationObserver = globalThis.MutationObserver || class {
 	observe() { }
 };
-const { getInstance } = await import("./../../core/util.js");
+const { getInstance } = await import("./../../core/util.ts");
 
 const FONT_URL = "https://example.com/font";
 const WOFF2 = bytes([0x77, 0x4F, 0x46, 0x32], 64);

@@ -1,4 +1,4 @@
-import { capture, html } from "./common.js";
+import { capture, html } from "./common.ts";
 import * as cssTree from "../../vendor/css-tree.js";
 
 const PAGE_URL = "https://example.com/page.html";
