@@ -1437,7 +1437,7 @@ class Processor {
 				element.removeAttribute("style");
 			} else {
 				const styleContent = element.getAttribute("style");
-				const declarationList = cssTree.parse(styleContent, { context: "declarationList", parseCustomProperty: true });
+				const declarationList = this.processorHelper.parseStylesheet(styleContent, "declarationList");
 				this.processorHelper.resolveStylesheetURLs(declarationList, this.baseURI, this.workStyleElement);
 				this.styles.set(element, declarationList);
 			}

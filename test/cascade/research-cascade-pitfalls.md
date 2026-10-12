@@ -719,6 +719,10 @@ container size, scripting, …).
   page is viewed with scripting disabled (sandboxed iframe without `allow-scripts`, JS off). [C155 for the normal tab]
 - **AT-container** `.c { container-type: inline-size; width: 300px } p { color: red } @container (min-width: 200px) { p { color: green } }`
   → green; container queries depend on layout that changes with viewport and fonts. [C155]
+- **AT-container-style** A `style()` query compares a custom property's value as written, only the whitespace
+  around it trimmed: `.c { --x: a   b } p { color: green } @container style(--x: a b) { p { color: red } }` →
+  green, and so with the spaces the other way round or the property in a style attribute; a pruner that
+  regenerates the value or the query collapses them. (WPT css-conditional/container-queries/custom-property-style-queries) [C155]
 - **AT-media-nested** `p { color: red; @media all { color: green } }` → green. [C155]
 - **AT-unknown-at-rule** `p { color: green } @frobnicate { p { color: red } }` → green: unknown at-rules and
   their blocks are dropped, never "unwrapped". [C155]

@@ -107,7 +107,7 @@ function getProcessorHelperClass(utilInstance: Util) {
 					if (isLinkElement(element)) {
 						await this.resolveLinkStylesheetURLs(stylesheetInfo, element, element.href, baseURI, options, workStyleElement, resources, stylesheets);
 					} else {
-						stylesheetInfo.stylesheet = cssTree.parse(element.textContent, { context: "stylesheet", parseCustomProperty: true });
+						stylesheetInfo.stylesheet = this.parseStylesheet(element.textContent);
 						await this.resolveImportURLs(stylesheetInfo, baseURI, options, workStyleElement, resources, stylesheets);
 					}
 				}
@@ -131,7 +131,7 @@ function getProcessorHelperClass(utilInstance: Util) {
 				const sharedEntry = entries.find(([key]) => key.element == styleElement);
 				const stylesheet = sharedEntry
 					? sharedEntry[1].stylesheet
-					: cssTree.parse(content, { context: "stylesheet", parseCustomProperty: true });
+					: this.parseStylesheet(content);
 				if (isEmptyStylesheet(stylesheet)) {
 					emptyStylesheetRefIndexes.add(stylesheetRefIndex);
 				} else {
@@ -268,7 +268,7 @@ function getProcessorHelperClass(utilInstance: Util) {
 							const content = await this.getStylesheetContent(resourceURL, options, stylesheetReferrer);
 							stylesheetInfo.url = resourceURL = content.resourceURL;
 							content.data = getUpdatedResourceContent(resourceURL, options) || content.data;
-							stylesheetInfo.stylesheet = cssTree.parse(content.data, { context: "stylesheet", parseCustomProperty: true });
+							stylesheetInfo.stylesheet = this.parseStylesheet(content.data);
 							const ancestorStyleSheets = new Set(importedStyleSheets);
 							ancestorStyleSheets.add(requestedURL);
 							ancestorStyleSheets.add(resourceURL);
@@ -313,7 +313,7 @@ function getProcessorHelperClass(utilInstance: Util) {
 				} else {
 					resourceURL = content.resourceURL;
 					content.data = getUpdatedResourceContent(content.resourceURL, options) || content.data;
-					stylesheetInfo.stylesheet = cssTree.parse(content.data, { context: "stylesheet", parseCustomProperty: true });
+					stylesheetInfo.stylesheet = this.parseStylesheet(content.data);
 					await this.resolveImportURLs(stylesheetInfo, resourceURL, options, workStylesheet, resources, stylesheets, undefined, { stylesheetURL: resourceURL, stylesheetReferrerPolicy: content.referrerPolicy });
 				}
 			}

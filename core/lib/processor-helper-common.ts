@@ -65,6 +65,10 @@ const REGEXP_FONT_FORMAT_VALUE = /format\(\s*([^)]*?)\s*\)/;
 const REGEXP_FONT_TECH_VALUE = /tech\(\s*([^)]*?)\s*\)/;
 const REGEXP_FONT_FORMAT_SUPPORTS = /^(\S+)\s+supports\s+(.+)$/;
 const REGEXP_FONT_SRC = /(.*?)\s*,?$/;
+const REGEXP_URL_FUNCTION_START = /url\(/i;
+const REGEXP_OUTER_WHITESPACE = /^[ \t\n\r\f]+|[ \t\n\r\f]+$/g;
+const CUSTOM_PROPERTY_PREFIX = "--";
+const VAR_FUNCTION_NAME = "var";
 const MEDIA_ALL = "all";
 const Blob = globalThis.Blob;
 const Image = globalThis.Image;
@@ -422,6 +426,36 @@ abstract class ProcessorHelperCommon {
 				}
 			});
 		}
+	}
+
+	// Parses a stylesheet, or the declarations of a style attribute when context is "declarationList".
+	// A custom property keeps its value as written, a Raw node without the whitespace around it: that
+	// text is its computed value, which a style() container query compares whitespace included, and a
+	// parsed value is regenerated with that whitespace collapsed. A value holding a url() is parsed
+	// still, so that its resource is embedded, and so is the fallback of a var(), which css-tree also
+	// leaves raw without the parseCustomProperty option.
+	parseStylesheet(content: string, context = "stylesheet"): any {
+		const stylesheet = cssTree.parse(content, { context });
+		cssTree.walk(stylesheet, {
+			visit: "Raw",
+			enter(node, item, list) {
+				const declaration = this.declaration;
+				if (declaration && declaration.value == node && declaration.property.startsWith(CUSTOM_PROPERTY_PREFIX)) {
+					const value = REGEXP_URL_FUNCTION_START.test(node.value) && parseValue(node.value);
+					if (value) {
+						declaration.value = value;
+					} else {
+						node.value = node.value.replace(REGEXP_OUTER_WHITESPACE, "") || node.value;
+					}
+				} else if (list && this.function && decodeName(this.function.name) == VAR_FUNCTION_NAME) {
+					const value = parseValue(node.value);
+					if (value) {
+						list.replace(item, list.createItem(value));
+					}
+				}
+			}
+		});
+		return stylesheet;
 	}
 
 	replacePseudoClassDefined(stylesheet: CssNode): void {
@@ -812,6 +846,16 @@ function removeFontFaceRules(cssRules: List<CssNodeProbe>): void {
 
 function getUrlFunctions(declarationList: CssNode): Url[] {
 	return cssTree.findAll(declarationList, node => node.type == "Url") as Url[];
+}
+
+// Returns the Value node of a declaration value, its var() fallbacks parsed too, or null when
+// css-tree cannot parse it.
+function parseValue(text: string): any {
+	try {
+		return cssTree.parse(text, { context: "value", parseCustomProperty: true });
+	} catch {
+		return null;
+	}
 }
 
 function getImportFunctions(declarationList: CssNode): Atrule[] {

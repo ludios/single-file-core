@@ -330,6 +330,9 @@ const atRules: Case[] = [
 	{ name: "AT-media-not-all-and", html: page("p{color:red}@media not all and (max-width: 1px){p{color:green}}", T) },
 	{ name: "AT-container", html: page(".c{container-type:inline-size;width:300px}p{color:red}@container (min-width: 200px){p{color:green}}", "<div class=\"c\">" + T + "</div>") },
 	{ name: "AT-container false", html: page(".c{container-type:inline-size;width:100px}p{color:green}@container (min-width: 200px){p{color:red}}", "<div class=\"c\">" + T + "</div>") },
+	{ name: "AT-container-style compares a custom property with its spaces", html: page(".c{--x:a   b}p{color:green}@container style(--x: a b){p{color:red}}", "<div class=\"c\">" + T + "</div>") },
+	{ name: "AT-container-style compares the query with its spaces", html: page(".c{--x:a b}p{color:green}@container style(--x: a   b){p{color:red}}", "<div class=\"c\">" + T + "</div>") },
+	{ name: "AT-container-style compares a style attribute with its spaces", html: page("p{color:green}@container style(--x: a b){p{color:red}}", "<div style=\"--x:a   b\">" + T + "</div>") },
 	{ name: "AT-media-nested", html: page("p{color:red;@media all{color:green}}", T) },
 	{ name: "AT-unknown-at-rule is dropped with its block", html: page("p{color:green}@frobnicate{p{color:red}}", T) },
 	{ name: "AT-position-try is kept", html: page(".a{anchor-name:--a;width:50px;height:50px}#t{position:absolute;position-anchor:--a;top:anchor(bottom);position-try:--f;left:0;width:50px;height:50px;margin-left:0}@position-try --f{top:7px;margin-left:3px}", "<div class=\"a\"></div><div id=\"t\">t</div>") }

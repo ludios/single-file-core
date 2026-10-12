@@ -118,10 +118,10 @@ function getProcessorHelperClass(utilInstance: Util) {
 					if (isLinkElement(element)) {
 						stylesheet = await this.resolveLinkStylesheetURLs(element, element.href, baseURI, options, workStyleElement);
 					} else {
-						stylesheet = cssTree.parse(element.textContent, { context: "stylesheet", parseCustomProperty: true });
+						stylesheet = this.parseStylesheet(element.textContent);
 						const importFound = await this.resolveImportURLs(stylesheet, baseURI, options, workStyleElement);
 						if (importFound) {
-							stylesheet = cssTree.parse(cssTree.generate(stylesheet), { context: "stylesheet", parseCustomProperty: true });
+							stylesheet = this.parseStylesheet(cssTree.generate(stylesheet));
 						}
 					}
 				}
@@ -237,7 +237,7 @@ function getProcessorHelperClass(utilInstance: Util) {
 								content.data = "";
 							}
 							// the sheet's own imports are resolved before its conditions wrap it and put them in a block
-							let importedStylesheet = cssTree.parse(content.data, { context: "stylesheet", parseCustomProperty: true });
+							let importedStylesheet = this.parseStylesheet(content.data);
 							const ancestorStyleSheets = new Set(importedStyleSheets);
 							ancestorStyleSheets.add(resourceURL);
 							await this.resolveImportURLs(importedStylesheet, resourceURL, options, workStylesheet, ancestorStyleSheets, { stylesheetURL: resourceURL, stylesheetReferrerPolicy: content.referrerPolicy });
@@ -254,7 +254,7 @@ function getProcessorHelperClass(utilInstance: Util) {
 							if (importedSupportsCondition) {
 								content.data = "@supports " + importedSupportsCondition + " { " + content.data + " }";
 							}
-							importedStylesheet = cssTree.parse(content.data, { context: "stylesheet", parseCustomProperty: true });
+							importedStylesheet = this.parseStylesheet(content.data);
 							for (let keyName of Object.keys(importedStylesheet)) {
 								node[keyName] = importedStylesheet[keyName];
 							}
@@ -300,10 +300,10 @@ function getProcessorHelperClass(utilInstance: Util) {
 				if (content.data && content.data.match(/^<!doctype /i)) {
 					content.data = "";
 				}
-				let stylesheet = cssTree.parse(content.data, { context: "stylesheet", parseCustomProperty: true });
+				let stylesheet = this.parseStylesheet(content.data);
 				const importFound = await this.resolveImportURLs(stylesheet, resourceURL, options, workStylesheet, undefined, { stylesheetURL: resourceURL, stylesheetReferrerPolicy: content.referrerPolicy });
 				if (importFound) {
-					stylesheet = cssTree.parse(cssTree.generate(stylesheet), { context: "stylesheet", parseCustomProperty: true });
+					stylesheet = this.parseStylesheet(cssTree.generate(stylesheet));
 				}
 				return stylesheet;
 			}

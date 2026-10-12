@@ -60,7 +60,6 @@ const KNOWN_FAILURES: Record<string, string> = {
 	"css/css-conditional/container-queries/canvas-as-container-004.html": CANVAS,
 	"css/css-conditional/container-queries/canvas-as-container-005.html": CANVAS,
 	"css/css-conditional/container-queries/canvas-as-container-006.html": CANVAS,
-	"css/css-conditional/container-queries/custom-property-style-queries.html": "the whitespace inside a custom property value is collapsed when the stylesheet is regenerated, and a style() query compares the value as written",
 	"css/css-conditional/container-queries/query-style-color.html": "the style attribute is rewritten, so a ::before whose content is attr(style) shows other text",
 	"css/css-conditional/container-queries/container-units-svglength.html": "an SVG rect whose width attribute uses container query units is saved at the resolved size; not triaged",
 	"css/css-conditional/container-queries/inline-size-bfc-floats.html": LAYOUT_UNTRIAGED,
