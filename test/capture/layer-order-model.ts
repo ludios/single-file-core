@@ -20,7 +20,7 @@ const cases = [
 		label: "a layer's own rules beat its nested layer",
 		css: "@layer a { p { color: red } @layer b { p { color: blue } } }",
 		body: "<p>t</p>",
-		kept: ["@layer a{p{color:red}@layer b;}"],
+		kept: ["@layer a{p{color:red}@layer b{}}"],
 		removed: ["blue"]
 	},
 	{

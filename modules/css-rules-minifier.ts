@@ -546,18 +546,18 @@ function minifyLayerRule(ruleData: cssTree.Atrule, cssRule: cssTree.ListItem<css
 	const newProcessingContext = { ...processingContext, layerStack };
 	expandRawCssRules(ruleData);
 	minifyStylesheetRules(ruleData.block.children, stylesheets, newProcessingContext, docContext);
-	if (!hasChildNodes(ruleData.block)) {
-		removeEmptyLayerRule(ruleData, cssRule, removedRules, docContext);
-	}
-}
-
-function removeEmptyLayerRule(ruleData: cssTree.Atrule, cssRule: cssTree.ListItem<cssTree.CssNode>, removedRules: Set<cssTree.ListItem<cssTree.CssNode>>, docContext: DocContext): void {
-	if (hasChildNodes(ruleData.prelude)) {
-		ruleData.block = null;
-	} else {
+	if (!hasChildNodes(ruleData.block) && !isNamedLayerRule(ruleData)) {
 		docContext.stats.discarded++;
 		removedRules.add(cssRule);
 	}
+}
+
+// Whether an at-rule emptied of its rules still does something: a named @layer block, `@layer a {}`,
+// places a in the layer order where it stands. The statement `@layer a;` would too, but is invalid
+// nested in a style rule, and an @import or @namespace the browser ignored after the block would
+// become valid after it. An anonymous layer cannot be named again, so its emptied block goes.
+function isNamedLayerRule(ruleData: cssTree.Atrule): boolean {
+	return decodeName(ruleData.name) === LAYER_NAME && hasChildNodes(ruleData.prelude);
 }
 
 function getScopePrelude(ruleData: cssTree.Atrule): cssTree.CssNode | null {
@@ -1569,13 +1569,9 @@ function removeStylesheetEmptyRules(cssRules: cssTree.List<cssTree.CssNode>, doc
 			removeStylesheetEmptyRules(((ruleData as cssTree.Atrule).prelude.children.head.data as cssTree.Url).importedChildren, docContext);
 		} else if (ruleData.type === AT_RULE_TYPE && ruleData.block && decodeName(ruleData.name) !== FONT_FACE_NAME && decodeName(ruleData.name) !== KEYFRAMES_NAME) {
 			removeStylesheetEmptyRules(ruleData.block.children, docContext);
-			if (!hasChildNodes(ruleData.block)) {
-				if (decodeName(ruleData.name) === LAYER_NAME) {
-					removeEmptyLayerRule(ruleData, cssRule, removedRules, docContext);
-				} else {
-					docContext.stats.discarded++;
-					removedRules.add(cssRule);
-				}
+			if (!hasChildNodes(ruleData.block) && !isNamedLayerRule(ruleData)) {
+				docContext.stats.discarded++;
+				removedRules.add(cssRule);
 			}
 		}
 	}

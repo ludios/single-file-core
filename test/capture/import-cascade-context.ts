@@ -30,7 +30,7 @@ const cases = [
 		imported: "@layer a { p { color: red } }",
 		page: ["@layer b{p{color:blue}}"],
 		pageRemoved: [],
-		file: ["@layer a;"],
+		file: ["@layer a{}"],
 		fileRemoved: ["red"]
 	},
 	{

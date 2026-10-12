@@ -117,7 +117,7 @@ const nesting: Case[] = [
 	{ name: "NE-layer-statement-ignored in a nested @container", html: page(".a{@container (width > 0){@layer y, x;}}@layer x{p{color:red}}@layer y{p{color:green}}", T) },
 	{ name: "NE-layer-statement-ignored in a nested @layer block", html: page(".a{@layer z{@layer y, x;}}@layer z.x{p{color:red}}@layer z.y{p{color:green}}", T) },
 	{ name: "NE-layer-statement-in-nested-scope a @layer statement in a @scope nested in a style rule counts", html: page(".a{@scope (.b){@layer y, x;}}@layer x{p{color:green}}@layer y{p{color:red}}", T) },
-	{ name: "NE-emptied-layer-in-rule an emptied @layer block nested in a style rule keeps its place", html: page(".a{@layer x{.absent{color:red}}}@layer y{.one{color:green}}@layer x{p{color:red}}", "<div class=\"a\"><p id=\"t\" class=\"one\">t</p><p>u</p></div>"), known: "an emptied @layer block nested in a style rule is saved as a @layer statement, which is invalid there, so the layer loses its place in the order" },
+	{ name: "NE-emptied-layer-in-rule an emptied @layer block nested in a style rule keeps its place", html: page(".a{@layer x{.absent{color:red}}}@layer y{.one{color:green}}@layer x{p{color:red}}", "<div class=\"a\"><p id=\"t\" class=\"one\">t</p><p>u</p></div>") },
 	{ name: "NE-at-nest @nest is an unknown at-rule", html: page("p{color:green;@nest & {color:red}}", T) },
 	{ name: "NE-amp-list & substituted into a selector list", html: page(".a, .b{& > span{color:green}}span{color:red}", "<div class=\"b\"><span id=\"t\">t</span></div>") },
 	{ name: "NE-nested-media-in-nested a nested at-rule in a nested rule", html: page(".a{& p{color:red;@media screen{color:green}}}", "<div class=\"a\">" + T + "</div>") },

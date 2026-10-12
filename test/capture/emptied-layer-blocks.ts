@@ -1,4 +1,5 @@
 // Model-output: Claude Opus 5.5
+// Model-output: Claude Fable 5.1
 import { capture, html } from "./common.ts";
 
 const PAGE_URL = "https://example.com/page.html";
@@ -8,35 +9,44 @@ const PAGE_URL = "https://example.com/page.html";
 // `@layer a { unused } @layer b { … } @layer a { … }` computed the cascade with a below b, kept the
 // right declarations, and then saved b before a: the browser read the file with the order reversed
 // and applied a's rules over b's. Blue live, red saved in Chromium. An emptied named block is now
-// left as the statement `@layer a;`, which is all a block does for the order once it is empty. An
+// left in place as `@layer a {}`, which is all a block does for the order once it is empty. It stays
+// a block rather than becoming the statement `@layer a;`, which is invalid nested in a style rule,
+// where Chrome ignores it, and which would make an @import or @namespace after it valid. An
 // anonymous layer cannot be named again, so an emptied one is still removed.
 const cases = [
 	{
-		label: "an emptied named layer becomes a statement that keeps its place",
+		label: "an emptied named layer stays an empty block that keeps its place",
 		css: "@layer a { .absent { color: red } } @layer b { p::before { content: \"x\"; color: blue } } @layer a { p::before { content: \"x\"; color: red } }",
 		body: "<p>t</p>",
-		kept: ["@layer a;@layer b{p::before{content:\"x\";color:blue}}@layer a{p::before{content:\"x\";color:red}}"],
+		kept: ["@layer a{}@layer b{p::before{content:\"x\";color:blue}}@layer a{p::before{content:\"x\";color:red}}"],
 		removed: [".absent"]
 	},
 	{
-		label: "a layer emptied by the cascade becomes a statement too",
+		label: "a layer emptied by the cascade stays an empty block too",
 		css: "@layer a { p { color: red } } @layer b { p { color: blue } }",
 		body: "<p>t</p>",
-		kept: ["@layer a;@layer b{p{color:blue}}"],
+		kept: ["@layer a{}@layer b{p{color:blue}}"],
 		removed: ["red"]
 	},
 	{
-		label: "an emptied nested layer becomes a statement inside its parent",
+		label: "an emptied nested layer stays an empty block inside its parent",
 		css: "@layer a { @layer b { .absent { color: red } } p { color: red } }",
 		body: "<p>t</p>",
-		kept: ["@layer a{@layer b;p{color:red}}"],
+		kept: ["@layer a{@layer b{}p{color:red}}"],
 		removed: [".absent"]
+	},
+	{
+		label: "an emptied layer nested in a style rule stays a block, where a statement is invalid",
+		css: ".a { @layer x { .absent { color: red } } } @layer y { p { color: blue } } @layer x { p { color: red } }",
+		body: "<p class=\"a\">t</p>",
+		kept: [".a{@layer x{}}@layer y{p{color:blue}}@layer x{}"],
+		removed: [".absent", "red"]
 	},
 	{
 		label: "an emptied layer inside a conditional group keeps the group",
 		css: "@media print { @layer a { .absent { color: red } } } p { color: red }",
 		body: "<p>t</p>",
-		kept: ["@media print{@layer a;}p{color:red}"],
+		kept: ["@media print{@layer a{}}p{color:red}"],
 		removed: [".absent"]
 	},
 	{
@@ -50,7 +60,7 @@ const cases = [
 		label: "control: a layer statement written by the author is untouched",
 		css: "@layer a, b; @layer b { p { color: blue } } @layer a { p { color: red } }",
 		body: "<p>t</p>",
-		kept: ["@layer a,b;@layer b{p{color:blue}}@layer a;"],
+		kept: ["@layer a,b;@layer b{p{color:blue}}@layer a{}"],
 		removed: ["red"]
 	}
 ];
