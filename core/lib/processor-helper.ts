@@ -547,8 +547,7 @@ function getProcessorHelperClass(utilInstance: Util) {
 			let textContent = content;
 			pageResources.stylesheets.forEach(resource => textContent += resource.content);
 			Object.keys(pageResources).forEach(resourceType => {
-				// keys are resource indexes or frame window IDs; values are named archive files, cssVariables
-				// staying empty in this mode
+				// keys are resource indexes or frame window IDs; values are named archive files
 				const resourceMap = pageResources[resourceType as keyof ArchiveResources] as Map<number | string, Resource>;
 				const unusedResources = Array.from(resourceMap).filter(([, value]) => !textContent.includes(value.name));
 				unusedResources.forEach(([indexResource]) => resourceMap.delete(indexResource));

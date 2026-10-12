@@ -52,7 +52,7 @@ async function importMetadata(clauses: string): Promise<any> {
 	const stylesheets = new Map();
 	const stylesheetInfo = { stylesheet: cssTree.parse("@import url(\"" + IMPORT_URL + "\")" + clauses + ";", { context: "stylesheet", parseCustomProperty: true }) };
 	const options = { updatedResources: {}, stylesheetReferrers: new Map() };
-	const resources = { cssVariables: new Map(), fonts: new Map(), worklets: new Map(), stylesheets: new Map(), scripts: new Map(), images: new Map(), frames: new Map() };
+	const resources = { fonts: new Map(), worklets: new Map(), stylesheets: new Map(), scripts: new Map(), images: new Map(), frames: new Map() };
 	await new TestProcessorHelper().resolveImportURLs(stylesheetInfo, "https://example.com/", options, { textContent: "" } as any, resources, stylesheets);
 	const keys = Array.from(stylesheets.keys());
 	if (keys.length != 1) {

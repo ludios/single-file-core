@@ -170,7 +170,6 @@ const STAGES = [{
 	sequential: [
 		{ action: "replaceStylesheets" },
 		{ action: "replaceStyleAttributes" },
-		{ action: "insertVariables" },
 		{ action: "removeEmptyMediaAutoplay" },
 		{ option: "compressHTML", action: "compressHTML" },
 		{ action: "cleanupPage" }
@@ -373,16 +372,14 @@ type RequestCallbacks = { resolve: (value: any) => void; reject: (reason?: any) 
 
 class BatchRequest {
 	declare requests: Map<string, RequestCallbacks[]>;
-	declare duplicates: Map<string, RequestCallbacks[]>;
 	declare cancelled: boolean;
 	declare running: boolean;
 
 	constructor() {
 		this.requests = new Map();
-		this.duplicates = new Map();
 	}
 
-	addURL(resourceURL: string, { asBinary, expectedType, groupDuplicates, baseURI, blockMixedContent, contentType, referrerPolicy, stylesheetURL, stylesheetReferrerPolicy }: any = {}): Promise<any> {
+	addURL(resourceURL: string, { asBinary, expectedType, baseURI, blockMixedContent, contentType, referrerPolicy, stylesheetURL, stylesheetReferrerPolicy }: any = {}): Promise<any> {
 		return new Promise((resolve, reject) => {
 			const requestKey = JSON.stringify([resourceURL, asBinary, expectedType, baseURI, blockMixedContent, contentType, referrerPolicy, stylesheetURL, stylesheetReferrerPolicy]);
 			let resourceRequests = this.requests.get(requestKey);
@@ -397,14 +394,6 @@ class BatchRequest {
 				}
 				const callbacks = { resolve, reject };
 				resourceRequests.push(callbacks);
-				if (groupDuplicates) {
-					let duplicateRequests = this.duplicates.get(requestKey);
-					if (!duplicateRequests) {
-						duplicateRequests = [];
-						this.duplicates.set(requestKey, duplicateRequests);
-					}
-					duplicateRequests.push(callbacks);
-				}
 			}
 		});
 	}
@@ -447,9 +436,7 @@ class BatchRequest {
 				if (!this.cancelled) {
 					const extension = util.getContentTypeExtension(content.contentType) || util.getFilenameExtension(resourceURL, options.filenameReplacedCharacters, options.filenameReplacementCharacter, options.filenameReplacementCharacters);
 					resourceRequests.forEach(callbacks => {
-						const duplicateCallbacks = this.duplicates.get(requestKey);
-						const duplicate = duplicateCallbacks && duplicateCallbacks.length > 1 && duplicateCallbacks.includes(callbacks);
-						callbacks.resolve({ content: content.data, indexResource: currentIndexResource, duplicate, contentType: content.contentType, extension });
+						callbacks.resolve({ content: content.data, indexResource: currentIndexResource, contentType: content.contentType, extension });
 					});
 				}
 			} catch (error) {
@@ -539,7 +526,6 @@ class Processor {
 		this.stylesheets = new Map();
 		this.styles = new Map();
 		this.resources = {
-			cssVariables: new Map(),
 			fonts: new Map(),
 			worklets: new Map(),
 			stylesheets: new Map(),
@@ -1851,33 +1837,6 @@ class Processor {
 		});
 	}
 
-	insertVariables(): void {
-		const { cssVariables } = this.resources;
-		if (cssVariables.size) {
-			const styleElement = this.doc.createElement("style");
-			const firstStyleElement = this.doc.head.querySelector("style");
-			if (firstStyleElement) {
-				this.doc.head.insertBefore(styleElement, firstStyleElement);
-			} else {
-				this.doc.head.appendChild(styleElement);
-			}
-			let stylesheetContent = "";
-			const variables = Array.from(cssVariables.entries()).sort(([firstIndex], [secondIndex]) => firstIndex - secondIndex);
-			variables.forEach(([indexResource, { content, url }]) => {
-				cssVariables.delete(indexResource);
-				if (stylesheetContent) {
-					stylesheetContent += ";";
-				}
-				stylesheetContent += `${SINGLE_FILE_VARIABLE_NAME_PREFIX + indexResource}: `;
-				if (this.options.saveOriginalURLs) {
-					stylesheetContent += `/* original URL: ${url} */ `;
-				}
-				stylesheetContent += `url("${content}")`;
-			});
-			styleElement.textContent = ":root{" + stylesheetContent + "}";
-		}
-	}
-
 	compressHTML(): void {
 		let size;
 		if (this.options.displayStats) {
@@ -1970,7 +1929,6 @@ const HTTP_URI_PREFIX = /^https?:\/\//;
 const FILE_URI_PREFIX = /^file:\/\//;
 const EMPTY_URL = /^https?:\/\/+\s*$/;
 const NOT_EMPTY_URL = /^(https?:\/\/|file:\/\/|blob:).+/;
-const SINGLE_FILE_VARIABLE_NAME_PREFIX = "--sf-img-";
 const PARAGRAPH_TAG_NAME = "P";
 
 function normalizeURL(url: string): string {

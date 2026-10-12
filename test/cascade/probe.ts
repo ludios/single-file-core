@@ -58,16 +58,13 @@ function installCascadeProbe(): void {
 		return value.replace(/url\("?(data:|https?:|blob:|about:)[^")]*"?\)/g, "url(*)");
 	}
 
-	// The computed style, property by property. The capture declares custom properties of its own,
-	// --sf-img-N for the images it groups, and they are not the page's.
+	// The computed style, property by property.
 	function properties(element: Element, pseudo: string | null): Detail {
 		const style = getComputedStyle(element, pseudo);
 		const values: Detail = {};
 		for (let index = 0; index < style.length; index++) {
 			const name = style[index];
-			if (!name.startsWith("--sf-")) {
-				values[name] = normalize(style.getPropertyValue(name));
-			}
+			values[name] = normalize(style.getPropertyValue(name));
 		}
 		return values;
 	}

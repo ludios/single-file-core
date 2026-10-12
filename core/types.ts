@@ -73,19 +73,12 @@ export interface WorkletResource extends Resource {
 	workletOptions: unknown;
 }
 
-// An image inlined once as a custom property on :root, for the url() values that share it.
-export interface CssVariableResource {
-	content: string;
-	url: string;
-}
-
 // Archive fonts are files; inline fonts map each url() node to its source URLs.
 export type ArchiveFonts = Map<number, BinaryResource>;
 export type InlineFonts = Map<cssTree.Url, string[]>;
 
 // Resource maps keyed by index or frame window ID; TFonts selects the mode's font map.
 export interface Resources<TFonts = ArchiveFonts | InlineFonts> {
-	cssVariables: Map<number, CssVariableResource>;
 	fonts: TFonts;
 	worklets: Map<number, WorkletResource>;
 	stylesheets: Map<number, StylesheetResource>;

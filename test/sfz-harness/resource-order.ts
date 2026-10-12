@@ -44,7 +44,7 @@ function resourceMap(entries: [number, string][]): Map<number, any> {
 }
 
 function emptyResources(): any {
-	return { cssVariables: new Map(), fonts: new Map(), worklets: new Map(), stylesheets: new Map(), scripts: new Map(), images: new Map(), frames: new Map() };
+	return { fonts: new Map(), worklets: new Map(), stylesheets: new Map(), scripts: new Map(), images: new Map(), frames: new Map() };
 }
 
 function namesOf(resources: any, content: string): any {

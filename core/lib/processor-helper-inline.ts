@@ -47,8 +47,6 @@ const PREFIXES_FORBIDDEN_DATA_URI = ["data:text/"];
 const SCRIPT_TAG_FOUND = /<script/gi;
 const NOSCRIPT_TAG_FOUND = /<noscript/gi;
 const CANVAS_TAG_FOUND = /<canvas/gi;
-const SINGLE_FILE_VARIABLE_NAME_PREFIX = "--sf-img-";
-const SINGLE_FILE_VARIABLE_MAX_SIZE = 512 * 1024;
 const EMPTY_URL_SOURCE = /^url\(["']?data:[^,]*,?["']?\)/;
 const LOCAL_SOURCE = "local(";
 const FONT_MAX_LOAD_DELAY = 5000;
@@ -349,28 +347,17 @@ function getProcessorHelperClass(utilInstance: Util) {
 
 		async processStyle(ruleData: cssTree.CssNode, options: any, resources: InlineResources, batchRequest: BatchRequest): Promise<void> {
 			const urls = getUrlFunctions(ruleData);
-			// a descriptor takes no var(), so only a style rule or a style attribute has its url()s grouped: those of an
-			// at-rule's own block, @property's initial-value say, come here one declaration at a time and stay in place
-			const groupDuplicates = ruleData.type == "Rule" || ruleData.type == "DeclarationList";
 			await Promise.all(urls.map(async urlNode => {
 				const originalResourceURL = urlNode.value;
 				if (!options.blockImages) {
 					const resourceURL = normalizeURL(originalResourceURL);
 					if (!testIgnoredPath(resourceURL) && testValidURL(resourceURL)) {
-						let { content, indexResource, duplicate } = await batchRequest.addURL(resourceURL, { asBinary: true, expectedType: "image", groupDuplicates, ...getStylesheetReferrer(resourceURL, options) });
+						const { content } = await batchRequest.addURL(resourceURL, { asBinary: true, expectedType: "image", ...getStylesheetReferrer(resourceURL, options) });
 						if (!originalResourceURL.startsWith("#")) {
-							if (duplicate && groupDuplicates && util.getContentSize(content) < SINGLE_FILE_VARIABLE_MAX_SIZE) {
-								const varNode = cssTree.parse("var(" + SINGLE_FILE_VARIABLE_NAME_PREFIX + indexResource + ")", { context: "value" });
-								for (let keyName of Object.keys(varNode.children.head.data)) {
-									urlNode[keyName] = varNode.children.head.data[keyName];
-								}
-								resources.cssVariables.set(indexResource, { content, url: originalResourceURL });
+							if (!isDataURL(resourceURL) && options.saveOriginalURLs) {
+								urlNode.value = "-sf-url-original(" + JSON.stringify(originalResourceURL) + ") " + content;
 							} else {
-								if (!isDataURL(resourceURL) && options.saveOriginalURLs) {
-									urlNode.value = "-sf-url-original(" + JSON.stringify(originalResourceURL) + ") " + content;
-								} else {
-									urlNode.value = content;
-								}
+								urlNode.value = content;
 							}
 						}
 					}
