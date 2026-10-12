@@ -614,7 +614,8 @@ class Processor {
 		}
 		await this.processorHelper.resizeCanvasImages(this.doc, this.options.canvases, this.options);
 		this.workStyleElement = this.doc.createElement("style");
-		this.doc.body.appendChild(this.workStyleElement);
+		// in the head rather than the body, where it would change what :last-child or :only-child match
+		this.doc.head.appendChild(this.workStyleElement);
 		this.onEventAttributeNames = new Set(getOnEventAttributeNames(this.doc));
 	}
 

@@ -1,5 +1,5 @@
-// Model-output: Claude Fable 5.1
 // Model-output: Claude Opus 5.5
+// Model-output: Claude Fable 5.1
 // Random pages for the round trip, built so that many rules compete on the same elements through
 // everything the cascade sorts by: origin and importance, layers named and anonymous, nested and
 // ordered by statement, scopes with limits and their proximity, specificity through :is/:where/
@@ -115,9 +115,9 @@ const KNOWN_BUGS = {
 	scopeRelativeNesting: false,
 	// a selector whose subject is a bare pseudo-element, `.a ~ ::before`, is removed
 	barePseudoElement: false,
-	// the capture appends its working style element to the body, so a :last-child, :nth-last-child
-	// or :only-child rule on the body's last element is pruned as matching nothing
-	lastChild: false,
+	// a :last-child, :nth-last-child or :only-child rule on the body's last element was pruned as
+	// matching nothing while the capture appended its working style element to the body
+	lastChild: true,
 	// :defined is rewritten as a pseudo-class that always matches, which used to take one class off
 	// the specificity of its rule
 	definedPseudo: true,

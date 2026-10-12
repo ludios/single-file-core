@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 // Model-output: Claude Fable 5.1
 // What random-pages.ts found, each page as it was shrunk, so that the finding stays pinned once
 // the generator moves on. A case is known while the fix is pending; its KNOWN_BUGS switch in
@@ -10,8 +11,8 @@ const EMPTY_ATTRIBUTE = "the HTML minifier removes the empty attribute, and the 
 const LETTER_ESCAPE = "a backslash before a letter outside a-f is read as an invalid escape, so the valid value is dropped and its fallback wins";
 const NESTED_IMPLICIT_SCOPE = "Chrome 155 scopes a prelude-less @scope nested in a style rule to the stylesheet's parent element, whatever the parent rule matches, and the pass removes its rules";
 const NESTED_SCOPE = "the rules of a @scope nested in a style rule are removed";
-const LAST_CHILD = "the capture appends its working style element to the body while it processes the page, so a rule on the body's last child through :last-child, :nth-last-child or :only-child matches nothing and is pruned";
 const INVISIBLE_CONTENTS = "an element with display: contents has no box, so with opacity: 0 or visibility: hidden it counts as hidden and is removed with the children that still render";
+const HIDDEN_DESCENDANT = "the descendants of a hidden element are removed, so a :has() that matched one of them no longer matches";
 
 const cases: Case[] = [
 	{ name: "import inside @media is ignored", html: page("@media screen{@import url(f.css);}", "<li id=\"i1\">t</li>"), files: { "f.css": "#i1{color:red}" }, known: NESTED_IMPORT },
@@ -32,14 +33,15 @@ const cases: Case[] = [
 	{ name: "@scope nested in a style rule", html: page(".a{@scope (.b){.c{color:red}}}", "<div class=\"a\"><div class=\"b\"><p class=\"c\">t</p></div></div>"), known: NESTED_SCOPE },
 	{ name: "bare pseudo-element after a combinator", html: page("html .a ~ ::before{content:\"x\"}", "<b class=\"a\"></b><a>t</a>"), known: "a selector whose subject is a pseudo-element with no compound before it, `.a ~ ::before`, is removed" },
 	{ name: "pseudo-element on a universal subject", html: page("html .a ~ *::before{content:\"x\"}", "<b class=\"a\"></b><a>t</a>") },
-	{ name: ":last-child on the body's last element", html: page(".c:last-child{color:red}", "<p class=\"c\">t</p>"), known: LAST_CHILD },
-	{ name: ":nth-last-child(1) on the body's last element", html: page("body > .d:nth-last-child(1){&.b{.a{white-space:break-spaces}}}", "<h2 class=\"d b\"><em class=\"a\">t</em></h2>"), known: LAST_CHILD },
-	{ name: ":only-child on the body's only element", html: page("div:only-child{list-style:inside !important}", "<div>t</div>"), known: LAST_CHILD },
+	{ name: ":last-child on the body's last element", html: page(".c:last-child{color:red}", "<p class=\"c\">t</p>") },
+	{ name: ":nth-last-child(1) on the body's last element", html: page("body > .d:nth-last-child(1){&.b{.a{white-space:break-spaces}}}", "<h2 class=\"d b\"><em class=\"a\">t</em></h2>") },
+	{ name: ":only-child on the body's only element", html: page("div:only-child{list-style:inside !important}", "<div>t</div>") },
 	{ name: ":last-child inside a container", html: page(".c:last-child{color:red}", "<div><p class=\"c\">t</p></div>") },
 	{ name: ":defined keeps its specificity", html: page(":scope .c{border-inline-start-color:transparent}.b:defined{border-color:rgb(1, 2, 3)}", "<li class=\"c b a\">t</li>") },
 	{ name: ":defined after a combinator keeps its specificity", html: page("html .a{color:red}html :defined{color:blue}", "<p class=\"a\">t</p>") },
 	{ name: "display: contents with opacity 0 keeps its children", html: page(".a{opacity:0}", "<span class=\"a\" style=\"display:contents\"><em>sit</em></span>"), known: INVISIBLE_CONTENTS },
 	{ name: "display: contents with visibility hidden keeps its children's boxes", html: page(".a{display:contents;visibility:hidden}", "<a class=\"a\"><span>ipsum</span></a>"), known: INVISIBLE_CONTENTS },
+	{ name: ":has() of an element inside a hidden one", html: page("*:has(.c){border-inline-start-color:transparent}", "<h2 hidden=\"\"><a class=\"d a c\"></a></h2>"), known: HIDDEN_DESCENDANT },
 	{ name: "import after a layer statement between imports", html: page("@import \"f0.css\";", "<em class=\"a b\">t</em>"), files: { "f0.css": "@import url(f2.css);@layer a;@import url(f1.css);", "f1.css": ".b.a{background-color:blue}", "f2.css": "" }, known: NESTED_IMPORT },
 	{ name: "imports three levels deep with layers", html: page("@import url(f0.css);", "<p>t</p>"), files: { "f0.css": "@import url(f1.css) layer(a);", "f1.css": "@layer c, a;@import \"f2.css\" layer(b.c) screen;", "f2.css": "@import \"f4.css\" layer(a.b);", "f4.css": "*{margin-left:auto}" } }
 ];
