@@ -93,6 +93,14 @@ Sometimes a program can log or assert to generate interesting observations which
 
 When there are multiple good ways to implement something, especially involving state or the definition of a type: please ask the user. User loves AskUserQuestion.
 
+# TypeScript
+
+The code outside vendor/ and the build directories is TypeScript, checked weakly (`strict` is off) and limited to erasable syntax, because nothing compiles it: Deno runs the suites from the .ts files, and ../SingleFile bundles them after stripping the types in place. So:
+
+- A field is declared with `declare name: Type;`: a plain `name: Type;` survives stripping as a class field and changes the runtime.
+- A type-only import is `import type { ... }`.
+- Functions whose source text is written into saved pages get no types, since the text would carry them: `getContent` in processors/compression/compression.ts, `fixInvalidNesting` in core/helper.ts, and the three infobar functions in core/infobar.ts. compression-display, compression-extract and compression-router are JavaScript for that reason. test/sfz-harness/inlined-functions.ts checks that the archive functions still parse once compacted the way they are pasted.
+
 # After making changes
 
 `../SingleFile` bundles this checkout, linked as `single-file-core`; when an entry point or the module layout changes, check that its `./build.sh` still builds. Install with `pnpm install --config.resolution-mode=lowest-direct --config.lockfile=false` (the tests pin happy-dom 20.14.5), then run:
