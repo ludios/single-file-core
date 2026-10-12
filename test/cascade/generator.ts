@@ -121,9 +121,9 @@ const KNOWN_BUGS = {
 	// :defined is rewritten as a pseudo-class that always matches, which used to take one class off
 	// the specificity of its rule
 	definedPseudo: true,
-	// an element with opacity: 0 or visibility: hidden and a box of no size is removed as hidden,
-	// although the box still takes room: an inline-block holds its line, a block lets margins through
-	invisibleEmptyBoxes: false,
+	// an element with opacity: 0 or visibility: hidden and a box of no size was removed as hidden,
+	// although a box in the flow takes room: an inline-block holds its line, a block lets margins through
+	invisibleEmptyBoxes: true,
 	// an @import after a layer statement that follows another @import is ignored by Chrome; no
 	// longer inlined, but turned on it changes the pages of the runner's seeds, and seed 124 then
 	// fails on the "print style in the body" case

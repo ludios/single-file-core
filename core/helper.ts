@@ -1236,11 +1236,15 @@ function testHiddenElement(element: Element, computedStyle: CSSStyleDeclaration)
 		const display = computedStyle.getPropertyValue("display");
 		const opacity = computedStyle.getPropertyValue("opacity");
 		const visibility = computedStyle.getPropertyValue("visibility");
+		const position = computedStyle.getPropertyValue("position");
 		const tagName = element.tagName && element.tagName.toUpperCase();
 		hidden = display == "none" || (visibility == "hidden" && tagName == "IFRAME");
-		// an element with display: contents has no box: its opacity applies to nothing, and its
-		// visibility is inherited by its children, which are tested on their own boxes
-		if (!hidden && display != "contents" && (opacity == "0" || visibility == "hidden") && element.getBoundingClientRect) {
+		// an invisible element is hidden when its box takes no room, which a box of no size does only
+		// out of the flow: in it, an empty inline-block holds its line open, a block takes its margins
+		// and those of its children collapsing through it, a flex or grid item its gap, and a box scaled
+		// to nothing its layout size; an element with display: contents has no box: its opacity applies
+		// to nothing, and its visibility is inherited by its children, which are tested on their own boxes
+		if (!hidden && display != "contents" && (position == "absolute" || position == "fixed") && (opacity == "0" || visibility == "hidden") && element.getBoundingClientRect) {
 			const boundingRect = element.getBoundingClientRect();
 			hidden = !boundingRect.width && !boundingRect.height;
 		}

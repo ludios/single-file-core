@@ -8,7 +8,6 @@
 import { runCases, page, withAllPasses } from "./common.ts";
 import type { Case } from "./common.ts";
 
-const INVISIBLE_EMPTY_BOX = "an element with opacity: 0 or visibility: hidden and a box of no size counts as hidden and is removed, although its box still takes room: an inline-block holds its line and its margins, and a block lets through the margins of its children";
 const HIDDEN_DESCENDANT = "a hidden element is saved as an empty shell, so a :has() that matched one of its descendants, on the element itself or on an ancestor, no longer matches";
 
 const cases: Case[] = [
@@ -47,9 +46,9 @@ const cases: Case[] = [
 	{ name: ":defined after a combinator keeps its specificity", html: page("html .a{color:red}html :defined{color:blue}", "<p class=\"a\">t</p>") },
 	{ name: "display: contents with opacity 0 keeps its children", html: page(".a{opacity:0}", "<span class=\"a\" style=\"display:contents\"><em>sit</em></span>") },
 	{ name: "display: contents with visibility hidden keeps its children's boxes", html: page(".a{display:contents;visibility:hidden}", "<a class=\"a\"><span>ipsum</span></a>") },
-	{ name: "empty inline-block with opacity 0 holds its line", html: page("em{display:inline-block;opacity:0}", "<div><em></em></div>"), known: INVISIBLE_EMPTY_BOX },
-	{ name: "empty inline-block with visibility hidden holds its margin", html: page("b{display:inline-block;margin-left:1em;visibility:hidden}", "<span><b></b></span>"), known: INVISIBLE_EMPTY_BOX },
-	{ name: "empty block with opacity 0 lets its child's margins through", html: page("div{width:min-content;opacity:0}", "<div><h2></h2></div>"), known: INVISIBLE_EMPTY_BOX },
+	{ name: "empty inline-block with opacity 0 holds its line", html: page("em{display:inline-block;opacity:0}", "<div><em></em></div>") },
+	{ name: "empty inline-block with visibility hidden holds its margin", html: page("b{display:inline-block;margin-left:1em;visibility:hidden}", "<span><b></b></span>") },
+	{ name: "empty block with opacity 0 lets its child's margins through", html: page("div{width:min-content;opacity:0}", "<div><h2></h2></div>") },
 	{ name: ":has() of an element inside a hidden one", html: page("*:has(.c){border-inline-start-color:transparent}", "<h2 hidden=\"\"><a class=\"d a c\"></a></h2>"), known: HIDDEN_DESCENDANT },
 	{ name: "import after a layer statement between imports", html: page("@import \"f0.css\";", "<em class=\"a b\">t</em>"), files: { "f0.css": "@import url(f2.css);@layer a;@import url(f1.css);", "f1.css": ".b.a{background-color:blue}", "f2.css": "" } },
 	{ name: "hidden element matching :has() before a sibling combinator", html: page(":has(.c) ~ *{display:block !important}", "<div hidden=\"\"><p class=\"b c\"></p></div><b></b>"), known: HIDDEN_DESCENDANT },
