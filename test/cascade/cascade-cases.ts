@@ -1,6 +1,5 @@
 // Model-output: Claude Opus 5.5
 // Model-output: Claude Fable 5.1
-// Model-output: Claude Opus 5.5
 // The cascade as the browser sorts it, one page per rule, through the round trip. The cases follow
 // research-cascade-pitfalls.md, the catalogue of what an unused-CSS pruner gets wrong, and carry its
 // identifiers; each was measured in Chrome 155 as written there. No case says which value wins: the
@@ -14,7 +13,6 @@ import type { Case } from "./common.ts";
 const T = "<p id=\"t\" class=\"c\">t</p>";
 
 // what the known failures below have in common; each is listed in ai-code-reviews/global-todo.md
-const SHEET_STATE = "a stylesheet the browser has disabled is saved as an ordinary active one";
 
 const specificity: Case[] = [
 	{ name: "SP-is-max :is() counts its most specific argument", html: page(":is(p, #nope){color:green}p.c{color:red}", T) },
@@ -87,6 +85,8 @@ const shadow: Case[] = [
 	{ name: "SH-part-inner-important the inner !important beats the outer ::part !important", html: page("#h::part(p){color:red !important}", SHADOW("<div id=\"h\"></div>", "span{color:green !important}", "<span part=\"p\">t</span>")) },
 	{ name: "SH-part-defined a :defined after ::part keeps its rule", html: page("#h::part(p):defined{color:green}", SHADOW("<div id=\"h\"></div>", "span{color:red}", "<span part=\"p\">t</span>")) },
 	{ name: "SH-doc-rules-dont-enter document rules do not match in the shadow tree", html: page("#h span{color:red}span{color:red}", SHADOW("<div id=\"h\"></div>", "span{color:green}", "<span>t</span>")) },
+	{ name: "SH-disabled-sheet a disabled sheet of a shadow tree does not apply", html: page("", SHADOW("<div id=\"h\"></div>", "span{color:green}", "<style>#t{color:red}</style><span id=\"t\">t</span>") + "<script>document.getElementById(\"h\").shadowRoot.styleSheets[1].disabled = true</script>") },
+	{ name: "SH-adopted-disabled a disabled adopted sheet of a shadow tree does not apply", html: page("", SHADOW("<div id=\"h\"></div>", "span{color:green}", "<span id=\"t\">t</span>") + "<script>const sheet = new CSSStyleSheet(); sheet.replaceSync(\"#t{color:red}\"); sheet.disabled = true; document.getElementById(\"h\").shadowRoot.adoptedStyleSheets = [sheet];</script>") },
 	{ name: "SH-inherit-from-slot a slotted child inherits from the slot", html: page("#h{color:red}", SHADOW("<div id=\"h\"><span id=\"t\">t</span></div>", "slot{color:green}", "<slot></slot>")) },
 	{ name: "SH-host-context :host-context(X) adds the argument", html: page("", "<section class=\"dark\">" + SHADOW("<div id=\"h\"></div>", ":host-context(.dark){color:green}:host(div){color:red}", "s") + "</section>") },
 	{ name: "SH-layers-per-tree layer order is per tree", html: page("@layer b, a;", SHADOW("<div id=\"h\"></div>", "@layer a{span{color:red}}@layer b{span{color:green}}", "<span>t</span>")) },
@@ -332,9 +332,12 @@ const atRules: Case[] = [
 
 const stylesheets: Case[] = [
 	{ name: "SS-link-disabled", html: "<!DOCTYPE html><html><head><link rel=\"stylesheet\" disabled href=\"a.css\"><style>p{color:green}</style></head><body>" + T + "</body></html>", files: { "a.css": "p{color:red}" } },
-	{ name: "SS-sheet-disabled-by-js", html: "<!DOCTYPE html><html><head><style>p{color:green}</style><style id=\"s2\">p{color:red}</style></head><body>" + T + "<script>document.getElementById(\"s2\").sheet.disabled = true</script></body></html>", known: SHEET_STATE + " (review finding F14)" },
+	{ name: "SS-sheet-disabled-by-js", html: "<!DOCTYPE html><html><head><style>p{color:green}</style><style id=\"s2\">p{color:red}</style></head><body>" + T + "<script>document.getElementById(\"s2\").sheet.disabled = true</script></body></html>" },
 	{ name: "SS-alternate an alternate stylesheet does not apply", html: "<!DOCTYPE html><html><head><link rel=\"alternate stylesheet\" title=\"alt\" href=\"a.css\"><style>p{color:green}</style></head><body>" + T + "</body></html>", files: { "a.css": "p{color:red}" } },
-	{ name: "SS-title-sets the second titled style is disabled", html: "<!DOCTYPE html><html><head><style title=\"a\">p{color:green}</style><style title=\"b\">p{color:red}</style></head><body>" + T + "</body></html>", known: SHEET_STATE + ": titled style elements form stylesheet sets, of which only the first applies" },
+	{ name: "SS-title-sets the second titled style is disabled", html: "<!DOCTYPE html><html><head><style title=\"a\">p{color:green}</style><style title=\"b\">p{color:red}</style></head><body>" + T + "</body></html>" },
+	{ name: "SS-sheet-disabled-in-body keeps the place of its style", html: "<!DOCTYPE html><html><head><style>p{color:red}p:nth-child(2){color:green}</style></head><body><style id=\"s2\">p{color:red!important}</style>" + T + "<script>document.getElementById(\"s2\").sheet.disabled = true</script></body></html>" },
+	{ name: "SS-link-sheet-disabled-by-js", html: "<!DOCTYPE html><html><head><style>p{color:green}</style><link id=\"l\" rel=\"stylesheet\" href=\"a.css\"></head><body>" + T + "<script>document.getElementById(\"l\").sheet.disabled = true</script></body></html>", files: { "a.css": "p{color:red}" } },
+	{ name: "SS-adopted-disabled a disabled adopted sheet does not apply", html: "<!DOCTYPE html><html><head><style>p{color:green}</style></head><body>" + T + "<script>const s = new CSSStyleSheet(); s.replaceSync(\"p{color:red}\"); s.disabled = true; document.adoptedStyleSheets = [s]</script></body></html>" },
 	{ name: "SS-media-attr a print style is kept but not applied", html: "<!DOCTYPE html><html><head><style media=\"print\">p{color:red}</style><style>p{color:green}</style></head><body>" + T + "</body></html>" },
 	{ name: "SS-type-attr text/less is not CSS", html: "<!DOCTYPE html><html><head><style>p{color:green}</style><style type=\"text/less\">p{color:red}</style></head><body>" + T + "</body></html>" },
 	{ name: "SS-type-attr text/css with a parameter is not CSS", html: "<!DOCTYPE html><html><head><style>p{color:green}</style><style type=\"text/css; charset=utf-8\">p{color:red}</style></head><body>" + T + "</body></html>" },

@@ -72,6 +72,7 @@ const INPUT_CHECKED_ATTRIBUTE_NAME = "data-" + SINGLE_FILE_PREFIX + "input-check
 const LAZY_SRC_ATTRIBUTE_NAME = "data-" + SINGLE_FILE_PREFIX + "lazy-loaded-src";
 const STYLESHEET_ATTRIBUTE_NAME = "data-" + SINGLE_FILE_PREFIX + "stylesheet";
 const LINK_STYLESHEET_ATTRIBUTE_NAME = "data-" + SINGLE_FILE_PREFIX + "link-stylesheet";
+const DISABLED_STYLESHEET_ATTRIBUTE_NAME = "data-" + SINGLE_FILE_PREFIX + "disabled-stylesheet";
 const DISABLED_NOSCRIPT_ATTRIBUTE_NAME = "data-" + SINGLE_FILE_PREFIX + "disabled-noscript";
 const SELECTED_CONTENT_ATTRIBUTE_NAME = "data-" + SINGLE_FILE_PREFIX + "selected-content";
 const INVALID_ELEMENT_ATTRIBUTE_NAME = "data-" + SINGLE_FILE_PREFIX + "invalid-element";
@@ -109,6 +110,7 @@ const FONT_STRETCHES = {
 const COMMENT_HEADER_LEGACY = "Archive processed by SingleFile";
 const ELEMENT_NODE_TYPE = 1;
 const TEXT_NODE_TYPE = 3;
+const DOCUMENT_NODE_TYPE = 9;
 const REGEXP_QUOTED_STRING = /"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)'/g;
 const REGEXP_GENERATED_CONTENT_IMAGE = /(url|image-set|-webkit-image-set|linear-gradient|radial-gradient|conic-gradient)\([^)]*\)/g;
 const REGEXP_BACKSLASH = /\\/;
@@ -220,6 +222,7 @@ export {
 	LAZY_SRC_ATTRIBUTE_NAME,
 	STYLESHEET_ATTRIBUTE_NAME,
 	LINK_STYLESHEET_ATTRIBUTE_NAME,
+	DISABLED_STYLESHEET_ATTRIBUTE_NAME,
 	SELECTED_CONTENT_ATTRIBUTE_NAME,
 	INVALID_ELEMENT_ATTRIBUTE_NAME,
 	ASYNC_SCRIPT_ATTRIBUTE_NAME,
@@ -388,6 +391,7 @@ function preProcessDocAsDisplayed(doc: Document, win: any, options: any): any {
 			// ignored
 		}
 		elementsInfo = getElementsInfo(win, doc, doc.documentElement, options);
+		markDisabledStylesheets(doc, elementsInfo.markedElements);
 		if (options.removeUnusedFonts && doc.defaultView) {
 			getRootElementUsedFonts(win, doc.documentElement, elementsInfo);
 		}
@@ -872,6 +876,7 @@ function getElementsInfo(win: Window & typeof globalThis, doc: Document, element
 					// ignored
 				}
 				getElementsInfo(win, doc, shadowRoot, options, data, adoptedStyleSheetsCache, elementHidden);
+				markDisabledStylesheets(shadowRoot, data.markedElements);
 				setNestingMarkersData(shadowRoot);
 				if (shadowRoot.slotAssignment == "manual") {
 					shadowRootInfo.slotAssignment = shadowRoot.slotAssignment;
@@ -918,7 +923,7 @@ function getElementsInfo(win: Window & typeof globalThis, doc: Document, element
 function getStylesheetsContent(styleSheets: CSSStyleSheet[], adoptedStyleSheetsCache: Map<CSSStyleSheet, string> = new Map()): string[] {
 	if (styleSheets) {
 		const result = [];
-		for (const styleSheet of Array.from(styleSheets)) {
+		for (const styleSheet of Array.from(styleSheets).filter(sheet => !sheet.disabled)) {
 			if (adoptedStyleSheetsCache.has(styleSheet)) {
 				result.push(adoptedStyleSheetsCache.get(styleSheet));
 			} else {
@@ -1234,7 +1239,7 @@ function postProcessDoc(doc: Document, markedElements?: Element[] | NodeListOf<E
 		doc.head.querySelectorAll("*:not(base):not(link):not(meta):not(noscript):not(script):not(style):not(template):not(title)").forEach(element => element.removeAttribute("hidden"));
 	}
 	if (!markedElements) {
-		const singleFileAttributes = [REMOVED_CONTENT_ATTRIBUTE_NAME, HIDDEN_FRAME_ATTRIBUTE_NAME, HIDDEN_CONTENT_ATTRIBUTE_NAME, PRESERVED_SPACE_ELEMENT_ATTRIBUTE_NAME, IMAGE_ATTRIBUTE_NAME, POSTER_ATTRIBUTE_NAME, VIDEO_ATTRIBUTE_NAME, CANVAS_ATTRIBUTE_NAME, INPUT_VALUE_ATTRIBUTE_NAME, INPUT_CHECKED_ATTRIBUTE_NAME, SHADOW_ROOT_ATTRIBUTE_NAME, SLOT_ATTRIBUTE_NAME, ASSIGNED_SLOT_ATTRIBUTE_NAME, STYLESHEET_ATTRIBUTE_NAME, LINK_STYLESHEET_ATTRIBUTE_NAME, ASYNC_SCRIPT_ATTRIBUTE_NAME];
+		const singleFileAttributes = [REMOVED_CONTENT_ATTRIBUTE_NAME, HIDDEN_FRAME_ATTRIBUTE_NAME, HIDDEN_CONTENT_ATTRIBUTE_NAME, PRESERVED_SPACE_ELEMENT_ATTRIBUTE_NAME, IMAGE_ATTRIBUTE_NAME, POSTER_ATTRIBUTE_NAME, VIDEO_ATTRIBUTE_NAME, CANVAS_ATTRIBUTE_NAME, INPUT_VALUE_ATTRIBUTE_NAME, INPUT_CHECKED_ATTRIBUTE_NAME, SHADOW_ROOT_ATTRIBUTE_NAME, SLOT_ATTRIBUTE_NAME, ASSIGNED_SLOT_ATTRIBUTE_NAME, STYLESHEET_ATTRIBUTE_NAME, LINK_STYLESHEET_ATTRIBUTE_NAME, DISABLED_STYLESHEET_ATTRIBUTE_NAME, ASYNC_SCRIPT_ATTRIBUTE_NAME];
 		markedElements = doc.querySelectorAll(singleFileAttributes.map(name => "[" + name + "]").join(","));
 	}
 	markedElements.forEach(element => {
@@ -1254,6 +1259,7 @@ function postProcessDoc(doc: Document, markedElements?: Element[] | NodeListOf<E
 		element.removeAttribute(ASSIGNED_SLOT_ATTRIBUTE_NAME);
 		element.removeAttribute(STYLESHEET_ATTRIBUTE_NAME);
 		element.removeAttribute(LINK_STYLESHEET_ATTRIBUTE_NAME);
+		element.removeAttribute(DISABLED_STYLESHEET_ATTRIBUTE_NAME);
 		element.removeAttribute(ASYNC_SCRIPT_ATTRIBUTE_NAME);
 		element.removeAttribute(STYLE_ATTRIBUTE_NAME);
 	});
@@ -1269,6 +1275,25 @@ function markLinkStylesheets(doc: Document, markedElements: Element[]): Element[
 		markedElements.push(linkElement);
 	});
 	return linkElements;
+}
+
+// marks the style and link elements of a document or a shadow root whose stylesheet does not apply,
+// for the saved page to leave them out: a disabled sheet, as a script can make one, and in a document,
+// a titled sheet of another stylesheet set than the one that applies, which Chrome does not report as
+// disabled. The set that applies is the one of the first titled sheet that is enabled and not an
+// alternate; an alternate sheet is marked only when disabled, removeUnusedStylesheets deciding about
+// the others
+function markDisabledStylesheets(root: Document | ShadowRoot, markedElements: Element[]): void {
+	const sheets = Array.from(root.styleSheets || []).filter(sheet => sheet.ownerNode && sheet.ownerNode.nodeType == ELEMENT_NODE_TYPE);
+	const setSheets = root.nodeType == DOCUMENT_NODE_TYPE ? sheets.filter(sheet => sheet.title && !(sheet.ownerNode as Element).matches("link[rel~=alternate i]")) : [];
+	const enabledSetSheet = setSheets.find(sheet => !sheet.disabled);
+	sheets.forEach(sheet => {
+		if (sheet.disabled || (enabledSetSheet && setSheets.includes(sheet) && sheet.title != enabledSetSheet.title)) {
+			const element = sheet.ownerNode as Element;
+			element.setAttribute(DISABLED_STYLESHEET_ATTRIBUTE_NAME, "");
+			markedElements.push(element);
+		}
+	});
 }
 
 function getStylesheetsData(doc: Document, markedElements: Element[]): string[] {

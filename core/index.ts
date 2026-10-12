@@ -1079,6 +1079,7 @@ class Processor {
 				removeElement(element);
 			}
 		});
+		this.doc.querySelectorAll("[" + util.DISABLED_STYLESHEET_ATTRIBUTE_NAME + "]").forEach(element => removeElement(element));
 		this.processorHelper.removeUnusedStylesheets(this.doc);
 		this.doc.querySelectorAll("link[rel*=stylesheet]:not([href]),link[rel*=stylesheet][href=\"\"]").forEach(element => element.remove());
 		if (this.options.removeHiddenElements) {

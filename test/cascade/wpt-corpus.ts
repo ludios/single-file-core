@@ -48,7 +48,6 @@ const SETTLE = `new Promise(resolve => {
 const REVIVED_RULE = "a @namespace the browser ignores because a rule precedes it is revived when the capture removes that rule";
 const NESTED_SCOPE = "the rules of a @scope nested in a style rule are removed";
 const NESTED_LAYER_STATEMENT = "a @layer statement nested in a style rule is invalid and sets no order, but the pass counts it";
-const SHEET_STATE = "a stylesheet the browser has disabled is saved as an ordinary active one";
 const NAMESPACE_LOST = "an element a script created in another namespace with the name of an HTML element is reparsed as that HTML element";
 const CANVAS = "a canvas is saved with its image as a background, which is not a cascade difference";
 const STYLE_QUERY = "a container style() query over attr() or a custom property is evaluated afresh in the saved page; not triaged";
@@ -79,7 +78,6 @@ const KNOWN_FAILURES: Record<string, string> = {
 	"css/css-nesting/nest-containing-forgiving.html": "a nested :is() list with an invalid item next to & is forgiving in Chrome, but the pass cannot parse it and removes the rule",
 	"css/css-nesting/nesting-layer.html": NESTED_LAYER_STATEMENT,
 	"css/css-shadow/part/complex-non-matching.html": "a shadow root's content is reparsed as a document, which drops the whitespace before its first element; inside a pre that whitespace is a line",
-	"css/css-shadow/shadow-disabled-sheet-001.html": SHEET_STATE + " (review finding F14)",
 	"css/css-shadow/slot-non-html-display-value.html": NAMESPACE_LOST,
 	"css/selectors/attribute-selectors/attribute-case/value-case-sensitivity-svg.html": NAMESPACE_LOST,
 	"css/selectors/attribute-selectors/style-attribute-selector.html": "the style attribute is rewritten, so an attribute selector on its text stops matching",
