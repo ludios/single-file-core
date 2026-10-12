@@ -113,8 +113,8 @@ const KNOWN_BUGS = {
 	nestedScope: false,
 	// a rule nested in a scope-relative rule, one starting with a combinator, is removed
 	scopeRelativeNesting: false,
-	// a selector whose subject is a bare pseudo-element, `.a ~ ::before`, is removed
-	barePseudoElement: false,
+	// a selector whose subject is a bare pseudo-element, `.a ~ ::before`, used to be removed
+	barePseudoElement: true,
 	// a :last-child, :nth-last-child or :only-child rule on the body's last element was pruned as
 	// matching nothing while the capture appended its working style element to the body
 	lastChild: true,
