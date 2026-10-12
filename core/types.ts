@@ -471,12 +471,13 @@ export interface ResourceFetchInit {
 	headers: { accept: string };
 }
 
-// The part of a Response the capture reads; a frame fetch rebuilds it from a message.
+// The part of a Response the capture reads; a frame fetch rebuilds it from a message. The headers
+// need only get(), and the buffer may come without a promise.
 export interface ResourceResponse {
 	url?: string;
 	status?: number;
-	headers?: Headers | Record<string, string>;
-	arrayBuffer(): Promise<ArrayBuffer>;
+	headers?: Pick<Headers, "get">;
+	arrayBuffer(): ArrayBuffer | Promise<ArrayBuffer>;
 }
 
 // How util.getInstance reaches the network; both default to globalThis.fetch.

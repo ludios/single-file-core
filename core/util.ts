@@ -31,7 +31,7 @@ import { getDoctypeString } from "./lib/doctype.ts";
 import type { SrcsetCandidate } from "./../vendor/html-srcset-parser.js";
 import type * as cssTree from "./../vendor/css-tree.js";
 import type { NestingOptions } from "./helper.ts";
-import type { CaptureOptions, ContentFetchOptions, DocData, ManifestEntry, Stylesheets, UtilOptions } from "./types.ts";
+import type { CaptureOptions, ContentFetchOptions, DocData, ManifestEntry, ResourceResponse, Stylesheets, UtilOptions } from "./types.ts";
 
 const DEBUG = false;
 const ONE_MB = 1024 * 1024;
@@ -436,7 +436,7 @@ function getInstance(utilOptions?: UtilOptions) {
 	}
 }
 
-function setManifestResponse(entry: ManifestEntry, response: { url?: string; status?: number; headers?: Headers | Record<string, string> }, fetchedBy: ManifestEntry["fetchedBy"]): void {
+function setManifestResponse(entry: ManifestEntry, response: ResourceResponse, fetchedBy: ManifestEntry["fetchedBy"]): void {
 	if (entry) {
 		entry.fetchedBy = fetchedBy;
 		if (response.url) {
@@ -458,7 +458,7 @@ function setManifestResponse(entry: ManifestEntry, response: { url?: string; sta
 	}
 }
 
-function getHeaderValue(headers: Headers | Record<string, string>, name: string): string {
+function getHeaderValue(headers: Pick<Headers, "get"> | Record<string, string>, name: string): string {
 	if (headers) {
 		if (typeof headers.get == "function") {
 			return headers.get(name);

@@ -163,9 +163,11 @@ interface ArchivePageData extends AdditionalPageData {
 // What process takes: the capture's settings about the archive (PROCESS_OPTION_NAMES, which
 // single-file.ts copies from the capture options), the tab that names the root directory, the
 // packager's multi-page flag, and what buildArchive writes while it retries with more room for the
-// extracted data. The extension's messages flatten the embedded image and PDF to plain arrays, which
-// the code rebuilds into bytes where it reads them.
-interface CompressionOptions extends Pick<CaptureOptions, "createRootDirectory" | "declareAppendedData" | "disableCompression" | "embeddedImage" | "embeddedPdf" | "extractDataFromPage" | "includeBOM" | "insertCanonicalLink" | "insertMetaCSP" | "insertMetaNoIndex" | "insertTextBody" | "maxAppendedDataLength" | "password" | "preventAppendedData" | "selfExtractingArchive" | "tabId" | "url" | "zipScript"> {
+// extracted data. The embedded image and PDF arrive as the plain arrays the extension's messages
+// make of them, or as bytes.
+interface CompressionOptions extends Pick<CaptureOptions, "createRootDirectory" | "declareAppendedData" | "disableCompression" | "extractDataFromPage" | "includeBOM" | "insertCanonicalLink" | "insertMetaCSP" | "insertMetaNoIndex" | "insertTextBody" | "maxAppendedDataLength" | "password" | "preventAppendedData" | "selfExtractingArchive" | "tabId" | "url" | "zipScript"> {
+	embeddedImage?: Uint8Array | number[];
+	embeddedPdf?: Uint8Array | number[];
 	multiPageArchive?: boolean;
 	extraDataSize?: number;
 	extractDataFromPageTags?: [string, string];
@@ -237,12 +239,11 @@ async function buildArchive(pageData: ArchivePageData, options: CompressionOptio
 	const zipDataWriter = new Uint8ArrayWriter();
 	zipDataWriter.init();
 	let extraDataOffset, extraData, embeddedImageDataOffset, endTag, pdfEntry;
-	if (options.embeddedImage) {
-		options.embeddedImage = new Uint8Array(options.embeddedImage);
-	}
+	// as bytes from here on, which also types the reads below
+	options.embeddedImage = options.embeddedImage && new Uint8Array(options.embeddedImage);
 	let imageChunk;
 	if (options.embeddedImage && options.selfExtractingArchive) {
-		imageChunk = getImageHTMLChunk(pageData, options, lastModDate);
+		imageChunk = getImageHTMLChunk(pageData, options, options.embeddedImage, lastModDate);
 		if (!imageChunk) {
 			dropUnhiddenFace(options, "embeddedImage", EMBEDDED_IMAGE_LABEL);
 		}
@@ -789,8 +790,8 @@ function concatArrays(...arrays: Uint8Array[]): Uint8Array<ArrayBuffer> {
 	return result;
 }
 
-function getImageHTMLChunk(pageData: ArchivePageData, options: CompressionOptions, lastModDate: Date): ImageHTMLChunk {
-	const embeddedImageData = concatArrays(getEmbeddedImageData(options.embeddedImage), new Uint8Array(4), PNG_ZIP_CHUNK_TYPE_KEYWORD);
+function getImageHTMLChunk(pageData: ArchivePageData, options: CompressionOptions, embeddedImage: Uint8Array, lastModDate: Date): ImageHTMLChunk {
+	const embeddedImageData = concatArrays(getEmbeddedImageData(embeddedImage), new Uint8Array(4), PNG_ZIP_CHUNK_TYPE_KEYWORD);
 	let tagIndex = findEmbeddedDataTagIndex(embeddedImageData);
 	while (tagIndex != -1) {
 		const [startTag, endTag] = EMBEDDED_DATA_TAGS[tagIndex];
