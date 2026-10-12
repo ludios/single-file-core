@@ -2,7 +2,11 @@
 // getAsync in processors/frame-tree/content/content-frame-tree.ts returns a promise that is resolved
 // once every frame has answered. It started the walk over the frames without handling its promise,
 // so an exception in the walk was reported as an unhandled rejection and getAsync never settled:
-// getPageData waited for ever, and its caller never got an error.
+// getPageData waited for ever, and its caller never got an error. A frame below the top window had
+// the same flaw on its side: when its walk threw it sent no answer, so the top window waited 10 s for
+// a child, and for ever for a frame deeper down, whose parent clears its timeout on the
+// acknowledgement and arms no other. Options that cannot be cloned made getAsync throw instead of
+// reject, which both callers do inside a setTimeout callback, where nothing catches it.
 //
 // The page that throws is a real one. Chrome renders an XML document that has a CSS stylesheet
 // (<?xml-stylesheet type="text/css"?>) as it is, so its root is an Element with no dataset, and the
@@ -12,46 +16,82 @@
 // builds an HTML document to display it.
 //
 // The module keeps the document it was evaluated with, so the control runs first and the root is
-// then swapped for an element like that one, rather than a second document being loaded.
-import { Window } from "npm:happy-dom@20.14.5";
+// then swapped for an element like that one, rather than a second document being loaded. The frame
+// below the top window is a second evaluation of the module, with a top window of its own.
+import "./dom.ts";
 
-const window = new Window();
-const document = window.document;
-document.write("<!DOCTYPE html><html><head></head><body><p>no frames</p></body></html>");
-// the frame tree reads these as it is evaluated, and takes itself for the top window when window is
-// top. The top window answers itself through top.singlefile, which the bundled library defines.
-Object.assign(globalThis, { window: globalThis, top: globalThis, document, Document: window.Document, Element: window.Element, DOMParser: window.DOMParser });
-const frameTree = await import("../../processors/frame-tree/content/content-frame-tree.ts");
-globalThis.singlefile = { processors: { frameTree } };
+const { MESSAGE_PREFIX } = await import("../../core/helper.ts");
 
+const INIT_REQUEST_MESSAGE = "singlefile.frameTree.initRequest";
 // how long a walk over a page with no frames may take before it counts as never settling
 const SETTLE_TIMEOUT = 2000;
 
-let failed = false;
+const document = new globalThis.DOMParser().parseFromString("<p>no frames</p>", "text/html");
+// the frame tree reads these as it is evaluated, and takes itself for the top window when window is
+// top. The top window answers itself through top.singlefile, which the bundled library defines.
+Object.assign(globalThis, { top: globalThis, document });
+const frameTree = await import("../../processors/frame-tree/content/content-frame-tree.ts");
+globalThis.singlefile = { processors: { frameTree } };
 
-// an unhandled rejection stops the Deno process rather than failing a check, and calling
-// preventDefault alone would also hide an error of this suite, so it is reported as a failure
+let failed = false;
+const unhandledRejections = [];
+
+// an unhandled rejection stops the Deno process rather than failing a check, so it is recorded
+// instead. An error of this suite ends it here too, before it reaches its own exit, so the exit code
+// says it failed unless the suite gets to the end.
 globalThis.addEventListener("unhandledrejection", event => {
 	event.preventDefault();
-	check("no rejection goes unhandled", String(event.reason), "none");
+	unhandledRejections.push(event.reason);
 	Deno.exitCode = 1;
 });
 
 // the control: a page with no frames gets an empty frame list at once
 {
-	const { outcome, value } = await getFrames();
+	const { outcome, value } = await settleGetAsync({});
 	check("a page with no frames resolves", outcome, "resolved");
 	check("with no frame", value && value.length, 0);
 	check("and the id of the session", typeof (value && value.sessionId), "string");
+	check("and no rejection goes unhandled", unhandledRejections.length, 0);
 }
 
 {
-	// happy-dom's replaceChild inserts the new root before it removes the old one, and throws
-	document.documentElement.remove();
-	document.appendChild(document.createElementNS("urn:example", "note"));
-	const { outcome, value } = await getFrames();
+	const options: any = {};
+	options.options = options;
+	let outcome;
+	try {
+		outcome = (await settleGetAsync(options)).outcome;
+	} catch {
+		outcome = "thrown";
+	}
+	check("options that cannot be cloned make getAsync reject rather than throw", outcome, "rejected");
+}
+
+// happy-dom's replaceChild inserts the new root before it removes the old one, and throws
+document.documentElement.remove();
+document.appendChild(document.createElementNS("urn:example", "note"));
+
+{
+	const { outcome, value } = await settleGetAsync({});
 	check("a root with no dataset makes getAsync reject rather than never settle", outcome, "rejected");
 	check("with the error the walk threw", value instanceof TypeError, true);
+	check("and no rejection goes unhandled", unhandledRejections.length, 0);
+}
+
+// The same walk in a frame below the top window, which a parent window asks for its content. The
+// error is still thrown, to be reported in the frame, so it surfaces as the one unhandled rejection.
+{
+	const answers = [];
+	const topWindow = { singlefile: { processors: { frameTree: { initResponse: message => answers.push(message) } } } };
+	Object.assign(globalThis, { top: topWindow, stop: () => { } });
+	await import(new URL("../../processors/frame-tree/content/content-frame-tree.ts?frame", import.meta.url).href);
+	const request = { method: INIT_REQUEST_MESSAGE, windowId: "0.0", sessionId: "1", options: {} };
+	globalThis.dispatchEvent(new globalThis.MessageEvent("message", { data: MESSAGE_PREFIX + JSON.stringify(request) }));
+	await new Promise(resolve => setTimeout(resolve, 0));
+	const frames = answers.length == 1 ? answers[0].frames : [];
+	check("a frame whose walk throws answers", answers.length, 1);
+	check("for itself, as processed with no content", JSON.stringify(frames), JSON.stringify([{ windowId: "0.0", processed: true }]));
+	check("in the session it was asked for", answers.length && answers[0].sessionId, "1");
+	check("and the error is still reported", unhandledRejections.length == 1 && unhandledRejections[0] instanceof TypeError, true);
 }
 
 if (failed) {
@@ -62,17 +102,18 @@ console.log("OK");
 Deno.exit(0);
 
 /**
+ * @param options the options passed to getAsync
  * @returns how getAsync settled within SETTLE_TIMEOUT ("pending" if it did not), and the value or
  *   error it settled with
  */
-async function getFrames(): Promise<{ outcome: string, value?: any }> {
+async function settleGetAsync(options: any): Promise<{ outcome: string, value?: any }> {
 	let timeoutId;
 	const result = await Promise.race([
-		frameTree.getAsync({}).then(value => ({ outcome: "resolved", value }), error => ({ outcome: "rejected", value: error })),
+		frameTree.getAsync(options).then(value => ({ outcome: "resolved", value }), error => ({ outcome: "rejected", value: error })),
 		new Promise<{ outcome: string }>(resolve => timeoutId = setTimeout(() => resolve({ outcome: "pending" }), SETTLE_TIMEOUT))
 	]);
 	clearTimeout(timeoutId);
-	// an unhandled rejection is reported once the loop has turned, so the count is only read after
+	// an unhandled rejection is reported once the loop has turned, so the checks wait for one turn
 	await new Promise(resolve => setTimeout(resolve, 0));
 	return result;
 }

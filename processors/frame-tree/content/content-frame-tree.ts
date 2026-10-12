@@ -130,7 +130,14 @@ async function onMessage(event: MessageEvent): Promise<void> {
 					// loading: waiting for it could outlast the time the parent waits for the answer
 					void lazy.process(message.options);
 				}
-				await initRequestAsync(message);
+				try {
+					await initRequestAsync(message);
+				} catch (error) {
+					// the frames above wait for this one, and those that are not the top window have no
+					// timeout for a frame that acknowledged the request: answer with an empty frame
+					sendInitResponse({ frames: [{ windowId: message.windowId, processed: true }], sessionId: message.sessionId });
+					throw error;
+				}
 			}
 		} else if (message.method == ACK_INIT_REQUEST_MESSAGE) {
 			clearFrameTimeout("requestTimeouts", message.sessionId, message.windowId);
@@ -145,9 +152,9 @@ async function onMessage(event: MessageEvent): Promise<void> {
 }
 
 function getAsync(options: any): Promise<any> {
-	const sessionId = getNewSessionId();
-	options = JSON.parse(JSON.stringify(options));
 	return new Promise((resolve, reject) => {
+		const sessionId = getNewSessionId();
+		options = JSON.parse(JSON.stringify(options));
 		sessions.set(sessionId, {
 			frames: [],
 			requestTimeouts: {},
