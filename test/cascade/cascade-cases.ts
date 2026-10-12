@@ -208,8 +208,9 @@ const scope: Case[] = [
 const importance: Case[] = [
 	{ name: "IM-bang-variants ! IMPORTANT", html: page("#t{color:red}p{color:green ! IMPORTANT}", T) },
 	{ name: "IM-bang-variants a comment in !important", html: page("#t{color:red}p{color:green !/**/important}", T) },
+	{ name: "IM-bang-variants an escape in !important", html: page("#t{color:red}p{color:green !imp\\ortant}", T) },
 	{ name: "IM-bang-variants two bangs are invalid", html: page("p{color:green}p{color:red !important !important}", T) },
-	{ name: "IM-bang-variants !ie is invalid", html: page("p{color:green}p{color:red !ie}", T), known: "a declaration ending in !ie is invalid, but the pass ranks it as the winner and prunes the valid one before it" },
+	{ name: "IM-bang-variants !ie is invalid", html: page("p{color:green}p{color:red !ie}", T) },
 	{ name: "IM-anim-beats-inline a paused animation beats inline style", html: page("@keyframes k{from, to{color:green}}p{animation:k 10s paused}", "<p id=\"t\" style=\"color: red\">t</p>") },
 	{ name: "IM-important-beats-anim", html: page("@keyframes k{from, to{color:red}}p{animation:k 10s paused}p{color:green !important}", T) },
 	{ name: "IM-keyframe-important-ignored", html: page("@keyframes k{from, to{color:green;color:red !important}}p{animation:k 10s paused}", T) },

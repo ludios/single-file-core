@@ -100,6 +100,7 @@ const BLOCK_CLOSE = "}";
 const EMPTY_STRING = "";
 const CSS_IMPORTANCE_NOT_IMPORTANT = 0;
 const CSS_IMPORTANCE_IMPORTANT = 1;
+const IMPORTANT_KEYWORD = "important";
 const INVALID_CSS_ESCAPE_TEST = /\\(?![0-9a-fA-F]{1,6}\s|[^0-9a-zA-Z])/;
 const ANONYMOUS_LAYER_PREFIX = "\u0000";
 const UNCERTAIN_LAYER_ORDER = null;
@@ -1044,9 +1045,9 @@ function collectDeclarationItemsForElement(element: Element, docContext: DocCont
 	return allDeclarations;
 
 	function addDeclaration(declaration: cssTree.ListItem<cssTree.Declaration>, specificity: Specificity, isInline: boolean, selector?: SelectorItem, order?: number, proximity?: number): void {
-		const { property, value } = declaration.data;
+		const { property, value, important } = declaration.data;
 		if (value.type === VALUE_TYPE && hasChildNodes(value)) {
-			const validity = getCachedValueValidity(property, value, docContext);
+			const validity = isValidImportance(important) ? getCachedValueValidity(property, value, docContext) : VALIDITY_INVALID;
 			if (validity !== VALIDITY_INVALID) {
 				allDeclarations.push({
 					declaration: declaration as cssTree.ListItem<ValueDeclaration>,
@@ -1092,6 +1093,12 @@ function getCachedValueValidity(property: string, value: cssTree.Value, docConte
 		docContext.valueValidities.set(value, getValueValidity(property, value));
 	}
 	return docContext.valueValidities.get(value);
+}
+
+// css-tree keeps the word after a bang as a string unless it is plainly "important"; the browser
+// drops a declaration whose word does not decode to it, such as `!ie`.
+function isValidImportance(important: boolean | string): boolean {
+	return typeof important !== "string" || decodeIdentifier(important).toLowerCase() === IMPORTANT_KEYWORD;
 }
 
 function getScopeProximity(element: Element, selector: SelectorItem, docContext: DocContext): number {
