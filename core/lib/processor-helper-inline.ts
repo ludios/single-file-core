@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 /*
  * Copyright 2010-2022 Gildas Lormeau
  * contact : gildas.lormeau <at> gmail.com
@@ -76,6 +77,7 @@ import {
 	resizeImage,
 	toDataURI
 } from "./processor-helper-common.ts";
+import type { FontStats, StylesheetReferrer } from "./processor-helper-common.ts";
 import { getFontWeight } from "./../helper.ts";
 
 export {
@@ -83,19 +85,22 @@ export {
 	cssTree
 };
 
-function getProcessorHelperClass(utilInstance) {
+type FontFaceInfo = { ruleData: any; cssRule: any; cssRules: any; scope: string };
+type FontFamilyInfo = { name: string; groups: Map<string, { fontFace: FontFaceInfo; range: [number, number] }[]>; mergeable: boolean };
+
+function getProcessorHelperClass(utilInstance: any) {
 	util = utilInstance;
 	const ProcessorHelperCommon = getProcessorHelperCommonClass(util, cssTree);
 
 	return class ProcessorHelper extends ProcessorHelperCommon {
-		async resolveStylesheets(element, stylesheetInfo, stylesheets, baseURI, options, workStyleElement) {
+		async resolveStylesheets(element: any, stylesheetInfo: any, stylesheets: Map<any, any>, baseURI: string, options: any, workStyleElement: HTMLStyleElement): Promise<void> {
 			if (element.tagName.toUpperCase() == "LINK" && element.charset) {
 				options.charset = element.charset;
 			}
 			await this.resolveStylesheetElement(element, stylesheetInfo, stylesheets, baseURI, options, workStyleElement);
 		}
 
-		async resolveStylesheetElement(element, stylesheetInfo, stylesheets, baseURI, options, workStyleElement) {
+		async resolveStylesheetElement(element: any, stylesheetInfo: any, stylesheets: Map<any, any>, baseURI: string, options: any, workStyleElement: HTMLStyleElement): Promise<void> {
 			let stylesheet;
 			stylesheets.set(element, stylesheetInfo);
 			if (!options.inlineStylesheetsRefs.has(element)) {
@@ -127,7 +132,7 @@ function getProcessorHelperClass(utilInstance) {
 			}
 		}
 
-		replaceStylesheets(doc, stylesheets, options) {
+		replaceStylesheets(doc: Document, stylesheets: Map<any, any>, options: any): void {
 			const styleElements = Array.from(doc.querySelectorAll("style"));
 			styleElements.forEach(element => {
 				const stylesheetInfo = stylesheets.get(element);
@@ -196,7 +201,7 @@ function getProcessorHelperClass(utilInstance) {
 			});
 		}
 
-		async resolveImportURLs(stylesheet, baseURI, options, workStylesheet, importedStyleSheets = new Set(), stylesheetReferrer) {
+		async resolveImportURLs(stylesheet: any, baseURI: string, options: any, workStylesheet: HTMLStyleElement, importedStyleSheets: Set<string> = new Set(), stylesheetReferrer?: StylesheetReferrer): Promise<boolean> {
 			let importFound;
 			this.resolveStylesheetURLs(stylesheet, baseURI, workStylesheet, stylesheetReferrer, options.stylesheetReferrers);
 			const imports = getImportFunctions(stylesheet);
@@ -247,7 +252,7 @@ function getProcessorHelperClass(utilInstance) {
 			return importFound;
 		}
 
-		async resolveLinkStylesheetURLs(element, resourceURL, baseURI, options, workStylesheet) {
+		async resolveLinkStylesheetURLs(element: HTMLLinkElement, resourceURL: string, baseURI: string, options: any, workStylesheet: HTMLStyleElement): Promise<any> {
 			resourceURL = normalizeURL(resourceURL);
 			if (resourceURL && resourceURL != baseURI && resourceURL != ABOUT_BLANK_URI) {
 				const content = await util.getContent(resourceURL, {
@@ -290,7 +295,7 @@ function getProcessorHelperClass(utilInstance) {
 			}
 		}
 
-		async processFrame(frameElement, pageData, options) {
+		async processFrame(frameElement: Element, pageData: any, options: any): Promise<void> {
 			let sandbox = "allow-popups allow-top-navigation-by-user-activation";
 			if (pageData.content.match(NOSCRIPT_TAG_FOUND) || pageData.content.match(CANVAS_TAG_FOUND) || pageData.content.match(SCRIPT_TAG_FOUND) || options.saveRawPage) {
 				sandbox += " allow-scripts allow-modals allow-popups allow-downloads allow-pointer-lock allow-presentation";
@@ -307,7 +312,7 @@ function getProcessorHelperClass(utilInstance) {
 			}
 		}
 
-		async processFont(resourceURL, urlNode, originalResourceURL, baseURI, options, resources, batchRequest) {
+		async processFont(resourceURL: string, urlNode: any, originalResourceURL: string, baseURI: string, options: any, resources: any, batchRequest: any): Promise<void> {
 			let { content } = await batchRequest.addURL(resourceURL, {
 				asBinary: true,
 				expectedType: "font",
@@ -328,7 +333,7 @@ function getProcessorHelperClass(utilInstance) {
 			}
 		}
 
-		async processStyle(ruleData, options, resources, batchRequest) {
+		async processStyle(ruleData: any, options: any, resources: any, batchRequest: any): Promise<void> {
 			const urls = getUrlFunctions(ruleData);
 			await Promise.all(urls.map(async urlNode => {
 				const originalResourceURL = urlNode.value;
@@ -359,8 +364,8 @@ function getProcessorHelperClass(utilInstance) {
 			}));
 		}
 
-		async processAttribute(doc, resourceElements, attributeName, baseURI, options, expectedType, resources, removeElementIfMissing, batchRequest, styles, processDuplicates) {
-			await Promise.all(Array.from(resourceElements).map(async resourceElement => {
+		async processAttribute(doc: Document, resourceElements: NodeListOf<Element>, attributeName: string, baseURI: string, options: any, expectedType: string, resources: any, removeElementIfMissing: boolean, batchRequest: any, styles: Map<Element, any>, processDuplicates?: boolean): Promise<void> {
+			await Promise.all(Array.from(resourceElements).map(async (resourceElement: HTMLElement | SVGElement) => {
 				let resourceURL = resourceElement.getAttribute(attributeName);
 				if (resourceURL != null) {
 					resourceURL = normalizeURL(resourceURL);
@@ -421,7 +426,7 @@ function getProcessorHelperClass(utilInstance) {
 									if (removeElementIfMissing && this.testEmptyResource(content)) {
 										resourceElement.remove();
 									} else if (!this.testEmptyResource(content)) {
-										let forbiddenPrefixFound = PREFIXES_FORBIDDEN_DATA_URI.filter(prefixDataURI => content.startsWith(prefixDataURI)).length;
+										let forbiddenPrefixFound: number | boolean = PREFIXES_FORBIDDEN_DATA_URI.filter(prefixDataURI => content.startsWith(prefixDataURI)).length;
 										if (expectedType == "image") {
 											if (forbiddenPrefixFound && Image) {
 												forbiddenPrefixFound = await new Promise((resolve) => {
@@ -431,7 +436,7 @@ function getProcessorHelperClass(utilInstance) {
 													image.onload = () => cleanupAndResolve();
 													image.onerror = () => cleanupAndResolve(true);
 
-													function cleanupAndResolve(value) {
+													function cleanupAndResolve(value?: boolean): void {
 														clearTimeout(timeoutId);
 														resolve(value);
 													}
@@ -466,7 +471,7 @@ function getProcessorHelperClass(utilInstance) {
 			}));
 		}
 
-		async processImageSrcset(resourceURL, srcsetValue, resources, batchRequest, resourceElement) {
+		async processImageSrcset(resourceURL: string, srcsetValue: any, resources: any, batchRequest: any, resourceElement: Element): Promise<string> {
 			const { content } = await batchRequest.addURL(resourceURL, { asBinary: true, expectedType: "image", referrerPolicy: getReferrerPolicy(resourceElement) });
 			const forbiddenPrefixFound = PREFIXES_FORBIDDEN_DATA_URI.filter(prefixDataURI => content.startsWith(prefixDataURI)).length;
 			if (forbiddenPrefixFound) {
@@ -475,11 +480,11 @@ function getProcessorHelperClass(utilInstance) {
 			return serializeSrcset([Object.assign({}, srcsetValue, { url: content })]);
 		}
 
-		testEmptyResource(resource) {
+		testEmptyResource(resource: string): boolean {
 			return resource == util.EMPTY_RESOURCE;
 		}
 
-		generateStylesheetContent(stylesheet, options) {
+		generateStylesheetContent(stylesheet: any, options: any): string {
 			let stylesheetContent = cssTree.generate(stylesheet);
 			if (options.saveOriginalURLs) {
 				stylesheetContent = replaceOriginalURLs(stylesheetContent);
@@ -487,13 +492,13 @@ function getProcessorHelperClass(utilInstance) {
 			return stylesheetContent;
 		}
 
-		replaceImageSource(imgElement, variableName, options) {
+		replaceImageSource(imgElement: HTMLElement | SVGElement, variableName: string, options: any): boolean {
 			const attributeValue = imgElement.getAttribute(util.IMAGE_ATTRIBUTE_NAME);
 			if (attributeValue) {
 				const imageData = options.images[Number(imgElement.getAttribute(util.IMAGE_ATTRIBUTE_NAME))];
 				if (imageData && imageData.replaceable) {
 					imgElement.setAttribute("src", `${PREFIX_DATA_URI_IMAGE_SVG},<svg xmlns="http://www.w3.org/2000/svg" width="${imageData.size.pxWidth}" height="${imageData.size.pxHeight}"><rect fill-opacity="0"/></svg>`);
-					const backgroundStyle = {};
+					const backgroundStyle: Record<string, string> = {};
 					const backgroundSize = (imageData.objectFit == "content" || imageData.objectFit == "cover" || imageData.objectFit == "contain") && imageData.objectFit;
 					if (backgroundSize) {
 						backgroundStyle["background-size"] = imageData.objectFit;
@@ -511,7 +516,7 @@ function getProcessorHelperClass(utilInstance) {
 			}
 		}
 
-		wrapMediaQuery(stylesheetContent, mediaQuery) {
+		wrapMediaQuery(stylesheetContent: string, mediaQuery: string): string {
 			if (mediaQuery) {
 				return "@media " + mediaQuery + "{ " + stylesheetContent + " }";
 			} else {
@@ -519,15 +524,15 @@ function getProcessorHelperClass(utilInstance) {
 			}
 		}
 
-		wrapLayer(stylesheetContent, layerName) {
+		wrapLayer(stylesheetContent: string, layerName: string): string {
 			return "@layer " + (layerName ? layerName + " " : "") + "{ " + stylesheetContent + " }";
 		}
 
-		getAdditionalPageData() {
+		getAdditionalPageData(): object {
 			return {};
 		}
 
-		async processScript(element, resourceURL, options, charset, batchRequest) {
+		async processScript(element: Element, resourceURL: string, options: any, charset: string, batchRequest: any): Promise<void> {
 			let content = getUpdatedResourceContent(resourceURL, options);
 			if (content) {
 				content = await toDataURI(content, "text/javascript", charset);
@@ -552,7 +557,7 @@ function getProcessorHelperClass(utilInstance) {
 			element.setAttribute("src", content);
 		}
 
-		async processWorklet(scriptElement, resourceURL, workletOptions, options, charset, batchRequest) {
+		async processWorklet(scriptElement: HTMLScriptElement, resourceURL: string, workletOptions: any, options: any, charset: string, batchRequest: any): Promise<void> {
 			let { content } = await batchRequest.addURL(resourceURL, {
 				asBinary: true,
 				charset: charset != UTF8_CHARSET && charset,
@@ -573,15 +578,15 @@ function getProcessorHelperClass(utilInstance) {
 			}
 		}
 
-		setMetaCSP(metaElement) {
+		setMetaCSP(metaElement: HTMLMetaElement): void {
 			metaElement.content = "default-src 'none'; font-src 'self' data:; img-src 'self' data:; style-src 'unsafe-inline'; media-src 'self' data:; script-src 'unsafe-inline' data:; object-src 'self' data:; frame-src 'self' data:; form-action 'none'; base-uri 'none';";
 		}
 
-		removeUnusedStylesheets(doc) {
+		removeUnusedStylesheets(doc: Document): void {
 			doc.querySelectorAll("link[rel*=stylesheet][rel*=alternate][title]").forEach(element => element.remove());
 		}
 
-		groupDuplicateFonts(stylesheets, fonts, options) {
+		groupDuplicateFonts(stylesheets?: Map<any, any>, fonts?: Map<any, any>, options?: any): void {
 			if (options.usedFonts && options.usedFonts.length) {
 				const fontFaces = [];
 				const scopeIds = new Map();
@@ -630,7 +635,7 @@ function getProcessorHelperClass(utilInstance) {
 		// that "can differ between multiple user agents". Requiring every group to span the same set of
 		// weights is what keeps the merged faces a composite, and it also blocks the case where some
 		// other face of the family sits inside the interval, since that face is a group of its own.
-		mergeFontFaceWeights(family, usedFonts) {
+		mergeFontFaceWeights(family: FontFamilyInfo, usedFonts: any[][]): void {
 			const groups = Array.from(family.groups.values());
 			const weightKey = group => group.map(({ range }) => range.join("-")).sort().join(",");
 			if (family.mergeable && groups.some(group => group.length > 1) &&
@@ -657,7 +662,7 @@ function getProcessorHelperClass(utilInstance) {
 			}
 		}
 
-		getFontWeightRange(ruleData) {
+		getFontWeightRange(ruleData: any): [number, number] {
 			const value = this.getPropertyValue(ruleData, "font-weight");
 			if (value === undefined) {
 				return [DEFAULT_FONT_WEIGHT, DEFAULT_FONT_WEIGHT];
@@ -668,7 +673,7 @@ function getProcessorHelperClass(utilInstance) {
 			}
 		}
 
-		setFontWeightRange(ruleData, minWeight, maxWeight) {
+		setFontWeightRange(ruleData: any, minWeight: number, maxWeight: number): void {
 			const value = cssTree.parse(minWeight == maxWeight ? String(minWeight) : minWeight + " " + maxWeight, { context: "value" });
 			const declaration = ruleData.block.children.filter(node => node.property == "font-weight").tail;
 			if (declaration) {
@@ -678,7 +683,7 @@ function getProcessorHelperClass(utilInstance) {
 			}
 		}
 
-		async processFontFaceRule(ruleData, fontInfo, fontDeclarations, fontTests, stats) {
+		async processFontFaceRule(ruleData: any, fontInfo: any[], fontDeclarations: Map<any, any>, fontTests: Map<string, boolean>, stats: FontStats): Promise<boolean> {
 			const removedNodes = [];
 			for (let node = ruleData.block.children.head; node; node = node.next) {
 				if (node.data.property == "src") {
@@ -699,7 +704,7 @@ function getProcessorHelperClass(utilInstance) {
 								let timeout;
 								await Promise.race([
 									fontFace.load().then(() => fontFace.loaded).then(() => { source.valid = true; globalThis.clearTimeout(timeout); }),
-									new Promise(resolve => timeout = globalThis.setTimeout(() => { source.valid = true; resolve(); }, FONT_MAX_LOAD_DELAY))
+									new Promise<void>(resolve => timeout = globalThis.setTimeout(() => { source.valid = true; resolve(); }, FONT_MAX_LOAD_DELAY))
 								]);
 							} catch (error) {
 								if (error.name == "NetworkError") {
@@ -715,7 +720,7 @@ function getProcessorHelperClass(utilInstance) {
 												let timeout;
 												await Promise.race([
 													fontFace.load().then(() => fontFace.loaded).then(() => { source.valid = true; globalThis.clearTimeout(timeout); }),
-													new Promise(resolve => timeout = globalThis.setTimeout(() => { source.valid = true; resolve(); }, FONT_MAX_LOAD_DELAY))
+													new Promise<void>(resolve => timeout = globalThis.setTimeout(() => { source.valid = true; resolve(); }, FONT_MAX_LOAD_DELAY))
 												]);
 												// eslint-disable-next-line no-unused-vars
 											} catch (error) {
@@ -733,7 +738,7 @@ function getProcessorHelperClass(utilInstance) {
 						fontTests.set(source.src, source.valid);
 					}
 				}));
-				const findSourceByFormat = (fontFormat, testValidity) => util.findLast(fontInfo, source => !source.src.match(EMPTY_URL_SOURCE) && !source.tech && source.format == fontFormat && (!testValidity || source.valid));
+				const findSourceByFormat = (fontFormat: string, testValidity?: boolean) => util.findLast(fontInfo, source => !source.src.match(EMPTY_URL_SOURCE) && !source.tech && source.format == fontFormat && (!testValidity || source.valid));
 				const filterSources = fontSource => fontInfo.filter(source => source == fontSource || source.src.startsWith(LOCAL_SOURCE) || (source.tech && source.valid));
 				stats.fonts.processed += fontInfo.length;
 				stats.fonts.discarded += fontInfo.length;
@@ -773,7 +778,7 @@ function getProcessorHelperClass(utilInstance) {
 	};
 }
 
-function getImportedLayerName(importNode) {
+function getImportedLayerName(importNode: any): string {
 	const layerNode = cssTree.find(importNode, node => node.type == "Layer");
 	if (layerNode) {
 		return layerNode.name;
@@ -789,7 +794,7 @@ function getImportedLayerName(importNode) {
 	return null;
 }
 
-function getImportedSupportsCondition(importNode) {
+function getImportedSupportsCondition(importNode: any): string {
 	const supportsNode = cssTree.find(importNode, node => node.type == "Function" && node.name.toLowerCase() == SUPPORTS_KEYWORD);
 	if (supportsNode && supportsNode.children && supportsNode.children.head) {
 		const conditionNode = supportsNode.children.head.data;
@@ -799,7 +804,7 @@ function getImportedSupportsCondition(importNode) {
 	return null;
 }
 
-function getFontFaces(cssRules, scope, fontFaces) {
+function getFontFaces(cssRules: any, scope: string, fontFaces: FontFaceInfo[]): void {
 	for (let cssRule = cssRules.head; cssRule; cssRule = cssRule.next) {
 		const ruleData = cssRule.data;
 		if (ruleData.type == "Atrule" && ruleData.name == "import" && ruleData.prelude && ruleData.prelude.children &&

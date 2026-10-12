@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 /*
  * Copyright 2010-2022 Gildas Lormeau
  * contact : gildas.lormeau <at> gmail.com
@@ -83,16 +84,40 @@ export {
 	getReferrerPolicy,
 	getStylesheetReferrer
 };
+export type {
+	FontStats,
+	StylesheetReferrer
+};
 
-function getProcessorHelperCommonClass(utilInstance, cssTreeInstance) {
+type StylesheetReferrer = { stylesheetURL?: string; stylesheetReferrerPolicy?: string };
+type FontStats = { rules: { processed: number; discarded: number }; fonts: { processed: number; discarded: number } };
+
+interface FontsDetails {
+	fonts: Map<any, any[]>;
+	medias: Map<string, FontsDetails>;
+	supports: Map<string, FontsDetails>;
+	layers: Map<string, FontsDetails>;
+	repeatedFonts: Set<any>;
+}
+
+function getProcessorHelperCommonClass(utilInstance: any, cssTreeInstance: any): typeof ProcessorHelperCommon {
 	util = utilInstance;
 	cssTree = cssTreeInstance;
 	return ProcessorHelperCommon;
 }
 
+// implemented by the subclasses in processor-helper.ts and processor-helper-inline.ts
+interface ProcessorHelperCommon {
+	processAttribute(doc: Document, resourceElements: NodeListOf<Element>, attributeName: string, baseURI: string, options: any, expectedType: string, resources: any, removeElementIfMissing: boolean, batchRequest: any, styles: Map<Element, any>, processDuplicates?: boolean): Promise<void>;
+	processStyle(ruleData: any, options: any, resources: any, batchRequest: any): Promise<void>;
+	processFont(resourceURL: string, urlNode: any, originalResourceURL: string, baseURI: string, options: any, resources: any, batchRequest: any): Promise<void>;
+	processImageSrcset(resourceURL: string, srcsetValue: any, resources: any, batchRequest: any, resourceElement: Element): Promise<string>;
+	processFontFaceRule(ruleData: any, fontInfo: any[], fontResources: Map<any, any>, fontTests: Map<string, boolean>, stats: FontStats): Promise<boolean>;
+}
+
 class ProcessorHelperCommon {
-	async processPageResources(doc, baseURI, options, resources, styles, batchRequest) {
-		const processAttributeArgs = [
+	async processPageResources(doc: Document, baseURI: string, options: any, resources: any, styles: Map<Element, any>, batchRequest: any): Promise<void> {
+		const processAttributeArgs: [string, string, boolean?, boolean?][] = [
 			["link[href][rel*=\"icon\"]", "href", true],
 			["object[type=\"image/svg+xml\"], object[type=\"image/svg-xml\"], object[data*=\".svg\"]", "data"],
 			["img[src], input[src][type=image]", "src", false, true],
@@ -123,7 +148,7 @@ class ProcessorHelperCommon {
 		}
 	}
 
-	async processXLinks(resourceElements, doc, baseURI, options, batchRequest, attributeName) {
+	async processXLinks(resourceElements: NodeListOf<Element>, doc: Document, baseURI: string, options: any, batchRequest: any, attributeName: string): Promise<void> {
 		await Promise.all(Array.from(resourceElements).map(async resourceElement => {
 			let originalResourceURL = resourceElement.getAttribute(attributeName);
 			if (originalResourceURL == null) {
@@ -177,7 +202,7 @@ class ProcessorHelperCommon {
 		}));
 	}
 
-	async processStylesheet(cssRules, baseURI, options, resources, batchRequest, fontFaceInvalid = false) {
+	async processStylesheet(cssRules: any, baseURI: string, options: any, resources: any, batchRequest: any, fontFaceInvalid = false): Promise<void> {
 		const promises = [];
 		const removedRules = [];
 		const processorHelper = this;
@@ -207,7 +232,7 @@ class ProcessorHelperCommon {
 		removedRules.forEach(cssRule => cssRules.remove(cssRule));
 		await Promise.all(promises);
 
-		async function processFontFaceRule(ruleData) {
+		async function processFontFaceRule(ruleData: any): Promise<void> {
 			const urls = getUrlFunctions(ruleData);
 			await Promise.all(urls.map(async urlNode => {
 				const originalResourceURL = urlNode.value;
@@ -223,7 +248,7 @@ class ProcessorHelperCommon {
 		}
 	}
 
-	async processSrcset(resourceElements, baseURI, options, resources, batchRequest) {
+	async processSrcset(resourceElements: NodeListOf<Element>, baseURI: string, options: any, resources: any, batchRequest: any): Promise<void> {
 		await Promise.all(Array.from(resourceElements).map(async resourceElement => {
 			const originSrcset = resourceElement.getAttribute("srcset");
 			const srcset = util.parseSrcset(originSrcset);
@@ -267,7 +292,7 @@ class ProcessorHelperCommon {
 		}));
 	}
 
-	setAttributeEmpty(resourceElement, attributeName, expectedType) {
+	setAttributeEmpty(resourceElement: Element, attributeName: string, expectedType: string): void {
 		if (expectedType == "video" || expectedType == "audio") {
 			resourceElement.removeAttribute(attributeName);
 		} else {
@@ -275,7 +300,7 @@ class ProcessorHelperCommon {
 		}
 	}
 
-	async resizeCanvasImages(doc, canvases, options) {
+	async resizeCanvasImages(doc: Document, canvases: any[], options: any): Promise<void> {
 		if (canvases && options.imageReductionFactor > 1) {
 			await Promise.all(canvases.map(async canvasData => {
 				if (canvasData && canvasData.dataURI) {
@@ -285,7 +310,7 @@ class ProcessorHelperCommon {
 		}
 	}
 
-	setBackgroundImage(element, url, style) {
+	setBackgroundImage(element: HTMLElement | SVGElement, url: string, style: Record<string, string>): void {
 		element.style.setProperty("background-blend-mode", "normal", "important");
 		element.style.setProperty("background-clip", "content-box", "important");
 		element.style.setProperty("background-position", style && style["background-position"] ? style["background-position"] : "center", "important");
@@ -297,7 +322,7 @@ class ProcessorHelperCommon {
 		element.style.setProperty("background-attachment", "scroll", "important");
 	}
 
-	async getStylesheetContent(resourceURL, options, stylesheetReferrer = {}) {
+	async getStylesheetContent(resourceURL: string, options: any, stylesheetReferrer: StylesheetReferrer = {}): Promise<any> {
 		const content = await util.getContent(resourceURL, {
 			inline: !options.compressContent,
 			maxResourceSize: options.maxResourceSize,
@@ -338,10 +363,10 @@ class ProcessorHelperCommon {
 		}
 	}
 
-	getLiveStylesheetContent(element, options) {
+	getLiveStylesheetContent(element: HTMLLinkElement, options: any): string {
 		const linkIndex = element.getAttribute(util.LINK_STYLESHEET_ATTRIBUTE_NAME);
 		if (options.linkStylesheets && linkIndex !== null) {
-			const liveElement = options.linkStylesheets[Number(linkIndex)];
+			const liveElement: HTMLLinkElement = options.linkStylesheets[Number(linkIndex)];
 			if (liveElement && liveElement.href == element.href) {
 				try {
 					const cssRules = liveElement.sheet && liveElement.sheet.cssRules;
@@ -356,13 +381,13 @@ class ProcessorHelperCommon {
 		}
 	}
 
-	processShortcutIcons(doc) {
-		let shortcutIcon = findShortcutIcon(Array.from(doc.querySelectorAll("link[href][rel=\"shortcut icon\"]")));
+	processShortcutIcons(doc: Document): void {
+		let shortcutIcon = findShortcutIcon(Array.from(doc.querySelectorAll<HTMLLinkElement>("link[href][rel=\"shortcut icon\"]")));
 		if (!shortcutIcon) {
-			shortcutIcon = findShortcutIcon(Array.from(doc.querySelectorAll("link[href][rel=\"icon\"]")));
+			shortcutIcon = findShortcutIcon(Array.from(doc.querySelectorAll<HTMLLinkElement>("link[href][rel=\"icon\"]")));
 		}
 		if (!shortcutIcon) {
-			shortcutIcon = findShortcutIcon(Array.from(doc.querySelectorAll("link[href][rel*=\"icon\"]")));
+			shortcutIcon = findShortcutIcon(Array.from(doc.querySelectorAll<HTMLLinkElement>("link[href][rel*=\"icon\"]")));
 			if (shortcutIcon) {
 				shortcutIcon.rel = "shortcut icon";
 			}
@@ -376,7 +401,7 @@ class ProcessorHelperCommon {
 		}
 	}
 
-	replacePseudoClassDefined(stylesheet) {
+	replacePseudoClassDefined(stylesheet: any): void {
 		cssTree.walk(stylesheet, {
 			enter: function (node, item, list) {
 				if (node.type == "PseudoClassSelector" && node.name == "defined") {
@@ -390,7 +415,7 @@ class ProcessorHelperCommon {
 		});
 	}
 
-	resolveStylesheetURLs(stylesheet, baseURI, workStylesheet, stylesheetReferrer, stylesheetReferrers) {
+	resolveStylesheetURLs(stylesheet: any, baseURI: string, workStylesheet: HTMLStyleElement, stylesheetReferrer?: StylesheetReferrer, stylesheetReferrers?: Map<string, StylesheetReferrer>): void {
 		const urls = getUrlFunctions(stylesheet);
 		urls.map(urlNode => {
 			const originalResourceURL = urlNode.value;
@@ -398,7 +423,7 @@ class ProcessorHelperCommon {
 			if (!testIgnoredPath(resourceURL)) {
 				workStylesheet.textContent = "tmp { content:\"" + resourceURL + "\"}";
 				if (workStylesheet.sheet && workStylesheet.sheet.cssRules) {
-					resourceURL = util.removeQuotes(workStylesheet.sheet.cssRules[0].style.getPropertyValue("content"));
+					resourceURL = util.removeQuotes((workStylesheet.sheet.cssRules[0] as CSSStyleRule).style.getPropertyValue("content"));
 				}
 				if (!testIgnoredPath(resourceURL)) {
 					if (!resourceURL || testValidPath(resourceURL)) {
@@ -425,7 +450,7 @@ class ProcessorHelperCommon {
 		});
 	}
 
-	async removeAlternativeFonts(doc, stylesheets, fonts, fontTests) {
+	async removeAlternativeFonts(doc: Document, stylesheets: Map<any, any>, fonts: Map<any, any>, fontTests: Map<string, boolean>): Promise<FontStats> {
 		const fontsDetails = this.createFontsDetailsInfo();
 		const stats = { rules: { processed: 0, discarded: 0 }, fonts: { processed: 0, discarded: 0 } };
 		const ruleScopes = new Map();
@@ -467,7 +492,7 @@ class ProcessorHelperCommon {
 		return stats;
 	}
 
-	markRepeatedFontFaceRules(fontsDetails, ruleScopes, scopeIds) {
+	markRepeatedFontFaceRules(fontsDetails: FontsDetails, ruleScopes: Map<any, any>, scopeIds: Map<any, number>): void {
 		const lastRules = new Map();
 		fontsDetails.fonts.forEach((fontInfo, ruleData) => {
 			const scope = ruleScopes.get(ruleData);
@@ -486,7 +511,7 @@ class ProcessorHelperCommon {
 		fontsDetails.layers.forEach(layerFontsDetails => this.markRepeatedFontFaceRules(layerFontsDetails, ruleScopes, scopeIds));
 	}
 
-	async processFontFaceRules(cssRules, sheetIndex, fontsDetails, fonts, fontTests, stats) {
+	async processFontFaceRules(cssRules: any, sheetIndex: number, fontsDetails: FontsDetails, fonts: Map<any, any>, fontTests: Map<string, boolean>, stats: FontStats): Promise<void> {
 		const removedRules = [];
 		let mediaIndex = 0, supportsIndex = 0, layerIndex = 0;
 		for (let cssRule = cssRules.head; cssRule; cssRule = cssRule.next) {
@@ -522,13 +547,13 @@ class ProcessorHelperCommon {
 		removedRules.forEach(cssRule => cssRules.remove(cssRule));
 	}
 
-	groupDuplicateFonts() {
+	groupDuplicateFonts(): void {
 	}
 
-	groupDuplicateImages() {
+	groupDuplicateImages(): void {
 	}
 
-	getFontsDetails(doc, cssRules, sheetIndex, mediaFontsDetails) {
+	getFontsDetails(doc: Document, cssRules: any, sheetIndex: number, mediaFontsDetails: FontsDetails): void {
 		let mediaIndex = 0, supportsIndex = 0, layerIndex = 0;
 		cssRules.forEach(ruleData => {
 			if (ruleData.type == "Atrule" && ruleData.name == "media" && ruleData.block && ruleData.block.children && ruleData.prelude) {
@@ -569,7 +594,7 @@ class ProcessorHelperCommon {
 		});
 	}
 
-	createFontsDetailsInfo() {
+	createFontsDetailsInfo(): FontsDetails {
 		return {
 			fonts: new Map(),
 			medias: new Map(),
@@ -579,7 +604,7 @@ class ProcessorHelperCommon {
 		};
 	}
 
-	getFontKey(ruleData) {
+	getFontKey(ruleData: any): string {
 		return JSON.stringify([
 			normalizeFontFamily(this.getPropertyValue(ruleData, "font-family")),
 			getFontWeight(this.getPropertyValue(ruleData, "font-weight") || "400"),
@@ -597,7 +622,7 @@ class ProcessorHelperCommon {
 		]);
 	}
 
-	getPropertyValue(ruleData, propertyName) {
+	getPropertyValue(ruleData: any, propertyName: string): string {
 		let property;
 		if (ruleData.block.children) {
 			property = ruleData.block.children.filter(node => {
@@ -620,7 +645,7 @@ class ProcessorHelperCommon {
 	}
 }
 
-function processFontDetails(fontsDetails, fontResources) {
+function processFontDetails(fontsDetails: FontsDetails, fontResources?: Map<any, any>): void {
 	fontsDetails.fonts.forEach((fontInfo, fontKey) => {
 		fontsDetails.fonts.set(fontKey, fontInfo.map(fontSource => {
 			const fontFormatMatch = fontSource.match(REGEXP_FONT_FORMAT_VALUE);
@@ -674,14 +699,14 @@ function processFontDetails(fontsDetails, fontResources) {
 	}
 }
 
-function getUpdatedResourceContent(resourceURL, options) {
+function getUpdatedResourceContent(resourceURL: string, options: any): string {
 	if (options.rootDocument && options.updatedResources[resourceURL]) {
 		options.updatedResources[resourceURL].retrieved = true;
 		return options.updatedResources[resourceURL].content;
 	}
 }
 
-function normalizeURL(url) {
+function normalizeURL(url: string): string {
 	if (!url || url.startsWith(DATA_URI_PREFIX)) {
 		return url;
 	} else {
@@ -689,7 +714,7 @@ function normalizeURL(url) {
 	}
 }
 
-function matchCharsetEquals(stylesheetContent = "", charset = UTF8_CHARSET) {
+function matchCharsetEquals(stylesheetContent = "", charset = UTF8_CHARSET): boolean {
 	const stylesheetCharset = getCharset(stylesheetContent);
 	if (stylesheetCharset) {
 		return stylesheetCharset == charset.toLowerCase();
@@ -698,14 +723,14 @@ function matchCharsetEquals(stylesheetContent = "", charset = UTF8_CHARSET) {
 	}
 }
 
-function getCharset(stylesheetContent = "") {
+function getCharset(stylesheetContent = ""): string {
 	const match = stylesheetContent.match(/^@charset\s+"([^"]*)";/i);
 	if (match && match[1]) {
 		return match[1].toLowerCase().trim();
 	}
 }
 
-function removeFontFaceRules(cssRules) {
+function removeFontFaceRules(cssRules: any): void {
 	const removedRules = [];
 	for (let cssRule = cssRules.head; cssRule; cssRule = cssRule.next) {
 		const ruleData = cssRule.data;
@@ -721,54 +746,54 @@ function removeFontFaceRules(cssRules) {
 	removedRules.forEach(cssRule => cssRules.remove(cssRule));
 }
 
-function getUrlFunctions(declarationList) {
+function getUrlFunctions(declarationList: any): any[] {
 	return cssTree.findAll(declarationList, node => node.type == "Url");
 }
 
-function getImportFunctions(declarationList) {
+function getImportFunctions(declarationList: any): any[] {
 	return cssTree.findAll(declarationList, node => node.type == "Atrule" && node.name == "import");
 }
 
-function findShortcutIcon(shortcutIcons) {
+function findShortcutIcon(shortcutIcons: HTMLLinkElement[]): HTMLLinkElement {
 	shortcutIcons = shortcutIcons.filter(linkElement => linkElement.href != util.EMPTY_RESOURCE);
-	shortcutIcons.sort((linkElement1, linkElement2) => (parseInt(linkElement2.sizes, 10) || 16) - (parseInt(linkElement1.sizes, 10) || 16));
+	shortcutIcons.sort((linkElement1, linkElement2) => (parseInt(linkElement2.sizes as unknown as string, 10) || 16) - (parseInt(linkElement1.sizes as unknown as string, 10) || 16));
 	return shortcutIcons[0];
 }
 
-function getStylesheetReferrer(resourceURL, options) {
+function getStylesheetReferrer(resourceURL: string, options: any): StylesheetReferrer {
 	return (options.stylesheetReferrers && options.stylesheetReferrers.get(normalizeURL(resourceURL))) || {};
 }
 
-function getReferrerPolicy(element) {
+function getReferrerPolicy(element: Element): string {
 	if (element.tagName.toUpperCase() == "SOURCE" && element.parentElement && element.parentElement.tagName.toUpperCase() == "PICTURE") {
 		element = element.parentElement.querySelector("img");
 	}
-	if (element && REFERRER_POLICY_ELEMENTS.includes(element.tagName.toUpperCase()) && element.referrerPolicy) {
-		return element.referrerPolicy;
+	if (element && REFERRER_POLICY_ELEMENTS.includes(element.tagName.toUpperCase()) && (element as HTMLImageElement).referrerPolicy) {
+		return (element as HTMLImageElement).referrerPolicy;
 	}
 }
 
-function isDataURL(url) {
+function isDataURL(url: string): boolean {
 	return url && (url.startsWith(DATA_URI_PREFIX) || url.startsWith(BLOB_URI_PREFIX));
 }
 
-function replaceOriginalURLs(stylesheetContent) {
+function replaceOriginalURLs(stylesheetContent: string): string {
 	return stylesheetContent.replace(/url\(-sf-url-original\\\(\\"(.*?)\\"\\\)\\ /g, "/* original URL: $1 */url(");
 }
 
-function testIgnoredPath(resourceURL) {
+function testIgnoredPath(resourceURL: string): boolean {
 	return resourceURL && (resourceURL.startsWith(DATA_URI_PREFIX) || resourceURL == ABOUT_BLANK_URI);
 }
 
-function testValidPath(resourceURL) {
+function testValidPath(resourceURL: string): boolean {
 	return resourceURL && !resourceURL.match(EMPTY_URL);
 }
 
-function testValidURL(resourceURL) {
+function testValidURL(resourceURL: string): boolean | RegExpMatchArray {
 	return testValidPath(resourceURL) && (resourceURL.match(HTTP_URI_PREFIX) || resourceURL.match(FILE_URI_PREFIX) || resourceURL.startsWith(BLOB_URI_PREFIX)) && resourceURL.match(NOT_EMPTY_URL);
 }
 
-function getURL(urlFunction) {
+function getURL(urlFunction: string): string {
 	urlFunction = urlFunction.replace(/url\(-sf-url-original\\\(\\"(.*?)\\"\\\)\\ /g, "");
 	const urlMatch = urlFunction.match(REGEXP_URL_SIMPLE_QUOTES_FN) ||
 		urlFunction.match(REGEXP_URL_DOUBLE_QUOTES_FN) ||
@@ -776,7 +801,7 @@ function getURL(urlFunction) {
 	return urlMatch && urlMatch[1];
 }
 
-async function resizeImage(doc, dataURI, { imageReductionFactor, imageQuality }, element) {
+async function resizeImage(doc: Document, dataURI: string, { imageReductionFactor, imageQuality }: any, element?: Element): Promise<string> {
 	if (dataURI) {
 		const contentType = dataURI.substring(5, dataURI.indexOf(";"));
 		if (contentType == "image/jpeg" ||
@@ -817,8 +842,8 @@ async function resizeImage(doc, dataURI, { imageReductionFactor, imageQuality },
 					if (resizedDataURI.length < dataURI.length) {
 						dataURI = resizedDataURI;
 						if (element && isUnsizedSVGImage(element)) {
-							element.setAttribute("width", image.naturalWidth);
-							element.setAttribute("height", image.naturalHeight);
+							element.setAttribute("width", image.naturalWidth as unknown as string);
+							element.setAttribute("height", image.naturalHeight as unknown as string);
 						}
 					}
 				}
@@ -830,18 +855,18 @@ async function resizeImage(doc, dataURI, { imageReductionFactor, imageQuality },
 	return dataURI;
 }
 
-function isUnsizedSVGImage(element) {
+function isUnsizedSVGImage(element: Element): boolean {
 	return element.namespaceURI == SVG_NAMESPACE &&
 		element.localName == "image" &&
 		isAutoSize(element.getAttribute("width")) &&
 		isAutoSize(element.getAttribute("height"));
 }
 
-function isAutoSize(value) {
+function isAutoSize(value: string): boolean {
 	return value == null || value.trim().toLowerCase() == "auto";
 }
 
-function toDataURI(content, contentType, charset) {
+function toDataURI(content: BlobPart, contentType?: string, charset?: string): Promise<string> {
 	const blob = content instanceof Blob ? content : new Blob([content], { type: (contentType || "") + (charset ? ";charset=" + charset : "") });
 	return getDataURI(blob);
 }
