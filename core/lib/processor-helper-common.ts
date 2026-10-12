@@ -71,6 +71,7 @@ const Image = globalThis.Image;
 const OffscreenCanvas = globalThis.OffscreenCanvas;
 const DEFAULT_IMAGE_QUALITY = 0.8;
 const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
+const SKIPPED_TOP_LEVEL_NODE_TYPES = new Set(["Comment", "CDO", "CDC"]);
 
 let util: Util, cssTree: CssTree;
 
@@ -439,6 +440,31 @@ abstract class ProcessorHelperCommon {
 					} else {
 						list.replace(item, cssTree.parse(":nth-child(n)", { context: "selector" }).children.head);
 					}
+				}
+			}
+		});
+	}
+
+	// Removes the @import rules the browser ignores. An @import applies at the top level of a sheet
+	// only, preceded by nothing but @charset, other imports and, before the first import, @layer
+	// statements (css-cascade-5). A rule the browser drops, such as an unknown at-rule, still ends
+	// the imports here.
+	removeIgnoredImports(stylesheet: any): void {
+		const honoredImports = new Set();
+		for (let item = stylesheet.children.head; item; item = item.next) {
+			const node = item.data;
+			const name = node.type == "Atrule" && decodeName(node.name);
+			if (name == "import") {
+				honoredImports.add(node);
+			} else if (!(SKIPPED_TOP_LEVEL_NODE_TYPES.has(node.type) || name == "charset" || (name == "layer" && !node.block && !honoredImports.size))) {
+				break;
+			}
+		}
+		cssTree.walk(stylesheet, {
+			visit: "Atrule",
+			enter: (node, item, list) => {
+				if (decodeName(node.name) == "import" && !honoredImports.has(node)) {
+					list.remove(item);
 				}
 			}
 		});

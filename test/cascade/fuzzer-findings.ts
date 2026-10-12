@@ -1,13 +1,11 @@
 // Model-output: Claude Opus 5.5
 // Model-output: Claude Fable 5.1
-// Model-output: Claude Opus 5.5
 // What random-pages.ts found, each page as it was shrunk, so that the finding stays pinned once
 // the generator moves on. A case is known while the fix is pending; its KNOWN_BUGS switch in
 // generator.ts says whether the random pages still avoid the construct.
 import { runCases, page } from "./common.ts";
 import type { Case } from "./common.ts";
 
-const NESTED_IMPORT = "an @import where the browser ignores it, inside a block or after a rule, is inlined by the capture, so its rules apply in the saved page";
 const EMPTY_ATTRIBUTE = "the HTML minifier removes the empty attribute, and the selector no longer matches";
 const LETTER_ESCAPE = "a backslash before a letter outside a-f is read as an invalid escape, so the valid value is dropped and its fallback wins";
 const NESTED_IMPLICIT_SCOPE = "Chrome 155 scopes a prelude-less @scope nested in a style rule to the stylesheet's parent element, whatever the parent rule matches, and the pass removes its rules";
@@ -16,9 +14,9 @@ const INVISIBLE_CONTENTS = "an element with display: contents has no box, so wit
 const HIDDEN_DESCENDANT = "the descendants of a hidden element are removed, so a :has() that matched one of them no longer matches";
 
 const cases: Case[] = [
-	{ name: "import inside @media is ignored", html: page("@media screen{@import url(f.css);}", "<li id=\"i1\">t</li>"), files: { "f.css": "#i1{color:red}" }, known: NESTED_IMPORT },
-	{ name: "import inside @layer is ignored", html: page("@layer a{@import \"f.css\";}", "<p class=\"b\">t</p>"), files: { "f.css": "p.b{display:flex}" }, known: NESTED_IMPORT },
-	{ name: "import after a style rule is ignored", html: page("p{color:blue}@import url(f.css);", "<p>t</p>"), files: { "f.css": "p{color:red}" }, known: NESTED_IMPORT },
+	{ name: "import inside @media is ignored", html: page("@media screen{@import url(f.css);}", "<li id=\"i1\">t</li>"), files: { "f.css": "#i1{color:red}" } },
+	{ name: "import inside @layer is ignored", html: page("@layer a{@import \"f.css\";}", "<p class=\"b\">t</p>"), files: { "f.css": "p.b{display:flex}" } },
+	{ name: "import after a style rule is ignored", html: page("p{color:blue}@import url(f.css);", "<p>t</p>"), files: { "f.css": "p{color:red}" } },
 	{ name: "import after a layer statement is honored", html: page("@layer a;@import url(f.css);", "<p>t</p>"), files: { "f.css": "p{color:red}" } },
 	{ name: "import after a charset is honored", html: page("@charset \"utf-8\";@import url(f.css);", "<p>t</p>"), files: { "f.css": "p{color:red}" } },
 	{ name: "import inside a style rule is ignored", html: page("p{@import url(f.css);color:blue}", "<p>t</p>"), files: { "f.css": "p{color:red}" } },
@@ -45,7 +43,8 @@ const cases: Case[] = [
 	{ name: "display: contents with opacity 0 keeps its children", html: page(".a{opacity:0}", "<span class=\"a\" style=\"display:contents\"><em>sit</em></span>"), known: INVISIBLE_CONTENTS },
 	{ name: "display: contents with visibility hidden keeps its children's boxes", html: page(".a{display:contents;visibility:hidden}", "<a class=\"a\"><span>ipsum</span></a>"), known: INVISIBLE_CONTENTS },
 	{ name: ":has() of an element inside a hidden one", html: page("*:has(.c){border-inline-start-color:transparent}", "<h2 hidden=\"\"><a class=\"d a c\"></a></h2>"), known: HIDDEN_DESCENDANT },
-	{ name: "import after a layer statement between imports", html: page("@import \"f0.css\";", "<em class=\"a b\">t</em>"), files: { "f0.css": "@import url(f2.css);@layer a;@import url(f1.css);", "f1.css": ".b.a{background-color:blue}", "f2.css": "" }, known: NESTED_IMPORT },
+	{ name: "import after a layer statement between imports", html: page("@import \"f0.css\";", "<em class=\"a b\">t</em>"), files: { "f0.css": "@import url(f2.css);@layer a;@import url(f1.css);", "f1.css": ".b.a{background-color:blue}", "f2.css": "" } },
+	{ name: "hidden element matching :has() before a sibling combinator", html: page(":has(.c) ~ *{display:block !important}", "<div hidden=\"\"><p class=\"b c\"></p></div><b></b>"), known: "removeHiddenElements removes a hidden element that matches the :has() left of a ~ combinator, so the sibling after it no longer matches" },
 	{ name: "imports three levels deep with layers", html: page("@import url(f0.css);", "<p>t</p>"), files: { "f0.css": "@import url(f1.css) layer(a);", "f1.css": "@layer c, a;@import \"f2.css\" layer(b.c) screen;", "f2.css": "@import \"f4.css\" layer(a.b);", "f4.css": "*{margin-left:auto}" } },
 	{ name: "print style in the body keeps its sibling position", html: page("body > :first-child{color:red}", "<style media=\"print\"></style><p>t</p>"), known: "a body style whose media never matches the screen is removed with the alternative medias, so the elements after it move up one sibling position" }
 ];

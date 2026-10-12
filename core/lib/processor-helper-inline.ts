@@ -213,6 +213,7 @@ function getProcessorHelperClass(utilInstance: Util) {
 
 		async resolveImportURLs(stylesheet: cssTree.StyleSheet, baseURI: string, options: any, workStylesheet: HTMLStyleElement, importedStyleSheets: Set<string> = new Set(), stylesheetReferrer?: StylesheetReferrer): Promise<boolean> {
 			let importFound: boolean;
+			this.removeIgnoredImports(stylesheet);
 			this.resolveStylesheetURLs(stylesheet, baseURI, workStylesheet, stylesheetReferrer, options.stylesheetReferrers);
 			const imports = getImportFunctions(stylesheet);
 			await Promise.all(imports.map(async node => {
@@ -235,6 +236,12 @@ function getProcessorHelperClass(utilInstance: Util) {
 							if (content.data && content.data.match(/^<!doctype /i)) {
 								content.data = "";
 							}
+							// the sheet's own imports are resolved before its conditions wrap it and put them in a block
+							let importedStylesheet = cssTree.parse(content.data, { context: "stylesheet", parseCustomProperty: true });
+							const ancestorStyleSheets = new Set(importedStyleSheets);
+							ancestorStyleSheets.add(resourceURL);
+							await this.resolveImportURLs(importedStylesheet, resourceURL, options, workStylesheet, ancestorStyleSheets, { stylesheetURL: resourceURL, stylesheetReferrerPolicy: content.referrerPolicy });
+							content.data = cssTree.generate(importedStylesheet);
 							const importedLayerName = getImportedLayerName(node);
 							if (importedLayerName !== null) {
 								content.data = this.wrapLayer(content.data, importedLayerName);
@@ -247,10 +254,7 @@ function getProcessorHelperClass(utilInstance: Util) {
 							if (importedSupportsCondition) {
 								content.data = "@supports " + importedSupportsCondition + " { " + content.data + " }";
 							}
-							const importedStylesheet = cssTree.parse(content.data, { context: "stylesheet", parseCustomProperty: true });
-							const ancestorStyleSheets = new Set(importedStyleSheets);
-							ancestorStyleSheets.add(resourceURL);
-							await this.resolveImportURLs(importedStylesheet, resourceURL, options, workStylesheet, ancestorStyleSheets, { stylesheetURL: resourceURL, stylesheetReferrerPolicy: content.referrerPolicy });
+							importedStylesheet = cssTree.parse(content.data, { context: "stylesheet", parseCustomProperty: true });
 							for (let keyName of Object.keys(importedStylesheet)) {
 								node[keyName] = importedStylesheet[keyName];
 							}

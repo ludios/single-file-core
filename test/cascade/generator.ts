@@ -1,5 +1,6 @@
 // Model-output: Claude Opus 5.5
 // Model-output: Claude Fable 5.1
+// Model-output: Claude Opus 5.5
 // Random pages for the round trip, built so that many rules compete on the same elements through
 // everything the cascade sorts by: origin and importance, layers named and anonymous, nested and
 // ordered by statement, scopes with limits and their proximity, specificity through :is/:where/
@@ -124,8 +125,9 @@ const KNOWN_BUGS = {
 	// an element with display: contents and opacity: 0 or visibility: hidden has no box and is
 	// removed as hidden with the children that do render
 	invisibleContents: false,
-	// an @import after a layer statement that follows another @import is ignored by Chrome but
-	// inlined by the capture
+	// an @import after a layer statement that follows another @import is ignored by Chrome; no
+	// longer inlined, but turned on it changes the pages of the runner's seeds, and seed 124 then
+	// fails on the "print style in the body" case
 	importAfterLayerStatement: false,
 	// a @layer statement nested in a style rule is invalid and sets no order, but the pass counts it
 	nestedLayerStatement: false

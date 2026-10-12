@@ -45,7 +45,7 @@ const SETTLE = `new Promise(resolve => {
 // Tests known to differ after a round trip, each with the reason, so that the suite is green
 // while a fix is pending and goes red when the fix lands and the entry is stale. The reasons
 // are collected in ai-code-reviews/global-todo.md.
-const REVIVED_RULE = "an @import or @namespace the browser ignores because a rule precedes it is revived when the capture removes that rule or inlines the import";
+const REVIVED_RULE = "a @namespace the browser ignores because a rule precedes it is revived when the capture removes that rule";
 const NESTED_SCOPE = "the rules of a @scope nested in a style rule are removed";
 const NESTED_LAYER_STATEMENT = "a @layer statement nested in a style rule is invalid and sets no order, but the pass counts it";
 const SHEET_STATE = "a stylesheet the browser has disabled is saved as an ordinary active one";
@@ -58,9 +58,7 @@ const KNOWN_FAILURES: Record<string, string> = {
 	"css/css-cascade/revert-val-009.html": LAYOUT_UNTRIAGED + " (h1 margins)",
 	"css/css-cascade/revert-val-010.html": LAYOUT_UNTRIAGED + " (h1 margins)",
 	"css/css-conditional/at-media-003.html": REVIVED_RULE,
-	"css/css-conditional/at-media-content-001.html": REVIVED_RULE,
 	"css/css-conditional/at-supports-045.html": REVIVED_RULE,
-	"css/css-conditional/at-supports-content-001.html": REVIVED_RULE,
 	"css/css-conditional/at-supports-namespace-001.html": REVIVED_RULE,
 	"css/css-conditional/at-supports-namespace-002.html": REVIVED_RULE,
 	"css/css-conditional/container-queries/canvas-as-container-001.html": CANVAS,

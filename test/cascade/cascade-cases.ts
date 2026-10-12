@@ -1,5 +1,6 @@
 // Model-output: Claude Opus 5.5
 // Model-output: Claude Fable 5.1
+// Model-output: Claude Opus 5.5
 // The cascade as the browser sorts it, one page per rule, through the round trip. The cases follow
 // research-cascade-pitfalls.md, the catalogue of what an unused-CSS pruner gets wrong, and carry its
 // identifiers; each was measured in Chrome 155 as written there. No case says which value wins: the
@@ -13,7 +14,6 @@ import type { Case } from "./common.ts";
 const T = "<p id=\"t\" class=\"c\">t</p>";
 
 // what the known failures below have in common; each is listed in ai-code-reviews/global-todo.md
-const IGNORED_IMPORT = "an @import where the browser ignores it is inlined by the capture";
 const SHEET_STATE = "a stylesheet the browser has disabled is saved as an ordinary active one";
 
 const specificity: Case[] = [
@@ -144,7 +144,7 @@ const layers: Case[] = [
 	{ name: "LY-import-conditions-gate-layer false supports", html: page("@import url(empty.css) layer(b) supports(bogus: 1);@layer a{p{color:red}}@layer b{p{color:green}}", T), files: { "empty.css": "" } },
 	{ name: "LY-import-inline-wrapping a print import into a layer", html: page("@import url(a.css) layer(b) print;@layer a{p{color:red}}@layer b{p{color:green}}", T), files: { "a.css": "p{color:blue}" } },
 	{ name: "LY-statement-before-import", html: page("@layer b;@import url(a.css) layer(a);@layer b{p{color:red}}", T), files: { "a.css": "p{color:green}" } },
-	{ name: "LY-import-after-block an import after a layer block is ignored", html: page("@layer a{p{color:green}}@import url(a.css);", T), files: { "a.css": "p{color:red}" }, known: IGNORED_IMPORT },
+	{ name: "LY-import-after-block an import after a layer block is ignored", html: page("@layer a{p{color:green}}@import url(a.css);", T), files: { "a.css": "p{color:red}" } },
 	{ name: "LY-cross-sheet", html: "<!DOCTYPE html><html><head><style>@layer b, a;</style><style>@layer a{p{color:green}}@layer b{p.c{color:red}}</style></head><body>" + T + "</body></html>" },
 	{ name: "LY-keyword-name Chrome accepts a CSS-wide keyword as a layer name", html: page("p{color:green}@layer initial{p{color:red !important}}", T) },
 	{ name: "LY-keyframes-by-layer", html: page("@layer framework, override;@layer override{@keyframes k{from, to{color:green}}}@layer framework{@keyframes k{from, to{color:red}}}p{animation:k 10s paused}", T) },
@@ -342,6 +342,7 @@ const stylesheets: Case[] = [
 	{ name: "SS-template-style is inert", html: "<!DOCTYPE html><html><head><style>p{color:green}</style></head><body><template><style>p{color:red}</style></template>" + T + "</body></html>" },
 	{ name: "SS-body-style-order a body style comes after head styles", html: "<!DOCTYPE html><html><head><style>p{color:red}</style></head><body>" + T + "<style>p{color:green}</style></body></html>" },
 	{ name: "SS-import-position imported rules come at the import's position", html: page("@import url(a.css);p{color:green}", T), files: { "a.css": "p{color:red}" } },
+	{ name: "SS-import-after-comments a kept comment and <!-- leave an import at the top", html: page("/*! c */<!--@import url(a.css);-->", T), files: { "a.css": "p{color:green}" } },
 	{ name: "SS-repeat-link the second occurrence is later", html: "<!DOCTYPE html><html><head><link rel=\"stylesheet\" href=\"a.css\"><style>p{color:red}</style><link rel=\"stylesheet\" href=\"a.css\"></head><body>" + T + "</body></html>", files: { "a.css": "p{color:green}" } },
 	{ name: "SS-repeat-import-layer layer order from the first occurrence", html: page("@import url(a.css);@import url(b.css);@import url(a.css);", T), files: { "a.css": "@layer a{p{color:red}}", "b.css": "@layer b{p{color:green}}" } },
 	{ name: "SS-insertrule a rule inserted by script", html: "<!DOCTYPE html><html><head><style id=\"s\">p{color:red}</style></head><body>" + T + "<script>document.getElementById(\"s\").sheet.insertRule(\"p{color:green}\", 1)</script></body></html>" },
