@@ -313,11 +313,17 @@ function processFramesAsync(doc: Document, frameElements: FrameElement[], option
 	sendInitResponse({ frames, sessionId, requestedFrameId: doc.documentElement.dataset.requestedFrameId && parentWindowId });
 	frameElements.forEach((frameElement, frameIndex) => {
 		const windowId = parentWindowId + WINDOW_ID_SEPARATOR + frameIndex;
-		try {
-			sendMessage(frameElement.contentWindow, { method: INIT_REQUEST_MESSAGE, windowId, sessionId, options, scrolling: frameElement.scrolling, waitForFrames });
-			// eslint-disable-next-line no-unused-vars
-		} catch (error) {
-			// ignored
+		// a window asks only the frames of its own document: those of a document it walks, which is of
+		// its origin, are asked by that document's window, itself asked the same way by its parent (and
+		// a parsed srcdoc has no windows at all). The request timeouts still stand for them, for the
+		// case of a window without the script to ask them
+		if (doc == document) {
+			try {
+				sendMessage(frameElement.contentWindow, { method: INIT_REQUEST_MESSAGE, windowId, sessionId, options, scrolling: frameElement.scrolling, waitForFrames });
+				// eslint-disable-next-line no-unused-vars
+			} catch (error) {
+				// ignored
+			}
 		}
 		setFrameFallback(sessionId, windowId, () => getSrcdocFrameData(frameElement, windowId, options, sessionId));
 		requestTimeouts[windowId] = globalThis.setTimeout(() => sendInitResponse({ frames: [getFrameFallback(sessionId, windowId) || { windowId, processed: true }], sessionId }), TIMEOUT_INIT_REQUEST_MESSAGE);
