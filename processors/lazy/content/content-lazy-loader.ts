@@ -211,8 +211,7 @@ function setRegularTimeout(type: string, callback: () => unknown, delay: number)
 	if (timeoutId) {
 		globalThis.clearTimeout(timeoutId);
 	}
-	timeouts.set(type, callback);
-	globalThis.setTimeout(callback, delay);
+	timeouts.set(type, globalThis.setTimeout(callback, delay));
 }
 
 async function clearAsyncTimeout(type: string): Promise<void> {
