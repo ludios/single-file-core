@@ -1,16 +1,19 @@
 // Model-output: Claude Fable 5.1
+// Model-output: Claude Mythos 5.1
 // A frame asked for its content acknowledges the request to the window that asked it, and sends its
 // answer to the top window. Only the top window armed a timeout for the answer when the
 // acknowledgement arrived: the session a frame opens for the walk over its own frames had timeouts
 // for the requests alone, so when a frame below it acknowledged, nothing waited for the answer, and
-// an answer lost on its way (a failing runtime.sendMessage) left getAsync pending for ever. The
-// acknowledgement is now passed on to the top window, which waits for the answer as it does for the
-// frames it asked itself.
+// an answer lost on its way (a failing runtime.sendMessage) left getAsync pending for ever. The top
+// window now waits for every frame announced to it, by the window that asks it, as long as a request
+// and then an answer may take, and takes the frame as empty then; the acknowledgement only clears the
+// timeout of the request, as before.
 //
 // A frame of the top window's origin was also asked twice over: the top window walks the document of
-// such a frame itself and asked the frames in it, and the frame, asked by the top window, asked them
+// such a frame itself and asks the frames in it, and the frame, asked by the top window, asks them
 // too. Each of those frames was serialized twice and, with deferred content loaded, started loading
-// it twice. A window now asks the frames of its own document only.
+// it twice. The frame now answers a session once and acknowledges every request; the walk still asks
+// the frames of a document whose own window has no script to ask them.
 //
 // The windows are simulated. The module is evaluated once per window, with the globals it reads
 // swapped before each evaluation, and the listener it adds for "message" is taken instead of being
@@ -23,10 +26,9 @@ import "./dom.ts";
 const { MESSAGE_PREFIX } = await import("../../core/helper.ts");
 
 const INIT_REQUEST_MESSAGE = "singlefile.frameTree.initRequest";
-const ACK_INIT_REQUEST_MESSAGE = "singlefile.frameTree.ackInitRequest";
 const TIMER_SPEEDUP = 50;
-// how long a capture may take before it counts as never settling: with the speedup, the two timers
-// of the module come to 300 ms
+// how long a capture may take before it counts as never settling: with the speedup, the wait for an
+// announced frame comes to 300 ms
 const SETTLE_TIMEOUT = 2000;
 
 type SimulatedWindow = {
@@ -59,8 +61,8 @@ globalThis.addEventListener("unhandledrejection", event => {
 
 // The top window holds a frame of another origin, which holds one of a third. The acknowledgement of
 // the deepest frame reaches its parent, but its answer is lost on the way to the top window. Before
-// the fix getAsync stayed pending; with it the top window gets the acknowledgement, and the frame is
-// taken as empty once the time for its answer is up.
+// the fix getAsync stayed pending; with it the frame is taken as empty once the time for its answer
+// is up.
 {
 	const topWindow = createWindow("top"), frame = createWindow("frame"), nested = createWindow("nested");
 	const topDocument = parse("<p>top</p><iframe></iframe>");
@@ -73,16 +75,19 @@ globalThis.addEventListener("unhandledrejection", event => {
 	await evaluateFrameTree(frame, frameDocument, topWindow.view);
 	// the view of the top window from the deepest frame drops whatever is posted to it
 	await evaluateFrameTree(nested, parse("<p>nested</p>"), { postMessage() { }, stop() { } });
+	const started = Date.now();
 	const { outcome, value } = await settle(run(topWindow, () => frameTree.getAsync({})));
 	check("a nested frame whose answer is lost does not keep the capture waiting", outcome, "resolved");
-	check("the top window got its acknowledgement", topWindow.received.some(message => message.method == ACK_INIT_REQUEST_MESSAGE && message.windowId == "0.0.0"), true);
+	// (5 s + 10 s) / TIMER_SPEEDUP = 300 ms; the request timeout of its parent, which the
+	// acknowledgement cleared, would have come at 100 ms
+	check("and is given up at the deadline for an announced frame", Date.now() - started >= 250, true);
 	check("and the frames are the nested one, empty, then its parent", summarize(value), "0.0.0:empty 0.0:content");
 	check("and no rejection goes unhandled", unhandledRejections.length, 0);
 }
 
 // The top window holds a frame of its own origin, which holds one of another. The top window walks
-// the document of the first frame, and used to ask the frame in it, which the first frame then asked
-// again. Only the first frame asks it now, and the top window gets its acknowledgement through it.
+// the document of the first frame and asks the frame in it, and the first frame, once asked, asks it
+// again. It answers once.
 {
 	const topWindow = createWindow("top2"), frame = createWindow("frame2"), nested = createWindow("nested2");
 	const topDocument = parse("<p>top</p><iframe></iframe>");
@@ -95,9 +100,29 @@ globalThis.addEventListener("unhandledrejection", event => {
 	await evaluateFrameTree(frame, frameDocument, viewOf(topWindow, { singlefile: globalThis.singlefile }));
 	await evaluateFrameTree(nested, parse("<p>nested</p>"), topWindow.view);
 	const { outcome, value } = await settle(run(topWindow, () => frameTree.getAsync({})));
-	check("a frame inside a frame of the top window's origin is asked once", nested.received.filter(message => message.method == INIT_REQUEST_MESSAGE).length, 1);
+	const requests = nested.received.filter(message => message.method == INIT_REQUEST_MESSAGE).length;
+	const answers = topWindow.received.filter(message => message.frames && message.frames.some(frame => frame.windowId == "0.0.0" && frame.content)).length;
+	check("a frame inside a frame of the top window's origin is asked by the walk and by its parent", requests, 2);
+	check("and answers once", answers, 1);
 	check("and the capture resolves", outcome, "resolved");
 	check("with the content of both frames", summarize(value), "0.0.0:content 0.0:content");
+	check("and no rejection goes unhandled", unhandledRejections.length, 0);
+}
+
+// The same with no script in the frame of the top window's origin, as happens to an about:blank frame
+// under CDP injection: the request of the walk is the only one the nested frame gets, and it is
+// captured all the same.
+{
+	const topWindow = createWindow("top3"), frame = createWindow("frame3"), nested = createWindow("nested3");
+	const topDocument = parse("<p>top</p><iframe></iframe>");
+	const frameDocument = parse("<p>frame</p><iframe></iframe>");
+	attach(topDocument.querySelector("iframe"), frame, frameDocument);
+	attach(frameDocument.querySelector("iframe"), nested);
+	const frameTree = await evaluateFrameTree(topWindow, topDocument, globalThis);
+	globalThis.singlefile = { processors: { frameTree } };
+	await evaluateFrameTree(nested, parse("<p>nested</p>"), topWindow.view);
+	const { value } = await settle(run(topWindow, () => frameTree.getAsync({})));
+	check("a frame inside a frame of the top window's origin that has no script is captured", summarize(value), "0.0.0:content 0.0:content");
 	check("and no rejection goes unhandled", unhandledRejections.length, 0);
 }
 
@@ -141,7 +166,12 @@ function viewOf(win: SimulatedWindow, properties: object = {}): any {
 
 function deliver(win: SimulatedWindow, event: any): void {
 	win.received.push(JSON.parse(event.data.substring(MESSAGE_PREFIX.length)));
-	run(win, () => win.onMessage({ ...event, preventDefault() { }, stopPropagation() { } }));
+	// an answer sent behind a channel is recorded too, once the receiver opens the port
+	event.ports.forEach((port: MessagePort) => port.addEventListener("message", portEvent => win.received.push(portEvent.data)));
+	// a window without the script hears nothing
+	if (win.onMessage) {
+		run(win, () => win.onMessage({ ...event, preventDefault() { }, stopPropagation() { } }));
+	}
 }
 
 /**
@@ -187,7 +217,9 @@ async function evaluateFrameTree(win: SimulatedWindow, document: Document, top: 
 			addEventListener.call(globalThis, type, listener, options);
 		}
 	}) as any;
-	Object.assign(globalThis, { document, top, sessions: new Map() });
+	// the module keeps its sessions, and the sessions it answered, on the global: one set per window
+	// here, where the copies the extension evaluates in one window would share them
+	Object.assign(globalThis, { document, top, sessions: new Map(), _singleFile_answeredSessions: new Set() });
 	try {
 		return await import(new URL(`../../processors/frame-tree/content/content-frame-tree.ts?${win.name}`, import.meta.url).href);
 	} finally {

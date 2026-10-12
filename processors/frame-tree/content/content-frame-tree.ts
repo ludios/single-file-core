@@ -1,5 +1,6 @@
 // Model-output: Claude Opus 5.5
 // Model-output: Claude Fable 5.1
+// Model-output: Claude Mythos 5.1
 /*
  * Copyright 2010-2022 Gildas Lormeau
  * contact : gildas.lormeau <at> gmail.com
@@ -75,6 +76,11 @@ let sessions = globalThis.sessions;
 if (!sessions) {
 	sessions = globalThis.sessions = new Map();
 }
+// the sessions this frame has answered, see onMessage
+let answeredSessions = globalThis._singleFile_answeredSessions;
+if (!answeredSessions) {
+	answeredSessions = globalThis._singleFile_answeredSessions = new Set();
+}
 let windowId;
 if (TOP_WINDOW) {
 	windowId = TOP_WINDOW_ID;
@@ -84,7 +90,7 @@ if (TOP_WINDOW) {
 				initResponse(message);
 				return Promise.resolve({});
 			} else if (message.method == ACK_INIT_REQUEST_MESSAGE) {
-				ackInitRequest(message);
+				clearFrameTimeout("requestTimeouts", message.sessionId, message.windowId);
 				return Promise.resolve({});
 			}
 		});
@@ -123,7 +129,13 @@ async function onMessage(event: MessageEvent): Promise<void> {
 			if (event.source) {
 				sendMessage(event.source as Window, { method: ACK_INIT_REQUEST_MESSAGE, windowId: message.windowId, sessionId: message.sessionId });
 			}
-			if (!TOP_WINDOW) {
+			// a frame is asked by the window whose walk reached the document it is in, and by its own
+			// parent window too when that is of the same origin; and the extension evaluates this module
+			// again in every frame at each save, so each copy hears each request. The frame answers a
+			// session once, for the first request; the others are acknowledged, which clears their
+			// timeouts, and nothing more
+			if (!TOP_WINDOW && !answeredSessions.has(message.sessionId)) {
+				answeredSessions.add(message.sessionId);
 				globalThis.stop();
 				if (message.options.loadDeferredContent) {
 					// not awaited, and the frame is serialized below before its deferred content starts
@@ -133,14 +145,14 @@ async function onMessage(event: MessageEvent): Promise<void> {
 				try {
 					await initRequestAsync(message);
 				} catch (error) {
-					// the frames above wait for this one, and those that are not the top window have no
-					// timeout for a frame that acknowledged the request: answer with an empty frame
+					// the top window waits for this frame until a deadline: answer at once instead, as an
+					// empty frame
 					sendInitResponse({ frames: [{ windowId: message.windowId, processed: true }], sessionId: message.sessionId });
 					throw error;
 				}
 			}
 		} else if (message.method == ACK_INIT_REQUEST_MESSAGE) {
-			ackInitRequest(message);
+			clearFrameTimeout("requestTimeouts", message.sessionId, message.windowId);
 		} else if (message.method == CLEANUP_REQUEST_MESSAGE) {
 			cleanupRequest(message);
 		} else if (message.method == INIT_RESPONSE_MESSAGE && sessions.get(message.sessionId)) {
@@ -217,6 +229,7 @@ async function initRequestAsync(message: any): Promise<void> {
 }
 
 function cleanupRequest(message: any): void {
+	answeredSessions.delete(message.sessionId);
 	if (!globalThis._singleFile_cleaningUp) {
 		globalThis._singleFile_cleaningUp = true;
 		const sessionId = message.sessionId;
@@ -225,7 +238,6 @@ function cleanupRequest(message: any): void {
 }
 
 function initResponse(message: any): void {
-	message.frames.forEach(frameData => clearFrameTimeout("responseTimeouts", message.sessionId, frameData.windowId));
 	const windowData = sessions.get(message.sessionId);
 	if (windowData) {
 		if (message.requestedFrameId) {
@@ -258,6 +270,14 @@ function initResponse(message: any): void {
 				frameData.adoptedStyleSheets = messageFrameData.adoptedStyleSheets;
 				frameData.manifestData = messageFrameData.manifestData;
 			}
+			if (frameData.processed) {
+				clearFrameTimeout("responseTimeouts", message.sessionId, frameData.windowId);
+			} else if (!windowData.responseTimeouts[frameData.windowId]) {
+				// a frame announced by the window that asks it, which may be a frame itself: it is waited for
+				// as long as a request and then an answer may take, wherever on the way its acknowledgement
+				// or its answer gets lost
+				windowData.responseTimeouts[frameData.windowId] = globalThis.setTimeout(() => sendFrameFallback(message.sessionId, frameData.windowId), TIMEOUT_INIT_REQUEST_MESSAGE + TIMEOUT_INIT_RESPONSE_MESSAGE);
+			}
 		});
 		const remainingFrames = windowData.frames.filter(frameData => !frameData.processed).length;
 		if (!remainingFrames) {
@@ -273,18 +293,6 @@ function initResponse(message: any): void {
 				windowData.resolve(windowData.frames);
 			}
 		}
-	}
-}
-
-// A frame acknowledges its request to the window that asked it, and answers the top window, which
-// alone can tell when the answer has arrived: an acknowledgement received in another window is passed
-// on to the top window, which then waits for the answer in place of the request
-function ackInitRequest(message: any): void {
-	clearFrameTimeout("requestTimeouts", message.sessionId, message.windowId);
-	if (TOP_WINDOW) {
-		createFrameResponseTimeout(message.sessionId, message.windowId);
-	} else {
-		sendMessage(top, message);
 	}
 }
 
@@ -313,20 +321,14 @@ function processFramesAsync(doc: Document, frameElements: FrameElement[], option
 	sendInitResponse({ frames, sessionId, requestedFrameId: doc.documentElement.dataset.requestedFrameId && parentWindowId });
 	frameElements.forEach((frameElement, frameIndex) => {
 		const windowId = parentWindowId + WINDOW_ID_SEPARATOR + frameIndex;
-		// a window asks only the frames of its own document: those of a document it walks, which is of
-		// its origin, are asked by that document's window, itself asked the same way by its parent (and
-		// a parsed srcdoc has no windows at all). The request timeouts still stand for them, for the
-		// case of a window without the script to ask them
-		if (doc == document) {
-			try {
-				sendMessage(frameElement.contentWindow, { method: INIT_REQUEST_MESSAGE, windowId, sessionId, options, scrolling: frameElement.scrolling, waitForFrames });
-				// eslint-disable-next-line no-unused-vars
-			} catch (error) {
-				// ignored
-			}
+		try {
+			sendMessage(frameElement.contentWindow, { method: INIT_REQUEST_MESSAGE, windowId, sessionId, options, scrolling: frameElement.scrolling, waitForFrames });
+			// eslint-disable-next-line no-unused-vars
+		} catch (error) {
+			// ignored
 		}
 		setFrameFallback(sessionId, windowId, () => getSrcdocFrameData(frameElement, windowId, options, sessionId));
-		requestTimeouts[windowId] = globalThis.setTimeout(() => sendInitResponse({ frames: [getFrameFallback(sessionId, windowId) || { windowId, processed: true }], sessionId }), TIMEOUT_INIT_REQUEST_MESSAGE);
+		requestTimeouts[windowId] = globalThis.setTimeout(() => sendFrameFallback(sessionId, windowId), TIMEOUT_INIT_REQUEST_MESSAGE);
 	});
 	delete doc.documentElement.dataset.requestedFrameId;
 }
@@ -380,11 +382,9 @@ function clearFrameTimeout(type: string, sessionId: string, windowId: string): v
 	}
 }
 
-function createFrameResponseTimeout(sessionId: string, windowId: string): void {
-	const session = sessions.get(sessionId);
-	if (session) {
-		session.responseTimeouts[windowId] = globalThis.setTimeout(() => sendInitResponse({ frames: [getFrameFallback(sessionId, windowId) || { windowId, processed: true }], sessionId: sessionId }), TIMEOUT_INIT_RESPONSE_MESSAGE);
-	}
+// answers for a frame that did not: from its srcdoc parsed, when it has one, or as an empty frame
+function sendFrameFallback(sessionId: string, windowId: string): void {
+	sendInitResponse({ frames: [getFrameFallback(sessionId, windowId) || { windowId, processed: true }], sessionId });
 }
 
 function setFrameFallback(sessionId: string, windowId: string, getFallbackFrameData: () => any): void {
