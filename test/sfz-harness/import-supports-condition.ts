@@ -1,16 +1,12 @@
 // Model-output: Claude Fable 5.1
-// The archive helper keeps an `@import` as a reference to the imported file, so the conditions it
-// carries stay in the statement for the browser; the cascade pass still needs them, and reads them
-// from the metadata `resolveImportURLs` leaves on the import's url node. The supports condition
-// there was looked up as a "Supports" node, which css-tree never produces for an `@import` (the
-// clause is a Function named "supports"), so an import guarded by a feature query went into the
-// cascade computation as unconditional. test/capture/import-inline-wrapping.ts covers the same
-// defect on the inline path, which rewrites the import as text; this one drives the archive class,
-// which capture() never reaches.
+// Model-output: ChatGPT 6 Astra
+// The archive helper records @import conditions on the URL node for the cascade pass.
+// supports() metadata must use @supports syntax, including parentheses around bare declarations.
+// test/capture/import-inline-wrapping.ts covers the inline helper, the only one capture() reaches;
+// this suite drives the archive class directly.
 import * as cssTree from "../../vendor/css-tree.js";
 
-// helper.ts reaches the frame hooks, which install themselves against window and document as they are
-// evaluated: the stubs go in before the dynamic import
+// Frame hooks need these DOM globals when the helper module loads.
 globalThis.window = globalThis as any;
 globalThis.document = {} as any;
 globalThis.Document = class Document { } as any;
@@ -26,7 +22,7 @@ const util = {
 };
 const ProcessorHelper = getProcessorHelperClass(util);
 
-// the fetch is the only step that leaves the module; the imported sheet is handed back directly
+// Keep the test independent of network access.
 class TestProcessorHelper extends ProcessorHelper {
 	async getStylesheetContent(resourceURL: string): Promise<any> {
 		return { data: "p { color: red }", resourceURL };

@@ -1,5 +1,6 @@
 // Model-output: Claude Opus 5.5
 // Model-output: Claude Fable 5.1
+// Model-output: ChatGPT 6 Astra
 /*
  * Copyright 2010-2022 Gildas Lormeau
  * contact : gildas.lormeau <at> gmail.com
@@ -755,9 +756,8 @@ function getImportFunctions(declarationList: any): any[] {
 	return cssTree.findAll(declarationList, node => node.type == "Atrule" && node.name == "import");
 }
 
-// The condition of an `@import ... supports(...)`, in the form an `@supports` prelude takes, or
-// undefined without one. css-tree parses the clause as a Function named "supports" holding either a
-// bare declaration, which `@supports` needs parenthesized, or a condition that is passed through.
+// Returns an @import supports() condition as an @supports prelude, or undefined if absent.
+// Bare declarations need parentheses in @supports.
 function getImportedSupportsCondition(importNode: any): string {
 	const supportsNode = cssTree.find(importNode, node => node.type == "Function" && node.name.toLowerCase() == SUPPORTS_KEYWORD);
 	if (supportsNode && supportsNode.children && supportsNode.children.head) {
