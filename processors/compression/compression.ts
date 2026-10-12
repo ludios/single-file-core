@@ -1005,7 +1005,7 @@ async function getContent(): Promise<any> {
 		}
 	}
 
-	function getPrependedDataLength(zipData) {
+	function getPrependedDataLength(zipData: Uint8Array): number {
 		const view = new DataView(zipData.buffer, zipData.byteOffset, zipData.length);
 		const endOfDirectoryOffset = zipData.length - 22;
 		const locatorOffset = endOfDirectoryOffset - 20;

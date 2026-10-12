@@ -40,8 +40,9 @@ import "./dom-stub.ts";
 import { Window } from "npm:happy-dom@20.14.5";
 import { inflateRaw, ZipReader, BlobReader, TextWriter } from "../../vendor/zip/zip.js";
 import { makePageData, makeOptions, runProcess, sameBytes } from "./common.ts";
+import { stripTypes } from "../../strip-types.js";
 
-const COMPRESSION_SOURCE = await Deno.readTextFile(new URL("../../processors/compression/compression.ts", import.meta.url));
+const COMPRESSION_SOURCE = stripTypes(await Deno.readTextFile(new URL("../../processors/compression/compression.ts", import.meta.url)));
 
 const window = new Window();
 const DECODER = new TextDecoder("windows-1252");
