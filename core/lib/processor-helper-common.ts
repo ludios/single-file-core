@@ -36,7 +36,7 @@ import { getNestedChildren } from "./../../modules/css-nested-rules.ts";
 import { decodeName } from "./../../modules/css-identifier.ts";
 import type { Atrule, CssNode, Declaration, FunctionNode, List, ListItem, Url } from "./../../vendor/css-tree.js";
 import type { SrcsetCandidate } from "./../../vendor/html-srcset-parser.js";
-import type { BinaryResource, CssNodeProbe, Resources, Stylesheets } from "./../types.ts";
+import type { CssNodeProbe, Resources, Stylesheets } from "./../types.ts";
 import type { FetchResponse, Util } from "./../util.ts";
 import type { BatchRequest } from "./../index.ts";
 
@@ -572,7 +572,7 @@ abstract class ProcessorHelperCommon {
 				}
 			}
 		});
-		processFontDetails(fontsDetails, fonts);
+		processFontDetails(fontsDetails, getFontContentTypes(fonts));
 		this.markRepeatedFontFaceRules(fontsDetails, ruleScopes, new Map());
 		await Promise.all([...stylesheets].map(async ([, stylesheetInfo], sheetIndex) => {
 			if (stylesheetInfo.stylesheet) {
@@ -745,9 +745,23 @@ abstract class ProcessorHelperCommon {
 	}
 }
 
-function processFontDetails(fontsDetails: FontsDetails, fontResources?: Resources["fonts"]): void {
-	fontsDetails.fonts.forEach((fontInfo, fontKey) => {
-		fontsDetails.fonts.set(fontKey, fontInfo.map(({ src }) => {
+// The content type of each font of the archive by file name; the inline mode's fonts map holds URL
+// lists, which name no file.
+function getFontContentTypes(fonts: Resources["fonts"]): Map<string, string> {
+	const contentTypes = new Map<string, string>();
+	[...fonts.values()].forEach(resource => {
+		if (!Array.isArray(resource)) {
+			contentTypes.set(resource.name, resource.contentType);
+		}
+	});
+	return contentTypes;
+}
+
+// Fills in each source's URL, format, tech and content type from its src text.
+function processFontDetails(fontsDetails: FontsDetails, fontContentTypes: Map<string, string>): void {
+	fontsDetails.fonts.forEach(fontInfo => {
+		fontInfo.forEach(source => {
+			const { src } = source;
 			const fontFormatMatch = src.match(REGEXP_FONT_FORMAT_VALUE);
 			const fontTechMatch = src.match(REGEXP_FONT_TECH_VALUE);
 			let fontFormat: string, fontTech: string;
@@ -780,24 +794,15 @@ function processFontDetails(fontsDetails: FontsDetails, fontResources?: Resource
 					fontFormat = fontFormatMatch[1];
 				}
 			}
-			if (fontResources) {
-				// inline fonts store source URLs without resource metadata
-				const fontResource = [...fontResources.values()].find((info): info is BinaryResource => !Array.isArray(info) && info.name == fontUrl);
-				return { src, fontUrl, format: fontFormat, tech: fontTech, contentType: fontResource && fontResource.contentType };
-			} else {
-				return { src, fontUrl, format: fontFormat, tech: fontTech };
-			}
-		}));
+			source.fontUrl = fontUrl;
+			source.format = fontFormat;
+			source.tech = fontTech;
+			source.contentType = fontContentTypes.get(fontUrl);
+		});
 	});
-	if (fontResources) {
-		fontsDetails.medias.forEach(mediaFontsDetails => processFontDetails(mediaFontsDetails, fontResources));
-		fontsDetails.supports.forEach(supportsFontsDetails => processFontDetails(supportsFontsDetails, fontResources));
-		fontsDetails.layers.forEach(layerFontsDetails => processFontDetails(layerFontsDetails, fontResources));
-	} else {
-		fontsDetails.medias.forEach(mediaFontsDetails => processFontDetails(mediaFontsDetails));
-		fontsDetails.supports.forEach(supportsFontsDetails => processFontDetails(supportsFontsDetails));
-		fontsDetails.layers.forEach(layerFontsDetails => processFontDetails(layerFontsDetails));
-	}
+	fontsDetails.medias.forEach(mediaFontsDetails => processFontDetails(mediaFontsDetails, fontContentTypes));
+	fontsDetails.supports.forEach(supportsFontsDetails => processFontDetails(supportsFontsDetails, fontContentTypes));
+	fontsDetails.layers.forEach(layerFontsDetails => processFontDetails(layerFontsDetails, fontContentTypes));
 }
 
 function getUpdatedResourceContent(resourceURL: string, options: any): string {

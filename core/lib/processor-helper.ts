@@ -160,7 +160,7 @@ function getProcessorHelperClass(utilInstance: Util) {
 						}
 						resources.stylesheets.set(resources.stylesheets.size, { name, stylesheet: stylesheetInfo.stylesheet, url: stylesheetInfo.url, urlNode: key.urlNode });
 					}
-				} else if (key.element.tagName.toUpperCase() == "LINK") {
+				} else if (isLinkElement(key.element)) {
 					const linkElement = key.element;
 					if (isEmptyStylesheet(stylesheetInfo.stylesheet)) {
 						linkElement.remove();
@@ -547,7 +547,8 @@ function getProcessorHelperClass(utilInstance: Util) {
 			let textContent = content;
 			pageResources.stylesheets.forEach(resource => textContent += resource.content);
 			Object.keys(pageResources).forEach(resourceType => {
-				// keys are resource indexes or frame window IDs; values are named archive files
+				// keys are resource indexes or frame window IDs; values are named archive files, cssVariables
+				// staying empty in this mode
 				const resourceMap = pageResources[resourceType as keyof ArchiveResources] as Map<number | string, Resource>;
 				const unusedResources = Array.from(resourceMap).filter(([, value]) => !textContent.includes(value.name));
 				unusedResources.forEach(([indexResource]) => resourceMap.delete(indexResource));
