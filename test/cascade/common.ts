@@ -1,9 +1,10 @@
 // Model-output: Claude Fable 5.1
+// Model-output: Claude Opus 5.5
 // What every suite in this directory does with its cases: one round trip each, a PASS or FAIL
 // line per case in the format test/run.ts counts, and the exit code. A FAIL line is followed by
 // the differences the browser measured, the passes that take the blame, and the directory holding
 // the page before and after, for a look in a browser.
-import { Harness, DEFAULT_OPTIONS, formatDifferences } from "./harness.ts";
+import { Harness, DEFAULT_OPTIONS, ALL_PASSES_OPTIONS, formatDifferences } from "./harness.ts";
 import { ChromeUnavailable } from "./chrome.ts";
 import type { Fixture } from "./harness.ts";
 
@@ -15,12 +16,18 @@ interface Case extends Fixture {
 	known?: string;
 }
 
-export { runCases, startHarness, runInParallel, page };
+export { runCases, startHarness, runInParallel, page, withAllPasses };
 export type { Case };
 
 // A page with the stylesheet in its head and the markup in its body.
 function page(css: string, body: string, head = ""): string {
 	return "<!DOCTYPE html><html><head><style>" + css + "</style>" + head + "</head><body>" + body + "</body></html>";
+}
+
+// The case with every pass that rewrites the page on, unless it gives its own options: for the
+// cases about a pass the extension leaves off.
+function withAllPasses(testCase: Case): Case {
+	return { options: ALL_PASSES_OPTIONS, ...testCase };
 }
 
 // Prints the line test/run.ts reports a skipped suite by and leaves with success: the suite ran

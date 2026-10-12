@@ -1,14 +1,17 @@
 // Model-output: Claude Fable 5.1
+// Model-output: Claude Opus 5.5
 // Random pages through the round trip: generator.ts builds a page from a seed, the browser says
 // how it renders, the capture saves it, and the saved page has to render the same. The hand-written
 // suites pin the constructs someone thought of; this one combines them, which is where a cascade
 // model breaks. A failing page is shrunk to the smallest page that still fails and printed as one
-// line, ready to be pasted into a suite with the name of what it found.
+// line, ready to be pasted into a suite with the name of what it found. Odd seeds run with every
+// pass on, so that the passes the extension leaves off are combined too, and even seeds with the
+// extension's defaults.
 //
 //   deno run -A test/cascade/random-pages.ts                 the fixed seeds, which is what test/run.ts runs
 //   deno run -A test/cascade/random-pages.ts --seed=500 --count=1000   a longer search from another seed
 //   deno run -A test/cascade/random-pages.ts --seed=17 --count=1       one page, to reproduce
-import { formatDifferences } from "./harness.ts";
+import { DEFAULT_OPTIONS, ALL_PASSES_OPTIONS, formatDifferences } from "./harness.ts";
 import { startHarness, runInParallel } from "./common.ts";
 import { generatePage, renderPage, shrinkCandidates } from "./generator.ts";
 import type { Harness, Fixture } from "./harness.ts";
@@ -24,6 +27,11 @@ function argument(name: string, fallback: string): string {
 	return found ? found.substring(name.length + 3) : fallback;
 }
 
+// The capture options of a seed's pages, a shrunk page keeping those of the page it came from.
+function optionsOf(seed: number): Record<string, unknown> {
+	return seed % 2 ? ALL_PASSES_OPTIONS : DEFAULT_OPTIONS;
+}
+
 function fixtureOf(page: Page): Fixture {
 	const { html, files } = renderPage(page);
 	return { name: "seed " + page.seed, html, files };
@@ -33,7 +41,7 @@ function fixtureOf(page: Page): Fixture {
 // the capture threw, which is a different finding, nor a page too unstable to measure.
 async function fails(harness: Harness, page: Page): Promise<boolean> {
 	try {
-		return (await harness.roundTrip(fixtureOf(page))).differences.length > 0;
+		return (await harness.roundTrip(fixtureOf(page), optionsOf(page.seed))).differences.length > 0;
 	} catch {
 		return false;
 	}
@@ -64,9 +72,10 @@ async function shrink(harness: Harness, page: Page): Promise<Page> {
 // Runs one seed and prints its line; resolves to whether it counts as passed.
 async function runSeed(harness: Harness, seed: number): Promise<boolean> {
 	const page = generatePage(seed);
+	const options = optionsOf(seed);
 	let result;
 	try {
-		result = await harness.roundTrip(fixtureOf(page));
+		result = await harness.roundTrip(fixtureOf(page), options);
 	} catch (error) {
 		console.log("FAIL seed " + seed + "\n   error: " + error.message + "\n   " + renderPage(page).html);
 		return false;
@@ -81,10 +90,11 @@ async function runSeed(harness: Harness, seed: number): Promise<boolean> {
 	}
 	const smallest = await shrink(harness, page);
 	const { html, files } = renderPage(smallest);
-	const final = await harness.roundTrip(fixtureOf(smallest), undefined, { keepPages: true });
-	const blamed = await harness.blame(fixtureOf(smallest));
+	const final = await harness.roundTrip(fixtureOf(smallest), options, { keepPages: true });
+	const blamed = await harness.blame(fixtureOf(smallest), options);
 	const lines = [
 		html,
+		"options: " + (options === ALL_PASSES_OPTIONS ? "every pass on" : "the defaults"),
 		...Object.entries(files).map(([name, text]) => name + ": " + text),
 		formatDifferences(final.differences),
 		"blamed: " + (blamed.length ? blamed.join(", ") : "no single pass"),

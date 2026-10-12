@@ -23,7 +23,9 @@ properties that differ, the passes that take the blame (each switched off alone)
 holding both pages.
 
 The capture runs with the extension's default options (`DEFAULT_OPTIONS` in `harness.ts`), so what
-the suites measure is what a user gets.
+the suites measure is what a user gets. The hidden-element removal and the HTML minifier are off by
+default, so the cases about the DOM they change, the fuzzer findings and the random pages of odd
+seeds run with every pass on (`ALL_PASSES_OPTIONS`).
 
 Run them with Deno, from the repository root, through the runner:
 

@@ -61,8 +61,6 @@ const KNOWN_FAILURES: Record<string, string> = {
 	"css/css-conditional/container-queries/canvas-as-container-006.html": CANVAS,
 	"css/css-conditional/container-queries/query-style-color.html": "the style attribute is rewritten, so a ::before whose content is attr(style) shows other text",
 	"css/css-conditional/container-queries/container-units-svglength.html": "an SVG rect whose width attribute uses container query units is saved at the resolved size; not triaged",
-	"css/css-conditional/container-queries/inline-size-bfc-floats.html": LAYOUT_UNTRIAGED,
-	"css/css-conditional/container-queries/percentage-padding-orthogonal.html": LAYOUT_UNTRIAGED,
 	"css/css-conditional/container-queries/style-query-attr-change-svg.html": STYLE_QUERY,
 	"css/css-conditional/container-queries/style-query-custom-attr-change-named-container.html": STYLE_QUERY,
 	"css/css-conditional/container-queries/style-query-custom-attr-change.html": STYLE_QUERY,

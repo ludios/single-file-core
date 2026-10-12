@@ -1,4 +1,5 @@
 // Model-output: Claude Fable 5.1
+// Model-output: Claude Opus 5.5
 // The round trip the suites in this directory are built on: a page is loaded in Chrome, measured,
 // saved by the real capture pipeline running inside that page, the saved page is reopened in a
 // second tab and measured again, and the two measurements are compared. The browser is the oracle:
@@ -19,7 +20,7 @@ import type { Entry, Detail } from "./probe.ts";
 // with deferred content off because it waits for an idle period, the infobar off because it is not
 // the page, and the favicon off because there is none to fetch.
 const DEFAULT_OPTIONS = {
-	removeHiddenElements: true,
+	removeHiddenElements: false,
 	removedElementsSelector: "",
 	removeUnusedStyles: true,
 	removeUnusedFonts: true,
@@ -54,6 +55,9 @@ const PROBE_SCRIPT = "(" + installCascadeProbe.toString() + ")()";
 
 // the passes that rewrite the page, each an option a round trip can be rerun without
 const BLAMABLE_PASSES = ["removeUnusedStyles", "compressHTML", "removeHiddenElements", "removeUnusedFonts", "removeAlternativeFonts", "removeAlternativeMedias", "removeAlternativeImages"];
+
+// the defaults with every one of these passes on, those the extension leaves off included
+const ALL_PASSES_OPTIONS = { ...DEFAULT_OPTIONS, ...Object.fromEntries(BLAMABLE_PASSES.map(pass => [pass, true])) };
 
 // a difference that is a consequence of another is listed after it
 const KIND_ORDER = { removed: 0, added: 1, style: 2, rect: 3 };
@@ -102,7 +106,7 @@ interface TabPair {
 	viewer: Tab;
 }
 
-export { Harness, DEFAULT_OPTIONS, formatDifferences };
+export { Harness, DEFAULT_OPTIONS, ALL_PASSES_OPTIONS, formatDifferences };
 export type { Fixture, Difference, RoundTripResult };
 
 // Bundles an entry point, named relative to this file, into one classic script.

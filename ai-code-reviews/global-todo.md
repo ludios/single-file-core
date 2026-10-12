@@ -74,7 +74,7 @@ Specificity values (test/cascade/specificity-corpus.ts, against Chrome's):
 
 By design, noted so that nobody chases them: URLs are made absolute, so `a[href^="/"]` stops matching; a canvas is saved as a background image; `:defined` is rewritten as always true (SingleFile#1206); an element a script created in a non-HTML namespace with an HTML element's name is reparsed as HTML; a type selector escaped as a non-ASCII code point is lowercased with Unicode rules (the Kelvin sign); the style attribute is rewritten, so `[style*=…]` stops matching.
 
-Untriaged WPT differences, each marked in test/cascade/wpt-corpus.ts: css-cascade/revert-val-008 to -010 (h1 margins), css-conditional/container-queries/{inline-size-bfc-floats, percentage-padding-orthogonal, container-units-svglength, style-range-dynamic, style-query-*}, selectors/dir-style-04 (two spans move by a hundredth of a pixel).
+Untriaged WPT differences, each marked in test/cascade/wpt-corpus.ts: css-cascade/revert-val-008 to -010 (h1 margins), css-conditional/container-queries/{container-units-svglength, style-range-dynamic, style-query-*}, selectors/dir-style-04 (two spans move by a hundredth of a pixel). Two more, container-queries/{inline-size-bfc-floats, percentage-padding-orthogonal}, differ only with the hidden-element removal on, which alone takes the blame: their elements are hidden by `@container` rules. The corpus runs with the extension's defaults, which leave that pass off, so they are no longer marked.
 
 ## Unhandled promises
 

@@ -7,12 +7,8 @@
 // pass to be wrong in one direction, the markup is arranged so that the wrong choice shows: a
 // declaration the pass thinks beaten is the one the browser uses, or a rule the pass thinks dead is
 // the one that applies.
-import { runCases, page } from "./common.ts";
-import { DEFAULT_OPTIONS } from "./harness.ts";
+import { runCases, page, withAllPasses } from "./common.ts";
 import type { Case } from "./common.ts";
-
-// for the cases about the HTML minifier, which the extension no longer runs by default
-const MINIFIED = { ...DEFAULT_OPTIONS, compressHTML: true };
 
 const T = "<p id=\"t\" class=\"c\">t</p>";
 
@@ -394,6 +390,8 @@ const quirks: Case[] = [
 	{ name: "QM-control no-quirks rejects the unitless length", html: page("div{width:100px}div{width:200}", "<div id=\"t\">t</div>") }
 ];
 
+// most of these are changes made by the hidden-element removal and the HTML minifier, which the
+// extension leaves off, so they run with every pass on
 const domChanges: Case[] = [
 	{ name: "DM-structural-removed :nth-child after a hidden sibling", html: page("li:nth-child(2){color:green}li{color:red}", "<ul><li hidden></li><li id=\"t\">x</li></ul>") },
 	{ name: "DM-structural-removed :first-child after a hidden sibling", html: page("li:first-child{color:red}li{color:green}", "<ul><li hidden></li><li id=\"t\">x</li></ul>") },
@@ -411,13 +409,13 @@ const domChanges: Case[] = [
 	{ name: "DM-structural-removed noscript counted by :nth-child", html: page("p:nth-child(2){color:green}p{color:red}", "<noscript></noscript>" + T) },
 	{ name: "DM-structural-removed a zero-size invisible sibling", html: page("p + p{color:green}p{color:red}", "<p style=\"visibility: hidden; height: 0; width: 0; margin: 0; padding: 0\"></p>" + T) },
 	{ name: "DM-structural-removed an opacity 0 sibling with a box", html: page("p + p{color:green}p{color:red}", "<p style=\"opacity: 0\">u</p>" + T) },
-	{ name: "DM-whitespace-empty whitespace is not :empty in Chrome", html: page("p{color:green}p:empty{color:red}", "<p id=\"t\"> </p>"), options: MINIFIED },
-	{ name: "DM-whitespace-empty a comment is :empty", html: page("p{color:red}p:empty{color:green}", "<p id=\"t\"><!-- c --></p>"), options: MINIFIED },
-	{ name: "DM-whitespace-pre whitespace in pre", html: page("pre{color:green}", "<pre id=\"t\">\n a  b\n</pre>"), options: MINIFIED },
-	{ name: "DM-whitespace-break-spaces", html: page("p{white-space:break-spaces}", "<p id=\"t\">a   b   </p>"), options: MINIFIED },
-	{ name: "DM-whitespace-pre-wrap-inline", html: page("span{white-space:pre-wrap}", "<p>a <span id=\"t\">  b  </span> c</p>"), options: MINIFIED },
-	{ name: "DM-empty-attribute [class] on an empty class", html: page("p{color:red}p[class]{color:green}", "<p id=\"t\" class=\"\">t</p>"), options: MINIFIED },
-	{ name: "DM-empty-attribute [hidden] on an empty hidden", html: page("p{color:red}p[hidden]{color:green;display:block}", "<p id=\"t\" hidden=\"\">t</p>"), options: MINIFIED },
+	{ name: "DM-whitespace-empty whitespace is not :empty in Chrome", html: page("p{color:green}p:empty{color:red}", "<p id=\"t\"> </p>") },
+	{ name: "DM-whitespace-empty a comment is :empty", html: page("p{color:red}p:empty{color:green}", "<p id=\"t\"><!-- c --></p>") },
+	{ name: "DM-whitespace-pre whitespace in pre", html: page("pre{color:green}", "<pre id=\"t\">\n a  b\n</pre>") },
+	{ name: "DM-whitespace-break-spaces", html: page("p{white-space:break-spaces}", "<p id=\"t\">a   b   </p>") },
+	{ name: "DM-whitespace-pre-wrap-inline", html: page("span{white-space:pre-wrap}", "<p>a <span id=\"t\">  b  </span> c</p>") },
+	{ name: "DM-empty-attribute [class] on an empty class", html: page("p{color:red}p[class]{color:green}", "<p id=\"t\" class=\"\">t</p>") },
+	{ name: "DM-empty-attribute [hidden] on an empty hidden", html: page("p{color:red}p[hidden]{color:green;display:block}", "<p id=\"t\" hidden=\"\">t</p>") },
 	{ name: "DM-url-attributes [src$=.png] after embedding", html: page("img{outline:2px solid red}img[src$=\".svg\"]{outline:2px solid green}", "<img id=\"t\" src=\"s.svg\">"), files: { "s.svg": "<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10'></svg>" }, known: "the embedded data: URI no longer ends in .svg; a URL attribute selector cannot survive embedding" },
 	{ name: "DM-url-attributes a[href^=/] after saving", html: page("a{color:red}a[href^=\"/\"]{color:green}", "<a id=\"t\" href=\"/x\">t</a>"), known: "the capture makes every URL absolute so that links keep working, and an attribute selector on the relative form stops matching" },
 	{ name: "DM-lang meta content-language", html: page("p{color:red}p:lang(de){color:green}", T, "<meta http-equiv=\"content-language\" content=\"de\">") },
@@ -427,6 +425,6 @@ const domChanges: Case[] = [
 	{ name: "DM-defined an undefined custom element", html: page("x-foo{color:green}x-foo:not(:defined){color:red}", "<x-foo id=\"t\">t</x-foo>"), known: "the capture rewrites :defined as always true, since no custom element can be defined in a saved page without scripts (SingleFile#1206); an element that was undefined when saved changes with it" },
 	{ name: "DM-checked follows the property", html: page("input{outline:2px solid red}input:checked{outline:2px solid green}", "<input id=\"t\" type=\"checkbox\"><script>document.getElementById(\"t\").checked = true</script>") },
 	{ name: "DM-value-property an input value set by script", html: page("input{color:red}input:placeholder-shown{color:green}", "<input id=\"t\" placeholder=\"p\" value=\"v\"><script>document.getElementById(\"t\").value = \"\"</script>") }
-];
+].map(withAllPasses);
 
 await runCases([...specificity, ...validity, ...pseudoElements, ...shadow, ...nesting, ...layers, ...keywords, ...scope, ...importance, ...declarations, ...shorthands, ...atRules, ...stylesheets, ...quirks, ...domChanges]);

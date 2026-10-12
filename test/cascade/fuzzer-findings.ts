@@ -2,13 +2,11 @@
 // Model-output: Claude Fable 5.1
 // What random-pages.ts found, each page as it was shrunk, so that the finding stays pinned once
 // the generator moves on. A case is known while the fix is pending; its KNOWN_BUGS switch in
-// generator.ts says whether the random pages still avoid the construct.
-import { runCases, page } from "./common.ts";
-import { DEFAULT_OPTIONS } from "./harness.ts";
+// generator.ts says whether the random pages still avoid the construct. The pages were found with
+// every pass on, as the random pages of odd seeds run; one found with the defaults says so in its
+// options.
+import { runCases, page, withAllPasses } from "./common.ts";
 import type { Case } from "./common.ts";
-
-// for the cases about the HTML minifier, which the extension no longer runs by default
-const MINIFIED = { ...DEFAULT_OPTIONS, compressHTML: true };
 
 const SCOPED_LIMIT = "in a @scope with a limit, a rule nested in a scoped rule, `:scope .c{& + .a{}}`, is removed when & is a limit element, which Chrome lets it be since only the subject has to be in scope";
 const INVISIBLE_EMPTY_BOX = "an element with opacity: 0 or visibility: hidden and a box of no size counts as hidden and is removed, although its box still takes room: an inline-block holds its line and its margins, and a block lets through the margins of its children";
@@ -21,12 +19,12 @@ const cases: Case[] = [
 	{ name: "import after a layer statement is honored", html: page("@layer a;@import url(f.css);", "<p>t</p>"), files: { "f.css": "p{color:red}" } },
 	{ name: "import after a charset is honored", html: page("@charset \"utf-8\";@import url(f.css);", "<p>t</p>"), files: { "f.css": "p{color:red}" } },
 	{ name: "import inside a style rule is ignored", html: page("p{@import url(f.css);color:blue}", "<p>t</p>"), files: { "f.css": "p{color:red}" } },
-	{ name: "hidden until-found stays until-found", html: page("a{color:red}", "<a hidden=\"until-found\">t</a><p>u</p>"), options: MINIFIED },
-	{ name: "hidden UNTIL-FOUND on a block stays until-found", html: page("div{color:red}", "<div hidden=\"UNTIL-FOUND\">t</div><p>u</p>"), options: MINIFIED },
+	{ name: "hidden until-found stays until-found", html: page("a{color:red}", "<a hidden=\"until-found\">t</a><p>u</p>") },
+	{ name: "hidden UNTIL-FOUND on a block stays until-found", html: page("div{color:red}", "<div hidden=\"UNTIL-FOUND\">t</div><p>u</p>") },
 	{ name: "escaped letter in a color keyword", html: page(":root{border:bl\\ue}", "") },
 	{ name: "escaped hex digit in a color keyword", html: page("p{color:r\\65 d}", "<p>t</p>") },
 	{ name: "class added to a hidden element", html: page("* [class]:where(:not(.a)) + .c#i0{font-size:20px}", "<a hidden=\"\"></a><span class=\"c a d\" id=\"i0\"></span>"), known: "the capture adds class=\"sf-hidden\" to a hidden element, so a [class] selector starts matching it" },
-	{ name: "empty class matched by [class]", html: page("[class]{color:red}", "<p class=\"\">t</p>"), options: MINIFIED },
+	{ name: "empty class matched by [class]", html: page("[class]{color:red}", "<p class=\"\">t</p>") },
 	{ name: "prelude-less @scope nested in a rule matching nothing", html: "<!DOCTYPE html><html><head></head><body><style>.none{@scope{&:not(.d){border-left-color:red !important}}}</style>t</body></html>" },
 	{ name: "prelude-less @scope nested in a rule matching the parent", html: "<!DOCTYPE html><html><head></head><body><style>body{@scope{&{color:red}}}</style>t</body></html>" },
 	{ name: "prelude-less @scope at the top of a body stylesheet", html: "<!DOCTYPE html><html><head></head><body><div><style>@scope{&{color:red}p{color:blue}}</style><p>t</p></div><p>u</p></body></html>" },
@@ -59,6 +57,6 @@ const cases: Case[] = [
 	{ name: "imports three levels deep with layers", html: page("@import url(f0.css);", "<p>t</p>"), files: { "f0.css": "@import url(f1.css) layer(a);", "f1.css": "@layer c, a;@import \"f2.css\" layer(b.c) screen;", "f2.css": "@import \"f4.css\" layer(a.b);", "f4.css": "*{margin-left:auto}" } },
 	{ name: "print style in the body keeps its sibling position", html: page("body > :first-child{color:red}", "<style media=\"print\"></style><p>t</p>"), known: "a body style whose media never matches the screen is removed with the alternative medias, so the elements after it move up one sibling position" },
 	{ name: "::before nested in a list led by & under a pseudo-element parent", html: page(".c,::marker{&.b,.a{&::before{content:\"x\"}}}", "<p class=\"c\"><a class=\"a\">t</a></p>"), known: "under a parent list holding a pseudo-element, Chrome 155 computes but does not draw the ::before of a rule nested in a list led by a compound on &, `&.b,.a`; the pass removes `&.b` as matching nothing, and the ::before appears" },
-];
+].map(withAllPasses);
 
 await runCases(cases);

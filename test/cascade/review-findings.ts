@@ -6,12 +6,9 @@
 // with valid fallbacks, F05 the qualifiers of an inlined @import, and F21 the empty attributes the
 // HTML minifier removed. No case says which color is right: the browser that loads the page says,
 // and the saved page has to agree with it.
-import { runCases, page } from "./common.ts";
-import { DEFAULT_OPTIONS } from "./harness.ts";
+import { runCases, page, withAllPasses } from "./common.ts";
+import { ALL_PASSES_OPTIONS } from "./harness.ts";
 import type { Case } from "./common.ts";
-
-// the cases about the HTML minifier run it, which the extension no longer does by default
-const minified = (testCase: Case): Case => ({ ...testCase, options: { ...(testCase.options || DEFAULT_OPTIONS), compressHTML: true } });
 
 const NESTED = "<div class=\"outer\"><div class=\"mid\"><div class=\"inner\"><p>t</p></div></div></div>";
 
@@ -141,6 +138,7 @@ const imports: Case[] = [
 	{ name: "F05 linked sheet importing a layer competes with a later sheet", html: "<!DOCTYPE html><html><head><link rel=\"stylesheet\" href=\"a.css\"><style>@layer b{p{color:blue}}</style></head><body><p>t</p></body></html>", files: { "a.css": "@import url(b.css) layer(a);", "b.css": "@layer a{p{color:red}}" } }
 ];
 
+// the HTML minifier is off by default, so these run with every pass on
 const emptyAttributes: Case[] = [
 	{ name: "F21 empty class matched by [class]", html: page("[class]{color:red}", "<p class=\"\">t</p>") },
 	{ name: "F21 empty class excluded by :not([class])", html: page("p:not([class]){color:blue}p{color:red}", "<p class=\"\">t</p>") },
@@ -150,7 +148,7 @@ const emptyAttributes: Case[] = [
 	{ name: "F21 empty lang matched by [lang=\"\"]", html: page("[lang=\"\"]{color:red}", "<div lang=\"en\"><p lang=\"\">t</p></div>") },
 	{ name: "F21 empty title matched by [title]", html: page("[title]{color:red}", "<p title=\"\">t</p>") },
 	{ name: "F21 empty style matched by [style]", html: page("[style]{color:red}", "<p style=\"\">t</p>") },
-	{ name: "F21 empty onclick matched by [onclick] when scripts are kept", html: page("[onclick]{color:red}", "<p onclick=\"\">t</p>"), options: { ...DEFAULT_OPTIONS, blockScripts: false } },
+	{ name: "F21 empty onclick matched by [onclick] when scripts are kept", html: page("[onclick]{color:red}", "<p onclick=\"\">t</p>"), options: { ...ALL_PASSES_OPTIONS, blockScripts: false } },
 	{ name: "F21 empty data attribute matched", html: page("[data-x]{color:red}", "<p data-x=\"\">t</p>") },
 	{ name: "F21 empty alt matched on an image", html: page("img[alt]{outline:2px solid red}img{width:10px;height:10px}", "<img alt=\"\">") },
 	{ name: "F21 empty value matched on an input", html: page("input[value]{color:red}", "<input value=\"\">") },
@@ -161,6 +159,6 @@ const emptyAttributes: Case[] = [
 	{ name: "F21 empty attribute in :has", html: page("div:has([class]){color:red}", "<div><p class=\"\">t</p></div>") },
 	{ name: "F21 empty for attribute", html: page("label[for]{color:red}", "<label for=\"\">t</label>") },
 	{ name: "F21 empty name attribute", html: page("input[name]{color:red}", "<input name=\"\" value=\"t\">") }
-].map(minified);
+].map(withAllPasses);
 
 await runCases([...scope, ...layers, ...revertLayer, ...invalid, ...imports, ...emptyAttributes]);
