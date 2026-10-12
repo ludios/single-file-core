@@ -29,7 +29,8 @@ import { decodeName } from "./css-identifier.ts";
 const PSEUDO_ELEMENT_SYNONYMS = new Set(["after", "before", "first-letter", "first-line"]);
 const SELECTOR_ARGUMENT_PSEUDO_CLASSES = new Set(["host", "host-context"]);
 const SELECTOR_ARGUMENT_PSEUDO_ELEMENTS = new Set(["slotted"]);
-const MAX_SPECIFICITY_COMPONENT = 255;
+// Blink and WebKit clamp each component at 255, Gecko at 1023, when they add up a selector
+const MAX_SPECIFICITY_COMPONENT = globalThis.navigator && /\bFirefox\//.test(globalThis.navigator.userAgent) ? 1023 : 255;
 
 interface Specificity {
 	a: number;
@@ -54,9 +55,8 @@ function computeSpecificity(selector: cssTree.CssNode, specificity: Specificity 
 	switch (selector.type) {
 		case "Selector":
 			traverseChildren(selector.children, (child) => computeSpecificity(child, specificity));
-			// Blink and WebKit clamp each component at 255 as they add up a selector, so 300 classes tie with
-			// 256 and never carry into the ids; as the counts only grow, clamping the total gives the same. Gecko
-			// clamps at 1023, which does not matter for Chrome captures.
+			// clamped as the browser does, so that 300 classes tie with 256 in Chrome and never carry into the
+			// ids; as the counts only grow, clamping the total gives the same as clamping each addition
 			specificity.a = Math.min(specificity.a, MAX_SPECIFICITY_COMPONENT);
 			specificity.b = Math.min(specificity.b, MAX_SPECIFICITY_COMPONENT);
 			specificity.c = Math.min(specificity.c, MAX_SPECIFICITY_COMPONENT);

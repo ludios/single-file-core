@@ -1,6 +1,5 @@
 // Model-output: Claude Opus 5.5
 // Model-output: Claude Fable 5.1
-// Model-output: Claude Opus 5.5
 // The cascade as the browser sorts it, one page per rule, through the round trip. The cases follow
 // research-cascade-pitfalls.md, the catalogue of what an unused-CSS pruner gets wrong, and carry its
 // identifiers; each was measured in Chrome 155 as written there. No case says which value wins: the
@@ -12,8 +11,6 @@ import { runCases, page } from "./common.ts";
 import type { Case } from "./common.ts";
 
 const T = "<p id=\"t\" class=\"c\">t</p>";
-
-// what the known failures below have in common; each is listed in ai-code-reviews/global-todo.md
 
 const specificity: Case[] = [
 	{ name: "SP-is-max :is() counts its most specific argument", html: page(":is(p, #nope){color:green}p.c{color:red}", T) },
@@ -97,7 +94,9 @@ const shadow: Case[] = [
 	{ name: "SH-slotted-nested ::slotted() matches what a slot assigned to the slot carries", html: page("", SHADOW("<div id=\"h\"><span id=\"t\" class=\"a\">t</span><span class=\"b\">u</span></div>", "::slotted(.a){background:green}", SHADOW("<div><slot></slot></div>", "::slotted(.a){color:green}::slotted(.b){color:green}", "<slot></slot>"))) },
 	{ name: "SH-slotted-details-content ::slotted(details)::details-content", html: page("", SHADOW("<div id=\"h\"><details open><summary>s</summary><span id=\"t\">t</span></details></div>", "::slotted(details)::details-content{color:red}.a ::slotted(details)::details-content{color:green}", "<div class=\"a\"><slot></slot></div>")) },
 	{ name: "SH-closed-root a closed root a script attaches is saved", html: page("", "<div id=\"h\"><span id=\"t\">t</span></div><script>document.getElementById(\"h\").attachShadow({ mode: \"closed\" }).innerHTML = \"<style>::slotted(span){color:green}</style><slot></slot>\";</script>") },
-	{ name: "SH-adopted-after an adopted sheet comes after the tree's style elements", html: page("", SHADOW("<div id=\"h\"></div>", "span{color:red}", "<span id=\"t\">t</span>") + "<script>const sheet = new CSSStyleSheet(); sheet.replaceSync(\"span{color:green}\"); document.getElementById(\"h\").shadowRoot.adoptedStyleSheets = [sheet];</script>") }
+	{ name: "SH-adopted-after an adopted sheet comes after the tree's style elements", html: page("", SHADOW("<div id=\"h\"></div>", "span{color:red}", "<span id=\"t\">t</span>") + "<script>const sheet = new CSSStyleSheet(); sheet.replaceSync(\"span{color:green}\"); document.getElementById(\"h\").shadowRoot.adoptedStyleSheets = [sheet];</script>") },
+	{ name: "SH-adopted-last-child an adopted sheet leaves the last child in place", html: page("", SHADOW("<div id=\"h\"></div>", "span{color:red}", "<span>s</span><span id=\"t\">t</span>") + "<script>const s = new CSSStyleSheet(); s.replaceSync(\"span:last-child{color:green}\"); document.getElementById(\"h\").shadowRoot.adoptedStyleSheets = [s]</script>") },
+	{ name: "SS-adopted-last-child a document adopted sheet leaves the body's last child in place", html: page("p{color:red}", "<p>u</p>" + T + "<script>const s = new CSSStyleSheet(); s.replaceSync(\"body > p:last-child{color:green}\"); document.adoptedStyleSheets = [s]</script>") },
 ];
 
 const nesting: Case[] = [
@@ -124,7 +123,9 @@ const nesting: Case[] = [
 	{ name: "NE-empty-rule-splits-decls an empty nested rule splits the declarations around it", html: page("p{color:red}#t{color:green;.x{}color:red;color:revert-rule}", T) },
 	{ name: "NE-empty-rule-splits-decls a nested rule that matches nothing", html: page("p{color:red}#t{color:green;.x{color:blue}color:red;color:revert-rule}", T) },
 	{ name: "NE-empty-rule-splits-decls a nested rule whose declarations all lose", html: page("p{color:red}#t{color:green;& b{color:blue}color:red;color:revert-rule}", "<p id=\"t\">t <b style=\"color: orange\">b</b></p>") },
-	{ name: "NE-empty-rule-splits-decls a nested at-rule whose rules match nothing", html: page("p{color:red}#t{color:green;@media screen{.x{color:blue}}color:red;color:revert-rule}", T) }
+	{ name: "NE-empty-rule-splits-decls a nested at-rule whose rules match nothing", html: page("p{color:red}#t{color:green;@media screen{.x{color:blue}}color:red;color:revert-rule}", T) },
+	{ name: "NE-dropped-rule-splits-nothing an unknown at-rule between declarations", html: page("p{color:blue}#t{color:green;@bogus{}color:red;color:revert-rule}", T) },
+	{ name: "NE-dropped-rule-splits-nothing an invalid selector between declarations", html: page("p{color:blue}#t{color:green;.x:bogus{}color:red;color:revert-rule}", T) },
 ];
 
 const layers: Case[] = [
@@ -333,6 +334,7 @@ const atRules: Case[] = [
 	{ name: "AT-container-style compares a custom property with its spaces", html: page(".c{--x:a   b}p{color:green}@container style(--x: a b){p{color:red}}", "<div class=\"c\">" + T + "</div>") },
 	{ name: "AT-container-style compares the query with its spaces", html: page(".c{--x:a b}p{color:green}@container style(--x: a   b){p{color:red}}", "<div class=\"c\">" + T + "</div>") },
 	{ name: "AT-container-style compares a style attribute with its spaces", html: page("p{color:green}@container style(--x: a b){p{color:red}}", "<div style=\"--x:a   b\">" + T + "</div>") },
+	{ name: "AT-container-style keeps an escaped space at the end of a value", html: page(".k{--x:a\\ }p{color:red}@container style(--x: a\\ ){p{color:green}}", "<div class=\"k\">" + T + "</div>") },
 	{ name: "AT-media-nested", html: page("p{color:red;@media all{color:green}}", T) },
 	{ name: "AT-unknown-at-rule is dropped with its block", html: page("p{color:green}@frobnicate{p{color:red}}", T) },
 	{ name: "AT-position-try is kept", html: page(".a{anchor-name:--a;width:50px;height:50px}#t{position:absolute;position-anchor:--a;top:anchor(bottom);position-try:--f;left:0;width:50px;height:50px;margin-left:0}@position-try --f{top:7px;margin-left:3px}", "<div class=\"a\"></div><div id=\"t\">t</div>") }
@@ -345,6 +347,14 @@ const stylesheets: Case[] = [
 	{ name: "SS-title-sets the second titled style is disabled", html: "<!DOCTYPE html><html><head><style title=\"a\">p{color:green}</style><style title=\"b\">p{color:red}</style></head><body>" + T + "</body></html>" },
 	{ name: "SS-sheet-disabled-in-body keeps the place of its style", html: "<!DOCTYPE html><html><head><style>p{color:red}p:nth-child(2){color:green}</style></head><body><style id=\"s2\">p{color:red!important}</style>" + T + "<script>document.getElementById(\"s2\").sheet.disabled = true</script></body></html>" },
 	{ name: "SS-link-sheet-disabled-by-js", html: "<!DOCTYPE html><html><head><style>p{color:green}</style><link id=\"l\" rel=\"stylesheet\" href=\"a.css\"></head><body>" + T + "<script>document.getElementById(\"l\").sheet.disabled = true</script></body></html>", files: { "a.css": "p{color:red}" } },
+	{ name: "SS-import-after-dropped-rules an unknown at-rule and an invalid selector leave an import at the top", html: page("@-ms-viewport{width:device-width}::-moz-selection{color:red}@import url(a.css);", T), files: { "a.css": "p{color:green}" } },
+	{ name: "SS-namespace-after-ignored-import an import after a namespace counts for nothing", html: page("@namespace h url(http://www.w3.org/1999/xhtml);@import url(a.css);@namespace x url(http://www.w3.org/1999/xhtml);p{color:red}x|p{color:green}", T), files: { "a.css": "p{color:blue}" } },
+	{ name: "SS-namespace-without-name a prefix declared without a namespace is dropped with its rules", html: page("@namespace x;p{color:green}x|p, .c{color:red}", T) },
+	{ name: "SS-default-style-meta the Default-Style meta names the preferred set", html: "<!DOCTYPE html><html><head><meta http-equiv=\"Default-Style\" content=\"b\"><style title=\"a\">p{color:red}</style><style title=\"b\">p{color:green}</style></head><body>" + T + "</body></html>" },
+	{ name: "SS-title-sets a disabled preferred sheet activates no other set", html: "<!DOCTYPE html><html><head><style>p{color:green}</style><style id=\"s\" title=\"a\">p{color:blue}</style><style title=\"b\">p{color:red}</style></head><body>" + T + "<script>document.getElementById(\"s\").sheet.disabled = true</script></body></html>" },
+	{ name: "SS-alternate-of-preferred-set an alternate titled as the preferred set applies", html: "<!DOCTYPE html><html><head><style title=\"a\">p{color:green}</style><link rel=\"alternate stylesheet\" title=\"a\" href=\"a.css\"></head><body>" + T + "</body></html>", files: { "a.css": "p{background-color:yellow}" } },
+	{ name: "SS-disabled-style-sibling a disabled style keeps its place and id", html: "<!DOCTYPE html><html><head></head><body><style id=\"d\">p{color:red}</style>" + T + "<style>style#d + p{color:green}</style><script>document.getElementById(\"d\").sheet.disabled = true</script></body></html>" },
+	{ name: "SS-disabled-link-selector a disabled link keeps its id", html: "<!DOCTYPE html><html><head><link id=\"off\" rel=\"stylesheet\" href=\"a.css\"><style>html:has(#off) p{color:green}</style></head><body>" + T + "<script>document.getElementById(\"off\").sheet.disabled = true</script></body></html>", files: { "a.css": "p{color:red}" } },
 	{ name: "SS-adopted-disabled a disabled adopted sheet does not apply", html: "<!DOCTYPE html><html><head><style>p{color:green}</style></head><body>" + T + "<script>const s = new CSSStyleSheet(); s.replaceSync(\"p{color:red}\"); s.disabled = true; document.adoptedStyleSheets = [s]</script></body></html>" },
 	{ name: "SS-media-attr a print style is kept but not applied", html: "<!DOCTYPE html><html><head><style media=\"print\">p{color:red}</style><style>p{color:green}</style></head><body>" + T + "</body></html>" },
 	{ name: "SS-type-attr text/less is not CSS", html: "<!DOCTYPE html><html><head><style>p{color:green}</style><style type=\"text/less\">p{color:red}</style></head><body>" + T + "</body></html>" },

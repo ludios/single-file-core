@@ -1,3 +1,4 @@
+// Model-output: Claude Fable 5.1
 // Model-output: Claude Opus 5.5
 /*
  * Copyright 2010-2022 Gildas Lormeau
@@ -115,6 +116,9 @@
 	// the value of a shorthand pending a var() substitution once one of its longhands is set apart:
 	// "margin: var(--m); margin-left: 5px" serializes with an empty margin-top
 	const insertedRulesTexts = new WeakMap<CSSRule, string>();
+	// a longhand pending a substitution serializes with an empty value
+	const LOSSY_CSS_TEXT = /:\s*;/;
+	let scratchStylesheet: CSSStyleSheet;
 	const shadowRootsData = new WeakMap<Element, ShadowRoot>();
 
 	init();
@@ -716,8 +720,9 @@
 	// stand in for it
 	function getStylesheetText(stylesheet: CSSStyleSheet): string {
 		return Array.from(stylesheet.cssRules).map(cssRule => {
+			const cssText = cssRule.cssText;
 			const text = insertedRulesTexts.get(cssRule);
-			return text !== undefined && canReplaceCssText(text, cssRule.cssText) ? text : cssRule.cssText;
+			return text !== undefined && LOSSY_CSS_TEXT.test(cssText) && canReplaceCssText(text, cssText) ? text : cssText;
 		}).join("\n");
 	}
 
@@ -726,9 +731,9 @@
 	// nor when the text leaves a block or a comment for the end of the text to close
 	function canReplaceCssText(text: string, cssText: string): boolean {
 		try {
-			const stylesheet = new CSSStyleSheet();
-			originalReplaceSync.apply(stylesheet, [text + "\n*{}"]);
-			return stylesheet.cssRules.length == 2 && stylesheet.cssRules[0].cssText == cssText;
+			scratchStylesheet = scratchStylesheet || new CSSStyleSheet();
+			originalReplaceSync.apply(scratchStylesheet, [text + "\n*{}"]);
+			return scratchStylesheet.cssRules.length == 2 && scratchStylesheet.cssRules[0].cssText == cssText;
 			// eslint-disable-next-line no-unused-vars
 		} catch (error) {
 			return false;

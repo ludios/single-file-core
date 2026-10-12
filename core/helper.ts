@@ -73,6 +73,7 @@ const LAZY_SRC_ATTRIBUTE_NAME = "data-" + SINGLE_FILE_PREFIX + "lazy-loaded-src"
 const STYLESHEET_ATTRIBUTE_NAME = "data-" + SINGLE_FILE_PREFIX + "stylesheet";
 const LINK_STYLESHEET_ATTRIBUTE_NAME = "data-" + SINGLE_FILE_PREFIX + "link-stylesheet";
 const DISABLED_STYLESHEET_ATTRIBUTE_NAME = "data-" + SINGLE_FILE_PREFIX + "disabled-stylesheet";
+const APPLIED_STYLESHEET_ATTRIBUTE_NAME = "data-" + SINGLE_FILE_PREFIX + "applied-stylesheet";
 const DISABLED_NOSCRIPT_ATTRIBUTE_NAME = "data-" + SINGLE_FILE_PREFIX + "disabled-noscript";
 const SELECTED_CONTENT_ATTRIBUTE_NAME = "data-" + SINGLE_FILE_PREFIX + "selected-content";
 const INVALID_ELEMENT_ATTRIBUTE_NAME = "data-" + SINGLE_FILE_PREFIX + "invalid-element";
@@ -236,6 +237,7 @@ export {
 	STYLESHEET_ATTRIBUTE_NAME,
 	LINK_STYLESHEET_ATTRIBUTE_NAME,
 	DISABLED_STYLESHEET_ATTRIBUTE_NAME,
+	APPLIED_STYLESHEET_ATTRIBUTE_NAME,
 	SELECTED_CONTENT_ATTRIBUTE_NAME,
 	INVALID_ELEMENT_ATTRIBUTE_NAME,
 	ASYNC_SCRIPT_ATTRIBUTE_NAME,
@@ -1252,7 +1254,7 @@ function postProcessDoc(doc: Document, markedElements?: Element[] | NodeListOf<E
 		doc.head.querySelectorAll("*:not(base):not(link):not(meta):not(noscript):not(script):not(style):not(template):not(title)").forEach(element => element.removeAttribute("hidden"));
 	}
 	if (!markedElements) {
-		const singleFileAttributes = [REMOVED_CONTENT_ATTRIBUTE_NAME, HIDDEN_FRAME_ATTRIBUTE_NAME, HIDDEN_CONTENT_ATTRIBUTE_NAME, PRESERVED_SPACE_ELEMENT_ATTRIBUTE_NAME, IMAGE_ATTRIBUTE_NAME, POSTER_ATTRIBUTE_NAME, VIDEO_ATTRIBUTE_NAME, CANVAS_ATTRIBUTE_NAME, INPUT_VALUE_ATTRIBUTE_NAME, INPUT_CHECKED_ATTRIBUTE_NAME, SHADOW_ROOT_ATTRIBUTE_NAME, SLOT_ATTRIBUTE_NAME, ASSIGNED_SLOT_ATTRIBUTE_NAME, STYLESHEET_ATTRIBUTE_NAME, LINK_STYLESHEET_ATTRIBUTE_NAME, DISABLED_STYLESHEET_ATTRIBUTE_NAME, ASYNC_SCRIPT_ATTRIBUTE_NAME];
+		const singleFileAttributes = [REMOVED_CONTENT_ATTRIBUTE_NAME, HIDDEN_FRAME_ATTRIBUTE_NAME, HIDDEN_CONTENT_ATTRIBUTE_NAME, PRESERVED_SPACE_ELEMENT_ATTRIBUTE_NAME, IMAGE_ATTRIBUTE_NAME, POSTER_ATTRIBUTE_NAME, VIDEO_ATTRIBUTE_NAME, CANVAS_ATTRIBUTE_NAME, INPUT_VALUE_ATTRIBUTE_NAME, INPUT_CHECKED_ATTRIBUTE_NAME, SHADOW_ROOT_ATTRIBUTE_NAME, SLOT_ATTRIBUTE_NAME, ASSIGNED_SLOT_ATTRIBUTE_NAME, STYLESHEET_ATTRIBUTE_NAME, LINK_STYLESHEET_ATTRIBUTE_NAME, DISABLED_STYLESHEET_ATTRIBUTE_NAME, APPLIED_STYLESHEET_ATTRIBUTE_NAME, ASYNC_SCRIPT_ATTRIBUTE_NAME];
 		markedElements = doc.querySelectorAll(singleFileAttributes.map(name => "[" + name + "]").join(","));
 	}
 	markedElements.forEach(element => {
@@ -1273,6 +1275,7 @@ function postProcessDoc(doc: Document, markedElements?: Element[] | NodeListOf<E
 		element.removeAttribute(STYLESHEET_ATTRIBUTE_NAME);
 		element.removeAttribute(LINK_STYLESHEET_ATTRIBUTE_NAME);
 		element.removeAttribute(DISABLED_STYLESHEET_ATTRIBUTE_NAME);
+		element.removeAttribute(APPLIED_STYLESHEET_ATTRIBUTE_NAME);
 		element.removeAttribute(ASYNC_SCRIPT_ATTRIBUTE_NAME);
 		element.removeAttribute(STYLE_ATTRIBUTE_NAME);
 	});
@@ -1290,20 +1293,28 @@ function markLinkStylesheets(doc: Document, markedElements: Element[]): Element[
 	return linkElements;
 }
 
-// marks the style and link elements of a document or a shadow root whose stylesheet does not apply,
-// for the saved page to leave them out: a disabled sheet, as a script can make one, and in a document,
-// a titled sheet of another stylesheet set than the one that applies, which Chrome does not report as
-// disabled. The set that applies is the one of the first titled sheet that is enabled and not an
-// alternate; an alternate sheet is marked only when disabled, removeUnusedStylesheets deciding about
-// the others
+// Marks the style and link elements of a document or a shadow root whose stylesheet does not apply,
+// for the saved page to make inert: a disabled sheet, as a script can make one, and in a document a
+// titled sheet of another stylesheet set than the preferred one, which the last Default-Style meta
+// names, or else the first titled sheet that is not an alternate, disabled or not (Chrome reports none
+// of this through sheet.disabled). An alternate of the preferred set applies and is marked for the
+// saved page to keep as a plain stylesheet; one a script enabled looks like any other and is lost.
 function markDisabledStylesheets(root: Document | ShadowRoot, markedElements: Element[]): void {
 	const sheets = Array.from(root.styleSheets || []).filter(sheet => sheet.ownerNode && sheet.ownerNode.nodeType == ELEMENT_NODE_TYPE);
-	const setSheets = root.nodeType == DOCUMENT_NODE_TYPE ? sheets.filter(sheet => sheet.title && !(sheet.ownerNode as Element).matches("link[rel~=alternate i]")) : [];
-	const enabledSetSheet = setSheets.find(sheet => !sheet.disabled);
+	const isAlternate = (sheet: CSSStyleSheet) => (sheet.ownerNode as Element).matches("link[rel~=alternate i]");
+	let preferredSet;
+	if (root.nodeType == DOCUMENT_NODE_TYPE) {
+		const metaElements = (root as Document).querySelectorAll("meta[http-equiv=\"default-style\" i][content]");
+		const titledSheet = sheets.find(sheet => sheet.title && !isAlternate(sheet));
+		preferredSet = metaElements.length ? metaElements[metaElements.length - 1].getAttribute("content") : titledSheet && titledSheet.title;
+	}
 	sheets.forEach(sheet => {
-		if (sheet.disabled || (enabledSetSheet && setSheets.includes(sheet) && sheet.title != enabledSetSheet.title)) {
-			const element = sheet.ownerNode as Element;
+		const element = sheet.ownerNode as Element;
+		if (sheet.disabled || (sheet.title && preferredSet !== undefined && sheet.title != preferredSet)) {
 			element.setAttribute(DISABLED_STYLESHEET_ATTRIBUTE_NAME, "");
+			markedElements.push(element);
+		} else if (sheet.title && sheet.title == preferredSet && isAlternate(sheet)) {
+			element.setAttribute(APPLIED_STYLESHEET_ATTRIBUTE_NAME, "");
 			markedElements.push(element);
 		}
 	});

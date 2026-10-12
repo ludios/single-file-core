@@ -878,9 +878,7 @@ class Processor {
 			});
 		}
 		if (this.options.adoptedStyleSheets && this.options.adoptedStyleSheets.length) {
-			const styleElement = this.doc.createElement("style");
-			styleElement.textContent = this.options.adoptedStyleSheets.join("\n");
-			this.doc.body.appendChild(styleElement);
+			appendAdoptedStylesheets(this.doc, this.doc, this.options.adoptedStyleSheets, this.doc.head, this.workStyleElement);
 		}
 	}
 
@@ -1067,7 +1065,11 @@ class Processor {
 				removeElement(element);
 			}
 		});
-		this.doc.querySelectorAll("[" + util.DISABLED_STYLESHEET_ATTRIBUTE_NAME + "]").forEach(element => removeElement(element));
+		// a stylesheet the live page did not apply stays in place for the selectors that see its element,
+		// made inert: a style emptied, a link disabled, which the browser then does not load
+		this.doc.querySelectorAll("style[" + util.DISABLED_STYLESHEET_ATTRIBUTE_NAME + "]").forEach(element => element.textContent = "");
+		this.doc.querySelectorAll("link[" + util.DISABLED_STYLESHEET_ATTRIBUTE_NAME + "]").forEach(element => element.setAttribute("disabled", ""));
+		this.doc.querySelectorAll("link[" + util.APPLIED_STYLESHEET_ATTRIBUTE_NAME + "]").forEach(element => element.setAttribute("rel", element.getAttribute("rel").replace(/alternate/gi, "").trim()));
 		this.processorHelper.removeUnusedStylesheets(this.doc);
 		this.doc.querySelectorAll("link[rel*=stylesheet]:not([href]),link[rel*=stylesheet][href=\"\"]").forEach(element => element.remove());
 		if (this.options.removeHiddenElements) {
@@ -1628,11 +1630,7 @@ class Processor {
 							shadowDoc.body.childNodes.forEach(node => templateElement.appendChild(shadowDoc.importNode(node, true)));
 						}
 						if (shadowRootData.adoptedStyleSheets && shadowRootData.adoptedStyleSheets.length) {
-							shadowRootData.adoptedStyleSheets.forEach(stylesheetContent => {
-								const styleElement = doc.createElement("style");
-								styleElement.textContent = stylesheetContent;
-								templateElement.appendChild(styleElement);
-							});
+							appendAdoptedStylesheets(doc, templateElement, shadowRootData.adoptedStyleSheets, templateElement);
 						}
 						util.fixInvalidNesting(doc, true, { rootElement: templateElement, recreateOnly: true });
 						removeInsertedParagraphs(templateElement);
@@ -1938,6 +1936,30 @@ function normalizeURL(url: string): string {
 		return url;
 	} else {
 		return url.split("#")[0];
+	}
+}
+
+// Writes the adopted stylesheets of a document or a shadow root, which cascade after every stylesheet
+// of the tree, into its last stylesheet element when that is a plain style element, so that no element
+// is added where :last-child or :nth-child() would see one; else as a style element right after the
+// last stylesheet, or in the fallback parent when the tree has none.
+function appendAdoptedStylesheets(doc: Document, root: Document | Element, adoptedStyleSheets: string[], fallbackParent: Element, workStyleElement?: Element): void {
+	const text = adoptedStyleSheets.join("\n");
+	// not into a sheet a later stage takes out: the capture's working one, one the live page did not
+	// apply, or Dark Reader's
+	const stylesheetElements = Array.from(root.querySelectorAll("style:not([" + util.DISABLED_STYLESHEET_ATTRIBUTE_NAME + "]), link[rel*=stylesheet]:not([disabled])"))
+		.filter(element => element !== workStyleElement && !element.matches(DARK_READER_ELEMENTS_SELECTOR));
+	const lastElement = stylesheetElements[stylesheetElements.length - 1];
+	if (lastElement && lastElement.tagName.toUpperCase() == "STYLE" && !lastElement.hasAttribute("media") && !lastElement.hasAttribute("title") && util.isCSSStyleElement(lastElement)) {
+		lastElement.textContent += "\n" + text;
+	} else {
+		const styleElement = doc.createElement("style");
+		styleElement.textContent = text;
+		if (lastElement) {
+			lastElement.after(styleElement);
+		} else {
+			fallbackParent.appendChild(styleElement);
+		}
 	}
 }
 

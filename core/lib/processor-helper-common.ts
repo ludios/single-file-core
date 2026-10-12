@@ -66,7 +66,7 @@ const REGEXP_FONT_TECH_VALUE = /tech\(\s*([^)]*?)\s*\)/;
 const REGEXP_FONT_FORMAT_SUPPORTS = /^(\S+)\s+supports\s+(.+)$/;
 const REGEXP_FONT_SRC = /(.*?)\s*,?$/;
 const REGEXP_URL_FUNCTION_START = /url\(/i;
-const REGEXP_OUTER_WHITESPACE = /^[ \t\n\r\f]+|[ \t\n\r\f]+$/g;
+const REGEXP_OUTER_WHITESPACE = /^[ \t\n\r\f]+|(?<!\\)[ \t\n\r\f]+$/g;
 const CUSTOM_PROPERTY_PREFIX = "--";
 const VAR_FUNCTION_NAME = "var";
 const MEDIA_ALL = "all";
@@ -76,6 +76,7 @@ const OffscreenCanvas = globalThis.OffscreenCanvas;
 const DEFAULT_IMAGE_QUALITY = 0.8;
 const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
 const SKIPPED_TOP_LEVEL_NODE_TYPES = new Set(["Comment", "CDO", "CDC"]);
+const PRELUDE_ENDING_AT_RULE_NAMES = new Set(["media", "supports", "container", "layer", "scope", "starting-style", "font-face", "keyframes", "-webkit-keyframes", "page", "property", "counter-style", "font-feature-values", "font-palette-values", "position-try", "view-transition"]);
 
 let util: Util, cssTree: CssTree;
 
@@ -499,21 +500,24 @@ abstract class ProcessorHelperCommon {
 	// Removes the @import and @namespace rules the browser ignores, which inlining or saving would
 	// bring into effect. Both apply at the top level of a sheet only, in the order @charset, @layer
 	// statements, @import, @namespace (css-cascade-5, css-namespaces-3): a @layer statement after
-	// an import or a namespace, and any other rule, ends the run, while comments count for nothing.
-	// A rule the browser drops, such as an unknown at-rule, ends the run here too.
+	// an import or a namespace, and any other rule the browser accepts, ends the run, while comments,
+	// an ignored import or namespace, and a rule the browser drops (an unknown at-rule, an invalid
+	// selector, a @namespace without a namespace) count for nothing.
 	removeIgnoredPreludeRules(stylesheet: any): void {
 		const honoredRules = new Set();
 		let importAllowed = true, namespaceAllowed = true, layerStatementAllowed = true;
 		for (let item = stylesheet.children.head; item && namespaceAllowed; item = item.next) {
 			const node = item.data;
 			const name = node.type == "Atrule" && decodeName(node.name);
-			if (name == "import" && importAllowed) {
-				honoredRules.add(node);
-				layerStatementAllowed = false;
-			} else if (name == "namespace") {
-				honoredRules.add(node);
-				importAllowed = layerStatementAllowed = false;
-			} else if (!(SKIPPED_TOP_LEVEL_NODE_TYPES.has(node.type) || name == "charset" || (name == "layer" && !node.block && layerStatementAllowed))) {
+			if (name == "import" || name == "namespace") {
+				if (name == "import" ? importAllowed : hasNamespaceName(node)) {
+					honoredRules.add(node);
+					layerStatementAllowed = false;
+					if (name == "namespace") {
+						importAllowed = false;
+					}
+				}
+			} else if (!(SKIPPED_TOP_LEVEL_NODE_TYPES.has(node.type) || name == "charset" || (name == "layer" && !node.block && layerStatementAllowed)) && isAcceptedRule(node)) {
 				importAllowed = namespaceAllowed = false;
 			}
 		}
@@ -862,6 +866,22 @@ function removeFontFaceRules(cssRules: List<CssNodeProbe>): void {
 
 function getUrlFunctions(declarationList: CssNode): Url[] {
 	return cssTree.findAll(declarationList, node => node.type == "Url") as Url[];
+}
+
+// Whether a @namespace rule names a namespace, as `@namespace x url(…)` and `@namespace "…"` do and
+// a bare `@namespace x;`, which the browser drops, does not.
+function hasNamespaceName(node: any): boolean {
+	return Boolean(node.prelude && node.prelude.children && node.prelude.children.some(child => child.type == "Url" || child.type == "String"));
+}
+
+// Whether the browser accepts a top-level rule, as far as can be told: a style rule whose every
+// selector CSS.supports takes (all of them where there is no CSS.supports), or an at-rule it knows.
+function isAcceptedRule(node: any): boolean {
+	if (node.type == "Rule") {
+		const supports = globalThis.CSS && globalThis.CSS.supports;
+		return node.prelude.type != "Raw" && (!supports || !node.prelude.children.some(selector => !globalThis.CSS.supports("selector(" + cssTree.generate(selector) + ")")));
+	}
+	return node.type == "Atrule" && PRELUDE_ENDING_AT_RULE_NAMES.has(decodeName(node.name));
 }
 
 // Returns the Value node of a declaration value, its var() fallbacks parsed too, or null when

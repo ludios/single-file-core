@@ -1,3 +1,4 @@
+// Model-output: Claude Fable 5.1
 // Model-output: Claude Opus 5.5
 // A custom property's computed value is its text as written, only the whitespace around it trimmed,
 // and a style() container query compares that text: `--x: a   b` does not match `style(--x: a b)`.
@@ -30,6 +31,14 @@ for (const [name, content, imageURL] of [
 	check(name + ": an image in a custom property is embedded", content.includes("--bg:url(" + imageURL + ")"), true);
 	check(name + ": an image in a var() fallback is embedded", content.includes("var(--none,url(" + imageURL + "))"), true);
 }
+
+// the value is compared as its tokens where a family name is looked up, as the live page compares it
+const FONT_URL = "https://example.com/f.woff2";
+const FONT_CSS = "@font-face{font-family:\"T\";src:url(f.woff2) format(\"woff2\")}.c{--f:\"T\" /* main */, serif}.c p{font-family:var(--f)}";
+const FONT_PAGE = html("<div class=\"c\"><p>t</p></div>", "<style>" + FONT_CSS + "</style>");
+const fontContent = await capture({ [PAGE_URL]: { body: FONT_PAGE }, [FONT_URL]: { body: new Uint8Array(512).fill(65), contentType: "font/woff2" } },
+	{ url: PAGE_URL, content: FONT_PAGE, removeUnusedFonts: true, usedFonts: [["t", "400", "normal", "normal", "100%"]] });
+check("a face named through a custom property holding a comment is kept", fontContent.includes("@font-face"), true);
 
 if (failed) {
 	console.log("FAILED");

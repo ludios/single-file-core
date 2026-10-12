@@ -274,12 +274,26 @@ function getCustomPropertiesInfo(cssRules: cssTree.List<cssTree.CssNode>, custom
 	});
 }
 
+// The text of a custom property's value as its tokens, comments dropped and whitespace runs made one
+// space: the value is kept as written, newlines and comments included, which a family name is not.
+function getCustomPropertyText(value: cssTree.CssNode): string {
+	if (value.type == "Raw") {
+		try {
+			return cssTree.generate(cssTree.parse(value.value, { context: "value" })).trim();
+			// eslint-disable-next-line no-unused-vars
+		} catch (error) {
+			return value.value.trim();
+		}
+	}
+	return cssTree.generate(value).trim();
+}
+
 function getCustomProperties(declarations: cssTree.List<cssTree.CssNode> | null, customProperties: Map<string, Set<string>>): void {
 	if (declarations) {
 		declarations.forEach(declaration => {
 			if (declaration.type == "Declaration" && declaration.property.match(REGEXP_CUSTOM_PROPERTY_NAME)) {
 				try {
-					const value = cssTree.generate(declaration.value).trim();
+					const value = getCustomPropertyText(declaration.value);
 					if (value) {
 						let values = customProperties.get(declaration.property);
 						if (!values) {

@@ -45,6 +45,7 @@ const NESTING_SELECTOR_TYPE = "NestingSelector";
 const PSEUDO_CLASS_SELECTOR_TYPE = "PseudoClassSelector";
 const ATTRIBUTE_SELECTOR_TYPE = "AttributeSelector";
 const DECLARATION_TYPE = "Declaration";
+const WHITESPACE_TYPE = "WhiteSpace";
 const RAW_TYPE = "Raw";
 const VALUE_TYPE = "Value";
 const IDENTIFIER_TYPE = "Identifier";
@@ -53,6 +54,7 @@ const SELECTOR_TYPE = "Selector";
 const LAYER_NAME = "layer";
 const SCOPE_NAME = "scope";
 const UNCONDITIONAL_AT_RULE_NAMES = new Set([LAYER_NAME, SCOPE_NAME]);
+const NESTED_GROUP_RULE_NAMES = new Set([MEDIA_AT_RULE_NAME, SUPPORTS_AT_RULE_NAME, "container", LAYER_NAME, SCOPE_NAME, "starting-style"]);
 const IMPORT_NAME = "import";
 const FONT_FACE_NAME = "font-face";
 const KEYFRAMES_NAME = "keyframes";
@@ -337,8 +339,7 @@ function minifyRules(stylesheets: Stylesheets, docContext: DocContext): void {
 					scopeStack: [],
 					conditionalStack: getTopConditionalStack(stylesheetInfo),
 					ownerElement: getStylesheetOwnerElement(key),
-					hasDefaultNamespace: hasDefaultNamespace(stylesheetInfo.stylesheet.children),
-					namespacePrefixes: getNamespacePrefixes(stylesheetInfo.stylesheet.children)
+					...namespaceContext(stylesheetInfo.stylesheet.children)
 				}, docContext);
 			}
 		}
@@ -502,7 +503,7 @@ function minifyStylesheetRules(cssRules: cssTree.List<cssTree.CssNode>, styleshe
 			declarationsOrder = undefined;
 		}
 	}
-	removeRules(cssRules, removedRules);
+	removeRules(cssRules, removedRules, docContext);
 }
 
 function minifyRule(ruleData: CssNodeProbe, cssRule: cssTree.ListItem<cssTree.CssNode>, stylesheets: Stylesheets, processingContext: ProcessingContext, removedRules: Set<cssTree.ListItem<cssTree.CssNode>>, docContext: DocContext): void {
@@ -525,12 +526,14 @@ function minifyImportRule(ruleData: cssTree.Atrule, _cssRule: cssTree.ListItem<c
 	const conditionalStack = buildImportConditionalStack(processingContext.conditionalStack, urlNode);
 	const layerSegments = getImportLayerSegments(ruleData, urlNode, docContext);
 	const layerStack = layerSegments ? [...processingContext.layerStack, ...layerSegments] : processingContext.layerStack;
+	const importedNamespaces = namespaceContext(urlNode.importedChildren);
 	minifyStylesheetRules(urlNode.importedChildren, stylesheets, {
 		...processingContext,
 		layerStack,
 		conditionalStack,
-		hasDefaultNamespace: processingContext.hasDefaultNamespace || hasDefaultNamespace(urlNode.importedChildren),
-		namespacePrefixes: getNamespacePrefixes(urlNode.importedChildren)
+		namespacePrefixes: importedNamespaces.namespacePrefixes,
+		// the importer's default namespace reaches the imported rules once they are inlined
+		hasDefaultNamespace: processingContext.hasDefaultNamespace || importedNamespaces.hasDefaultNamespace
 	}, docContext);
 }
 
@@ -677,8 +680,10 @@ function collectScopeBoundaryElements(excludeSelectors: ScopePreludeSelector[], 
 	return boundaries;
 }
 
-function hasDefaultNamespace(cssRules: cssTree.List<cssTree.CssNode>): boolean {
-	return getNamespacePrefixes(cssRules).has("");
+// The namespace state of a sheet's own rules: its declared prefixes, and whether one is the default.
+function namespaceContext(cssRules: cssTree.List<cssTree.CssNode>): { hasDefaultNamespace: boolean, namespacePrefixes: Set<string> } {
+	const namespacePrefixes = getNamespacePrefixes(cssRules);
+	return { hasDefaultNamespace: namespacePrefixes.has(""), namespacePrefixes };
 }
 
 // Returns the prefixes the @namespace rules of a stylesheet declare, the default namespace as "".
@@ -686,12 +691,13 @@ function getNamespacePrefixes(cssRules: cssTree.List<cssTree.CssNode>): Set<stri
 	const prefixes = new Set<string>();
 	for (let cssRule = cssRules.head; cssRule; cssRule = cssRule.next) {
 		const ruleData = cssRule.data;
-		if (ruleData.type === AT_RULE_TYPE && ruleData.name && decodeName(ruleData.name) === NAMESPACE_AT_RULE_NAME) {
-			const prelude = ruleData.prelude && ruleData.prelude.children && ruleData.prelude.children.head;
-			if (prelude && (prelude.data.type === URL_TYPE || prelude.data.type === STRING_TYPE)) {
+		if (ruleData.type === AT_RULE_TYPE && ruleData.name && decodeName(ruleData.name) === NAMESPACE_AT_RULE_NAME && ruleData.prelude && ruleData.prelude.children) {
+			// a prefix declared without a namespace, `@namespace x;`, is dropped by the browser
+			const [first, second] = ruleData.prelude.children.toArray().filter(node => node.type !== WHITESPACE_TYPE);
+			if (first && (first.type === URL_TYPE || first.type === STRING_TYPE)) {
 				prefixes.add("");
-			} else if (prelude && prelude.data.type === IDENTIFIER_TYPE) {
-				prefixes.add(prelude.data.name);
+			} else if (first && first.type === IDENTIFIER_TYPE && second && (second.type === URL_TYPE || second.type === STRING_TYPE)) {
+				prefixes.add(first.name);
 			}
 		}
 	}
@@ -809,7 +815,8 @@ function getRemovableSelectors(ruleData: cssTree.Rule, removedSelectors: Selecto
 // Whether a @scope is nested in the rule at any depth, including in the raw text of the rules
 // css-tree leaves unparsed until the pass reaches them.
 function holdsScope(ruleData: cssTree.Rule): boolean {
-	return Boolean(cssTree.find(ruleData.block, node => (node.type === AT_RULE_TYPE && decodeName(node.name) === SCOPE_NAME) || (node.type === RAW_TYPE && SCOPE_AT_RULE_TEST.test(node.value))));
+	return ruleData.block.children.some(node => node.type !== DECLARATION_TYPE) &&
+		Boolean(cssTree.find(ruleData.block, node => (node.type === AT_RULE_TYPE && decodeName(node.name) === SCOPE_NAME) || (node.type === RAW_TYPE && holdsBlock(node.value) && SCOPE_AT_RULE_TEST.test(node.value))));
 }
 
 function hasNestedRules(ruleData: cssTree.Rule): boolean {
@@ -1572,21 +1579,32 @@ function removeStylesheetEmptyRules(cssRules: cssTree.List<cssTree.CssNode>, doc
 			}
 		}
 	}
-	removeRules(cssRules, removedRules);
+	removeRules(cssRules, removedRules, docContext);
 }
 
-// Removes the rules of a block, except that a rule between two declarations becomes an empty rule: it keeps
-// them in the two rules the browser made of them, which revert-rule tells apart. removedRules are in the
-// order of the block, so the neighbours of each are those left by the removal of the rules before it.
-function removeRules(cssRules: cssTree.List<cssTree.CssNode>, removedRules: Set<cssTree.ListItem<cssTree.CssNode>>): void {
+// Removes the rules of a block, except that a rule between two declarations becomes an empty rule when
+// the browser accepted it: it keeps them in the two rules the browser made of them, which revert-rule
+// tells apart; a rule the browser dropped split nothing. removedRules are in the order of the block, so
+// the neighbours of each are those left by the removal of the rules before it.
+function removeRules(cssRules: cssTree.List<cssTree.CssNode>, removedRules: Set<cssTree.ListItem<cssTree.CssNode>>, docContext: DocContext): void {
 	removedRules.forEach(cssRule => {
 		const { prev, next } = cssRule;
-		if (prev && prev.data.type === DECLARATION_TYPE && next && next.data.type === DECLARATION_TYPE) {
+		if (prev && prev.data.type === DECLARATION_TYPE && next && next.data.type === DECLARATION_TYPE && isAcceptedNestedRule(cssRule.data, docContext)) {
 			cssRule.data = parseCss(EMPTY_NESTED_RULE, STYLESHEET_CONTEXT).children.first;
 		} else {
 			cssRules.remove(cssRule);
 		}
 	});
+}
+
+// Whether the browser keeps a rule nested among declarations as a rule: a style rule whose selectors it
+// supports, or one of the group rules allowed there. A rule whose selectors all went unmatched has lost
+// them, and was supported to get that far.
+function isAcceptedNestedRule(ruleData: cssTree.CssNode, docContext: DocContext): boolean {
+	if (ruleData.type === RULE_TYPE) {
+		return ruleData.prelude.type !== RAW_TYPE && !ruleData.prelude.children.some(selector => !isSelectorSupported(selector, docContext));
+	}
+	return ruleData.type === AT_RULE_TYPE && NESTED_GROUP_RULE_NAMES.has(decodeName(ruleData.name));
 }
 
 function removeUnmatchedSelectors(ruleData: cssTree.Rule, removedSelectors: SelectorItem[], removedRules: Set<cssTree.ListItem<cssTree.CssNode>>, cssRule: cssTree.ListItem<cssTree.CssNode>, docContext: DocContext): boolean {

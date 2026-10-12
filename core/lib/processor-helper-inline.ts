@@ -188,7 +188,8 @@ function getProcessorHelperClass(utilInstance: Util) {
 				scriptElement.textContent = "document.currentScript.remove();addEventListener(\"load\",()=>document.querySelectorAll(\"style[" + DUPLICATE_STYLESHEET_ATTRIBUTE_NAME + "]\").forEach(e=>e.remove()))";
 				doc.body.appendChild(scriptElement);
 			}
-			doc.querySelectorAll("link[rel*=stylesheet]").forEach(linkElement => {
+			// a disabled link stays as it is, which the browser does not load
+			doc.querySelectorAll("link[rel*=stylesheet]:not([disabled])").forEach(linkElement => {
 				const stylesheetInfo = stylesheets.get(linkElement);
 				if (stylesheetInfo) {
 					stylesheets.delete(linkElement);
