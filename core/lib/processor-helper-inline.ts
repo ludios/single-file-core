@@ -35,7 +35,6 @@ const clearTimeout = globalThis.clearTimeout;
 const Image = globalThis.Image;
 
 const ABOUT_BLANK_URI = "about:blank";
-const UTF8_CHARSET = "utf-8";
 const DATA_URI_PREFIX = "data:";
 const DEFAULT_FONT_WEIGHT = 400;
 const FONT_KEY_FAMILY_INDEX = 0;
@@ -324,7 +323,7 @@ function getProcessorHelperClass(utilInstance: Util) {
 			}
 		}
 
-		async processFont(resourceURL: string, urlNode: cssTree.Url, originalResourceURL: string, baseURI: string, options: CaptureOptions, resources: InlineResources, batchRequest: BatchRequest): Promise<void> {
+		async processFont(resourceURL: string, urlNode: cssTree.Url, originalResourceURL: string, baseURI: string, options: CaptureOptions, resources: InlineResources, batchRequest: BatchRequest<string>): Promise<void> {
 			let { content } = await batchRequest.addURL(resourceURL, {
 				asBinary: true,
 				expectedType: "font",
@@ -345,7 +344,7 @@ function getProcessorHelperClass(utilInstance: Util) {
 			}
 		}
 
-		async processStyle(ruleData: cssTree.CssNode, options: CaptureOptions, resources: InlineResources, batchRequest: BatchRequest): Promise<void> {
+		async processStyle(ruleData: cssTree.CssNode, options: CaptureOptions, resources: InlineResources, batchRequest: BatchRequest<string>): Promise<void> {
 			const urls = getUrlFunctions(ruleData);
 			await Promise.all(urls.map(async urlNode => {
 				const originalResourceURL = urlNode.value;
@@ -367,7 +366,7 @@ function getProcessorHelperClass(utilInstance: Util) {
 			}));
 		}
 
-		async processAttribute(doc: Document, resourceElements: Iterable<Element>, attributeName: string, baseURI: string, options: CaptureOptions, expectedType: string, resources: InlineResources, removeElementIfMissing: boolean, batchRequest: BatchRequest): Promise<void> {
+		async processAttribute(doc: Document, resourceElements: Iterable<Element>, attributeName: string, baseURI: string, options: CaptureOptions, expectedType: string, resources: InlineResources, removeElementIfMissing: boolean, batchRequest: BatchRequest<string>): Promise<void> {
 			await Promise.all(Array.from(resourceElements).map(async (resourceElement: HTMLElement | SVGElement) => {
 				let resourceURL = resourceElement.getAttribute(attributeName);
 				if (resourceURL) {
@@ -461,7 +460,7 @@ function getProcessorHelperClass(utilInstance: Util) {
 			}));
 		}
 
-		async processImageSrcset(resourceURL: string, srcsetValue: SrcsetCandidate, options: CaptureOptions, resources: InlineResources, batchRequest: BatchRequest, resourceElement: Element): Promise<string> {
+		async processImageSrcset(resourceURL: string, srcsetValue: SrcsetCandidate, options: CaptureOptions, resources: InlineResources, batchRequest: BatchRequest<string>, resourceElement: Element): Promise<string> {
 			let { content } = await batchRequest.addURL(resourceURL, { asBinary: true, expectedType: "image", referrerPolicy: getReferrerPolicy(resourceElement) });
 			const forbiddenPrefixFound = PREFIXES_FORBIDDEN_DATA_URI.filter(prefixDataURI => content.startsWith(prefixDataURI)).length;
 			if (forbiddenPrefixFound) {
@@ -501,44 +500,29 @@ function getProcessorHelperClass(utilInstance: Util) {
 			return {};
 		}
 
-		async processScript(element: Element, resourceURL: string, options: CaptureOptions, charset: string, batchRequest: BatchRequest): Promise<void> {
+		async processScript(element: Element, resourceURL: string, options: CaptureOptions, charset: string, batchRequest: BatchRequest<string>): Promise<void> {
 			let content = getUpdatedResourceContent(resourceURL, options);
 			if (content) {
 				content = await toDataURI(content, "text/javascript", charset);
 			} else {
 				const result = await batchRequest.addURL(resourceURL, {
 					asBinary: true,
-					inline: true,
-					charset: charset != UTF8_CHARSET && charset,
-					maxResourceSize: options.maxResourceSize,
-					maxResourceSizeEnabled: options.maxResourceSizeEnabled,
-					frameId: options.windowId,
-					resourceReferrer: options.resourceReferrer,
 					referrerPolicy: getReferrerPolicy(element),
 					baseURI: options.baseURI,
 					blockMixedContent: options.blockMixedContent,
-					expectedType: "script",
-					acceptHeaders: options.acceptHeaders,
-					networkTimeout: options.networkTimeout
+					expectedType: "script"
 				});
 				content = result.content;
 			}
 			element.setAttribute("src", content);
 		}
 
-		async processWorklet(scriptElement: HTMLScriptElement, resourceURL: string, workletOptions: unknown, options: CaptureOptions, charset: string, batchRequest: BatchRequest): Promise<void> {
+		async processWorklet(scriptElement: HTMLScriptElement, resourceURL: string, workletOptions: unknown, options: CaptureOptions, charset: string, batchRequest: BatchRequest<string>): Promise<void> {
 			let { content } = await batchRequest.addURL(resourceURL, {
 				asBinary: true,
-				charset: charset != UTF8_CHARSET && charset,
-				maxResourceSize: options.maxResourceSize,
-				maxResourceSizeEnabled: options.maxResourceSizeEnabled,
-				frameId: options.windowId,
-				resourceReferrer: options.resourceReferrer,
 				baseURI: options.baseURI,
 				blockMixedContent: options.blockMixedContent,
-				expectedType: "script",
-				acceptHeaders: options.acceptHeaders,
-				networkTimeout: options.networkTimeout
+				expectedType: "script"
 			});
 			if (workletOptions) {
 				scriptElement.textContent += `  CSS.paintWorklet.addModule("${content}", ${JSON.stringify(workletOptions)});\n`;

@@ -27,7 +27,7 @@ import {
 	getProcessorHelperClass,
 	cssTree
 } from "./processor-helper.ts";
-import type { CaptureOptions, FrameData, ImageInfo, Manifest, ManifestData, ManifestEntry, ManifestFrame, PageData, Resources, Stylesheets } from "./types.ts";
+import type { CaptureOptions, ContentFetchOptions, FrameData, ImageInfo, Manifest, ManifestData, ManifestEntry, ManifestFrame, PageData, Resources, Stylesheets } from "./types.ts";
 import type { ProcessorHelperCommon } from "./lib/processor-helper-common.ts";
 import type { Util } from "./util.ts";
 
@@ -396,10 +396,24 @@ class Runner {
 // ------------
 // BatchRequest
 // ------------
-type RequestCallbacks = { resolve: (value: any) => void; reject: (reason?: any) => void };
+// What a batched fetch resolves with: the resource's content (see FetchResponse's data), its rank
+// in the batch, which names the archived file, and the content type and extension of that file.
+interface BatchResponse<TContent = string | Uint8Array<ArrayBuffer>> {
+	content?: TContent;
+	indexResource: number;
+	contentType?: string;
+	extension: string;
+}
 
-class BatchRequest {
-	declare requests: Map<string, RequestCallbacks[]>;
+type BatchRequestOptions = Pick<ContentFetchOptions, "asBinary" | "expectedType" | "baseURI" | "blockMixedContent" | "contentType" | "referrerPolicy" | "stylesheetURL" | "stylesheetReferrerPolicy">;
+
+type RequestCallbacks<TContent> = { resolve: (value: BatchResponse<TContent>) => void; reject: (reason?: Error) => void };
+
+// The resource fetches of a stage, run together once all are known. TContent is what a resource
+// requested as binary comes back as: its bytes in the archive mode, a data URI of them in the inline
+// mode; each helper names its own.
+class BatchRequest<TContent extends string | Uint8Array<ArrayBuffer> = string | Uint8Array<ArrayBuffer>> {
+	declare requests: Map<string, RequestCallbacks<TContent>[]>;
 	declare cancelled: boolean;
 	declare running: boolean;
 
@@ -407,7 +421,9 @@ class BatchRequest {
 		this.requests = new Map();
 	}
 
-	addURL(resourceURL: string, { asBinary, expectedType, baseURI, blockMixedContent, contentType, referrerPolicy, stylesheetURL, stylesheetReferrerPolicy }: any = {}): Promise<any> {
+	addURL(resourceURL: string, options: BatchRequestOptions & { asBinary: true }): Promise<BatchResponse<TContent>>;
+	addURL(resourceURL: string, options?: BatchRequestOptions & { asBinary?: false }): Promise<BatchResponse<string>>;
+	addURL(resourceURL: string, { asBinary, expectedType, baseURI, blockMixedContent, contentType, referrerPolicy, stylesheetURL, stylesheetReferrerPolicy }: BatchRequestOptions = {}): Promise<BatchResponse<TContent | string>> {
 		return new Promise((resolve, reject) => {
 			const requestKey = JSON.stringify([resourceURL, asBinary, expectedType, baseURI, blockMixedContent, contentType, referrerPolicy, stylesheetURL, stylesheetReferrerPolicy]);
 			let resourceRequests = this.requests.get(requestKey);
@@ -435,7 +451,7 @@ class BatchRequest {
 		const resourceURLs = [...this.requests.keys()];
 		let indexResource = 0;
 		return Promise.all(resourceURLs.map(async requestKey => {
-			const [resourceURL, asBinary, expectedType, baseURI, blockMixedContent, contentType, referrerPolicy, stylesheetURL, stylesheetReferrerPolicy] = JSON.parse(requestKey);
+			const [resourceURL, asBinary, expectedType, baseURI, blockMixedContent, contentType, referrerPolicy, stylesheetURL, stylesheetReferrerPolicy]: [string, boolean, string, string, boolean, string, ReferrerPolicy, string, string] = JSON.parse(requestKey);
 			const resourceRequests = this.requests.get(requestKey);
 			try {
 				const currentIndexResource = indexResource;
@@ -464,7 +480,7 @@ class BatchRequest {
 				if (!this.cancelled) {
 					const extension = util.getContentTypeExtension(content.contentType) || util.getFilenameExtension(resourceURL, options.filenameReplacedCharacters, options.filenameReplacementCharacter, options.filenameReplacementCharacters);
 					resourceRequests.forEach(callbacks => {
-						callbacks.resolve({ content: content.data, indexResource: currentIndexResource, contentType: content.contentType, extension });
+						callbacks.resolve({ content: content.data as TContent, indexResource: currentIndexResource, contentType: content.contentType, extension });
 					});
 				}
 			} catch (error) {
@@ -538,7 +554,7 @@ class Processor {
 	declare fontTests: Map<string, boolean>;
 	declare frameManifests: ManifestFrame[];
 	declare startDate: Date;
-	declare maffMetaDataPromise: Promise<any>;
+	declare maffMetaDataPromise: Promise<BatchResponse<string>>;
 	declare maxResources: number;
 	declare doc: Document;
 	declare workStyleElement: HTMLStyleElement;

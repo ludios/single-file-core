@@ -371,7 +371,7 @@ abstract class ProcessorHelperCommon {
 		element.style.setProperty("background-attachment", "scroll", "important");
 	}
 
-	async getStylesheetContent(resourceURL: string, options: CaptureOptions, stylesheetReferrer: StylesheetReferrer = {}): Promise<FetchResponse> {
+	async getStylesheetContent(resourceURL: string, options: CaptureOptions, stylesheetReferrer: StylesheetReferrer = {}): Promise<FetchResponse<string>> {
 		const content = await util.getContent(resourceURL, {
 			inline: !options.compressContent,
 			maxResourceSize: options.maxResourceSize,

@@ -95,8 +95,10 @@ const Blob = globalThis.Blob;
 const TextDecoder = globalThis.TextDecoder;
 const URLSearchParams = globalThis.URLSearchParams;
 
-interface FetchResponse {
-	data?: any;
+// A fetched resource: `data` is its text, or in the inline mode its data URI, or its bytes when
+// fetched as binary outside the inline mode; undefined when the fetch failed outside the inline mode.
+interface FetchResponse<TData = string | Uint8Array<ArrayBuffer>> {
+	data?: TData;
 	resourceURL: string;
 	charset?: string;
 	contentType?: string;
@@ -181,7 +183,7 @@ function getInstance(utilOptions?: UtilOptions) {
 		getFixInvalidNestingSource(): string {
 			return helper.fixInvalidNesting.toString().replace(/\s+/g, " ");
 		},
-		async digest(algo: string, text: string | Uint8Array | ArrayBuffer): Promise<string> {
+		async digest(algo: string, text: string | Uint8Array<ArrayBuffer> | ArrayBuffer): Promise<string> {
 			return helper.digest(algo, text);
 		},
 		getContentSize(content: BlobPart): number {
@@ -285,6 +287,11 @@ function getInstance(utilOptions?: UtilOptions) {
 		getPosterDataURI: helper.getPosterDataURI
 	};
 
+	// Fetches a resource as text, or with asBinary as its bytes, which the inline mode makes a data URI of.
+	function getContent(resourceURL: string, options: ContentFetchOptions & { asBinary?: false }): Promise<FetchResponse<string>>;
+	function getContent(resourceURL: string, options: ContentFetchOptions & { inline: true }): Promise<FetchResponse<string>>;
+	function getContent(resourceURL: string, options: ContentFetchOptions & { asBinary: true, inline?: false }): Promise<FetchResponse<Uint8Array<ArrayBuffer>>>;
+	function getContent(resourceURL: string, options: ContentFetchOptions): Promise<FetchResponse>;
 	async function getContent(resourceURL: string, options: ContentFetchOptions): Promise<FetchResponse> {
 		const entry: ManifestEntry = options.manifestEntries && !resourceURL.startsWith(DATA_URI_PREFIX) ? { url: resourceURL, role: options.expectedType || EXPECTED_TYPE_DOCUMENT, outcome: MANIFEST_OUTCOME_FAILED } : undefined;
 		const content = await fetchContent(resourceURL, options, entry);
@@ -496,16 +503,20 @@ async function getFailedFetchResponse(resourceURL: string, options: ContentFetch
 	return response;
 }
 
-async function getFetchResponse(resourceURL: string, options: ContentFetchOptions, data?: any, charset?: string, contentType?: string): Promise<FetchResponse> {
-	if (data) {
+// Builds the response of a fetch from its body: the bytes decoded as text, or as binary, the bytes
+// themselves or a data URI of them in the inline mode. Without a body, the inline mode gets an
+// empty resource.
+async function getFetchResponse(resourceURL: string, options: ContentFetchOptions, buffer?: ArrayBuffer, charset?: string, contentType?: string): Promise<FetchResponse> {
+	let data: string | Uint8Array<ArrayBuffer>;
+	if (buffer) {
 		if (options.asBinary) {
 			if (options.inline) {
-				data = await helper.getDataURI(new Blob([data], { type: contentType + (options.charset ? ";charset=" + options.charset : "") }));
+				data = await helper.getDataURI(new Blob([buffer], { type: contentType + (options.charset ? ";charset=" + options.charset : "") }));
 			} else {
-				data = new Uint8Array(data);
+				data = new Uint8Array(buffer);
 			}
 		} else {
-			const firstBytes = new Uint8Array(data.slice(0, 4));
+			const firstBytes = new Uint8Array(buffer.slice(0, 4));
 			if (firstBytes[0] == 132 && firstBytes[1] == 49 && firstBytes[2] == 149 && firstBytes[3] == 51) {
 				charset = "gb18030";
 			} else if (firstBytes[0] == 255 && firstBytes[1] == 254) {
@@ -514,11 +525,11 @@ async function getFetchResponse(resourceURL: string, options: ContentFetchOption
 				charset = "utf-16be";
 			}
 			try {
-				data = new TextDecoder(charset).decode(data);
+				data = new TextDecoder(charset).decode(buffer);
 				// eslint-disable-next-line no-unused-vars
 			} catch (error) {
 				charset = "utf-8";
-				data = new TextDecoder(charset).decode(data);
+				data = new TextDecoder(charset).decode(buffer);
 			}
 			data = data.replace(/^\ufeff/, "");
 		}
@@ -684,6 +695,6 @@ function guessMIMEType(expectedType: string, buffer: ArrayBuffer): string {
 	}
 }
 
-function log(...args: any[]): void {
+function log(...args: unknown[]): void {
 	console.log("S-File <browser>", ...args); // eslint-disable-line no-console
 }

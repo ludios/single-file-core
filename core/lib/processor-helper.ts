@@ -32,7 +32,6 @@ const FontFace = globalThis.FontFace;
 const Blob = globalThis.Blob;
 
 const ABOUT_BLANK_URI = "about:blank";
-const UTF8_CHARSET = "utf-8";
 const SCRIPT_TAG_FOUND = /<script/gi;
 const NOSCRIPT_TAG_FOUND = /<noscript/gi;
 const CANVAS_TAG_FOUND = /<canvas/gi;
@@ -334,7 +333,7 @@ function getProcessorHelperClass(utilInstance: Util) {
 			resources.frames.set(frameWindowId, { name, content: pageData.content, resources: pageData.resources, url: frameData.url, title: pageData.title });
 		}
 
-		async processFont(resourceURL: string, urlNode: cssTree.Url, originalResourceURL: string, baseURI: string, options: CaptureOptions, resources: ArchiveResources, batchRequest: BatchRequest): Promise<void> {
+		async processFont(resourceURL: string, urlNode: cssTree.Url, originalResourceURL: string, baseURI: string, options: CaptureOptions, resources: ArchiveResources, batchRequest: BatchRequest<Uint8Array<ArrayBuffer>>): Promise<void> {
 			let { content, extension, indexResource, contentType } = await batchRequest.addURL(resourceURL, {
 				asBinary: true,
 				expectedType: "font",
@@ -416,7 +415,7 @@ function getProcessorHelperClass(utilInstance: Util) {
 			}
 		}
 
-		async processStyle(ruleData: cssTree.CssNode, options: CaptureOptions, resources: ArchiveResources, batchRequest: BatchRequest): Promise<void> {
+		async processStyle(ruleData: cssTree.CssNode, options: CaptureOptions, resources: ArchiveResources, batchRequest: BatchRequest<Uint8Array<ArrayBuffer>>): Promise<void> {
 			const urls = getUrlFunctions(ruleData);
 			await Promise.all(urls.map(async urlNode => {
 				const originalResourceURL = urlNode.value;
@@ -441,7 +440,7 @@ function getProcessorHelperClass(utilInstance: Util) {
 			}));
 		}
 
-		async processAttribute(doc: Document, resourceElements: Iterable<Element>, attributeName: string, baseURI: string, options: CaptureOptions, expectedType: string, resources: ArchiveResources, removeElementIfMissing: boolean, batchRequest: BatchRequest): Promise<void> {
+		async processAttribute(doc: Document, resourceElements: Iterable<Element>, attributeName: string, baseURI: string, options: CaptureOptions, expectedType: string, resources: ArchiveResources, removeElementIfMissing: boolean, batchRequest: BatchRequest<Uint8Array<ArrayBuffer>>): Promise<void> {
 			await Promise.all(Array.from(resourceElements).map(async (resourceElement: HTMLElement | SVGElement) => {
 				let resourceURL = resourceElement.getAttribute(attributeName);
 				if (resourceURL) {
@@ -466,7 +465,7 @@ function getProcessorHelperClass(utilInstance: Util) {
 								}
 								if (testValidURL(resourceURL) || generatedDataURI) {
 									const declaredContentType = ["OBJECT", "EMBED"].includes(resourceElement.tagName.toUpperCase()) ? resourceElement.getAttribute("type") : "";
-									let { content, indexResource, extension, contentType, charset } = await batchRequest.addURL(resourceURL,
+									let { content, indexResource, extension, contentType } = await batchRequest.addURL(resourceURL,
 										{ asBinary: true, expectedType, contentType: declaredContentType, referrerPolicy: getReferrerPolicy(resourceElement) });
 									if (originURL) {
 										if (this.testEmptyResource(content)) {
@@ -498,7 +497,7 @@ function getProcessorHelperClass(utilInstance: Util) {
 										}
 									}
 									if (options.imageReductionFactor > 1 && expectedType == "image" && attributeName != "background") {
-										const dataURI = await resizeImage(doc, await toDataURI(new Blob([content], { type: contentType }), charset), options, resourceElement);
+										const dataURI = await resizeImage(doc, await toDataURI(new Blob([content], { type: contentType })), options, resourceElement);
 										content = (await util.getContent(dataURI, { asBinary: true })).data;
 									}
 									if (removeElementIfMissing && this.testEmptyResource(content)) {
@@ -519,10 +518,10 @@ function getProcessorHelperClass(utilInstance: Util) {
 			}));
 		}
 
-		async processImageSrcset(resourceURL: string, srcsetValue: SrcsetCandidate, options: CaptureOptions, resources: ArchiveResources, batchRequest: BatchRequest, resourceElement: Element): Promise<string> {
-			let { content, indexResource, extension, contentType, charset } = await batchRequest.addURL(resourceURL, { asBinary: true, expectedType: "image", referrerPolicy: getReferrerPolicy(resourceElement) });
+		async processImageSrcset(resourceURL: string, srcsetValue: SrcsetCandidate, options: CaptureOptions, resources: ArchiveResources, batchRequest: BatchRequest<Uint8Array<ArrayBuffer>>, resourceElement: Element): Promise<string> {
+			let { content, indexResource, extension, contentType } = await batchRequest.addURL(resourceURL, { asBinary: true, expectedType: "image", referrerPolicy: getReferrerPolicy(resourceElement) });
 			if (options.imageReductionFactor > 1 && !this.testEmptyResource(content)) {
-				const dataURI = await resizeImage(resourceElement.ownerDocument, await toDataURI(new Blob([content], { type: contentType }), charset), options, resourceElement);
+				const dataURI = await resizeImage(resourceElement.ownerDocument, await toDataURI(new Blob([content], { type: contentType })), options, resourceElement);
 				content = (await util.getContent(dataURI, { asBinary: true })).data;
 			}
 			const name = this.testEmptyResource(content) ? util.EMPTY_RESOURCE : "images/" + indexResource + extension;
@@ -571,22 +570,15 @@ function getProcessorHelperClass(utilInstance: Util) {
 			};
 		}
 
-		async processScript(element: Element, resourceURL: string, options: CaptureOptions, charset: string, batchRequest: BatchRequest, resources: ArchiveResources): Promise<void> {
-			let { content, indexResource, extension, contentType } = await batchRequest.addURL(resourceURL, {
+		async processScript(element: Element, resourceURL: string, options: CaptureOptions, charset: string, batchRequest: BatchRequest<Uint8Array<ArrayBuffer>>, resources: ArchiveResources): Promise<void> {
+			const { content: fetchedContent, indexResource, extension, contentType } = await batchRequest.addURL(resourceURL, {
 				asBinary: true,
-				charset: charset != UTF8_CHARSET && charset,
-				maxResourceSize: options.maxResourceSize,
-				maxResourceSizeEnabled: options.maxResourceSizeEnabled,
-				frameId: options.windowId,
-				resourceReferrer: options.resourceReferrer,
 				referrerPolicy: getReferrerPolicy(element),
 				baseURI: options.baseURI,
 				blockMixedContent: options.blockMixedContent,
-				expectedType: "script",
-				acceptHeaders: options.acceptHeaders,
-				networkTimeout: options.networkTimeout
+				expectedType: "script"
 			});
-			content = getUpdatedResourceContent(resourceURL, options) || content;
+			const content = getUpdatedResourceContent(resourceURL, options) || fetchedContent;
 			// the extension is taken from the URL when the content type is not in the map, and a
 			// script URL says nothing about the content: a module served as text/javascript from a
 			// ".ts" URL was named ".ts", stored uncompressed and served back as video/mp2t, which
@@ -597,19 +589,12 @@ function getProcessorHelperClass(utilInstance: Util) {
 			resources.scripts.set(indexResource, { name, content, extension, contentType, url: resourceURL });
 		}
 
-		async processWorklet(scriptElement: HTMLScriptElement, resourceURL: string, workletOptions: unknown, options: CaptureOptions, charset: string, batchRequest: BatchRequest, resources: ArchiveResources): Promise<void> {
+		async processWorklet(scriptElement: HTMLScriptElement, resourceURL: string, workletOptions: unknown, options: CaptureOptions, charset: string, batchRequest: BatchRequest<Uint8Array<ArrayBuffer>>, resources: ArchiveResources): Promise<void> {
 			let { content, indexResource, extension, contentType } = await batchRequest.addURL(resourceURL, {
 				asBinary: true,
-				charset: charset != UTF8_CHARSET && charset,
-				maxResourceSize: options.maxResourceSize,
-				maxResourceSizeEnabled: options.maxResourceSizeEnabled,
-				frameId: options.windowId,
-				resourceReferrer: options.resourceReferrer,
 				baseURI: options.baseURI,
 				blockMixedContent: options.blockMixedContent,
-				expectedType: "script",
-				acceptHeaders: options.acceptHeaders,
-				networkTimeout: options.networkTimeout
+				expectedType: "script"
 			});
 			const name = "scripts/" + indexResource + SCRIPT_EXTENSION;
 			if (workletOptions) {

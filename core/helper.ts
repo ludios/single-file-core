@@ -714,7 +714,7 @@ function fixInvalidNesting(document, NESTING_TRACK_ID_ATTRIBUTE_NAME, preventCle
 	});
 	if (!preventCleanup) {
 		roots.forEach(root => {
-			const elements: any[] = Array.from(root.querySelectorAll("[" + NESTING_TRACK_ID_ATTRIBUTE_NAME + "]"));
+			const elements: Element[] = Array.from(root.querySelectorAll("[" + NESTING_TRACK_ID_ATTRIBUTE_NAME + "]"));
 			if (root.getAttribute && root.getAttribute(NESTING_TRACK_ID_ATTRIBUTE_NAME)) {
 				elements.push(root);
 			}
@@ -906,7 +906,7 @@ function getElementsInfo(win: Window & typeof globalThis, doc: Document, element
 				if (shadowRoot.slotAssignment == "manual") {
 					shadowRootInfo.slotAssignment = shadowRoot.slotAssignment;
 					shadowRoot.querySelectorAll("slot").forEach((slotElement, indexSlot) => {
-						slotElement.setAttribute(SLOT_ATTRIBUTE_NAME, indexSlot as any);
+						slotElement.setAttribute(SLOT_ATTRIBUTE_NAME, String(indexSlot));
 						data.markedElements.push(slotElement);
 						slotElement.assignedNodes().filter(node => node.nodeType == ELEMENT_NODE_TYPE).forEach((node: Element, indexNode) => {
 							node.setAttribute(ASSIGNED_SLOT_ATTRIBUTE_NAME, indexSlot + ASSIGNED_SLOT_SEPARATOR + indexNode);
@@ -975,17 +975,18 @@ function isBlankCanvas(doc: Document, element: HTMLCanvasElement, dataURI: strin
 	return blankElement.toDataURL("image/png") == dataURI;
 }
 
-function getResourcesInfo(win: Window, doc: Document, element: any, options: CaptureOptions, data: ElementsInfo, elementHidden: boolean, computedStyle: CSSStyleDeclaration): void {
+function getResourcesInfo(win: Window, doc: Document, element: Element, options: CaptureOptions, data: ElementsInfo, elementHidden: boolean, computedStyle: CSSStyleDeclaration): void {
 	const tagName = element.tagName && element.tagName.toUpperCase();
 	if (tagName == "CANVAS") {
-		const canvasComputedStyle = computedStyle || getComputedStyle(win, element);
+		const canvasElement = element as HTMLCanvasElement;
+		const canvasComputedStyle = computedStyle || getComputedStyle(win, canvasElement);
 		const canvasData: CanvasInfo = {
 			backgroundColor: canvasComputedStyle && canvasComputedStyle.getPropertyValue("background-color")
 		};
 		try {
-			const dataURI = element.toDataURL("image/png");
-			const backgroundImage = canvasComputedStyle ? canvasComputedStyle.getPropertyValue("background-image") : element.style.getPropertyValue("background-image");
-			if (backgroundImage && backgroundImage != "none" && isBlankCanvas(doc, element, dataURI)) {
+			const dataURI = canvasElement.toDataURL("image/png");
+			const backgroundImage = canvasComputedStyle ? canvasComputedStyle.getPropertyValue("background-image") : canvasElement.style.getPropertyValue("background-image");
+			if (backgroundImage && backgroundImage != "none" && isBlankCanvas(doc, canvasElement, dataURI)) {
 				canvasData.blank = true;
 			} else {
 				canvasData.dataURI = dataURI;
@@ -995,56 +996,58 @@ function getResourcesInfo(win: Window, doc: Document, element: any, options: Cap
 			// ignored
 		}
 		data.canvases.push(canvasData);
-		element.setAttribute(CANVAS_ATTRIBUTE_NAME, data.canvases.length - 1);
-		data.markedElements.push(element);
+		canvasElement.setAttribute(CANVAS_ATTRIBUTE_NAME, String(data.canvases.length - 1));
+		data.markedElements.push(canvasElement);
 	}
 	if (tagName == "IMG") {
+		const imageElement = element as HTMLImageElement;
 		const imageData: ImageInfo = {
 			currentSrc: elementHidden ?
 				EMPTY_RESOURCE :
-				(options.loadDeferredContent && element.getAttribute(LAZY_SRC_ATTRIBUTE_NAME)) || element.currentSrc
+				(options.loadDeferredContent && imageElement.getAttribute(LAZY_SRC_ATTRIBUTE_NAME)) || imageElement.currentSrc
 		};
 		if (!elementHidden && options.removeAlternativeImages) {
-			imageData.kept = getKeptImage(win, element, imageData.currentSrc);
+			imageData.kept = getKeptImage(win, imageElement, imageData.currentSrc);
 		}
 		data.images.push(imageData);
-		element.setAttribute(IMAGE_ATTRIBUTE_NAME, data.images.length - 1);
-		data.markedElements.push(element);
-		element.removeAttribute(LAZY_SRC_ATTRIBUTE_NAME);
-		computedStyle = computedStyle || getComputedStyle(win, element);
+		imageElement.setAttribute(IMAGE_ATTRIBUTE_NAME, String(data.images.length - 1));
+		data.markedElements.push(imageElement);
+		imageElement.removeAttribute(LAZY_SRC_ATTRIBUTE_NAME);
+		computedStyle = computedStyle || getComputedStyle(win, imageElement);
 		if (computedStyle) {
-			imageData.size = getSize(win, element, computedStyle);
+			imageData.size = getSize(win, imageElement, computedStyle);
 		}
 	}
 	if (tagName == "VIDEO") {
-		const src = element.currentSrc;
+		const videoElement = element as HTMLVideoElement;
+		const src = videoElement.currentSrc;
 		if (src && !src.startsWith("blob:") && !src.startsWith("data:")) {
-			const computedStyle = getComputedStyle(win, element.parentNode);
+			const computedStyle = getComputedStyle(win, videoElement.parentElement);
 			data.videos.push({
 				positionParent: computedStyle && computedStyle.getPropertyValue("position"),
 				src,
 				size: {
-					pxWidth: element.clientWidth,
-					pxHeight: element.clientHeight,
-					videoWidth: element.videoWidth,
-					videoHeight: element.videoHeight
+					pxWidth: videoElement.clientWidth,
+					pxHeight: videoElement.clientHeight,
+					videoWidth: videoElement.videoWidth,
+					videoHeight: videoElement.videoHeight
 				},
-				currentTime: element.currentTime
+				currentTime: videoElement.currentTime
 			});
-			element.setAttribute(VIDEO_ATTRIBUTE_NAME, data.videos.length - 1);
+			videoElement.setAttribute(VIDEO_ATTRIBUTE_NAME, String(data.videos.length - 1));
 		}
-		if (options.blockVideos && !element.getAttribute("poster")) {
+		if (options.blockVideos && !videoElement.getAttribute("poster")) {
 			const canvasElement = doc.createElement("canvas");
 			const context = canvasElement.getContext("2d");
-			canvasElement.width = element.videoWidth;
-			canvasElement.height = element.videoHeight;
+			canvasElement.width = videoElement.videoWidth;
+			canvasElement.height = videoElement.videoHeight;
 			try {
-				context.drawImage(element, 0, 0, canvasElement.width, canvasElement.height);
+				context.drawImage(videoElement, 0, 0, canvasElement.width, canvasElement.height);
 				const posterDataURI = getPosterDataURI(canvasElement);
 				if (posterDataURI) {
 					data.posters.push(posterDataURI);
-					element.setAttribute(POSTER_ATTRIBUTE_NAME, data.posters.length - 1);
-					data.markedElements.push(element);
+					videoElement.setAttribute(POSTER_ATTRIBUTE_NAME, String(data.posters.length - 1));
+					data.markedElements.push(videoElement);
 				}
 				// eslint-disable-next-line no-unused-vars
 			} catch (error) {
@@ -1059,17 +1062,18 @@ function getResourcesInfo(win: Window, doc: Document, element: any, options: Cap
 		}
 	}
 	if (tagName == "INPUT") {
-		if (element.type != "password") {
-			element.setAttribute(INPUT_VALUE_ATTRIBUTE_NAME, element.value);
-			data.markedElements.push(element);
+		const inputElement = element as HTMLInputElement;
+		if (inputElement.type != "password") {
+			inputElement.setAttribute(INPUT_VALUE_ATTRIBUTE_NAME, inputElement.value);
+			data.markedElements.push(inputElement);
 		}
-		if (element.type == "radio" || element.type == "checkbox") {
-			element.setAttribute(INPUT_CHECKED_ATTRIBUTE_NAME, element.checked);
-			data.markedElements.push(element);
+		if (inputElement.type == "radio" || inputElement.type == "checkbox") {
+			inputElement.setAttribute(INPUT_CHECKED_ATTRIBUTE_NAME, String(inputElement.checked));
+			data.markedElements.push(inputElement);
 		}
 	}
 	if (tagName == "TEXTAREA") {
-		element.setAttribute(INPUT_VALUE_ATTRIBUTE_NAME, element.value);
+		element.setAttribute(INPUT_VALUE_ATTRIBUTE_NAME, (element as HTMLTextAreaElement).value);
 		data.markedElements.push(element);
 	}
 	if (tagName == "SELECT") {
@@ -1081,7 +1085,7 @@ function getResourcesInfo(win: Window, doc: Document, element: any, options: Cap
 		});
 	}
 	if (tagName == "SCRIPT") {
-		if (element.async && element.getAttribute("async") != "" && element.getAttribute("async") != "async") {
+		if ((element as HTMLScriptElement).async && element.getAttribute("async") != "" && element.getAttribute("async") != "async") {
 			element.setAttribute(ASYNC_SCRIPT_ATTRIBUTE_NAME, "");
 			data.markedElements.push(element);
 		}
@@ -1351,7 +1355,7 @@ function getStylesheetsData(doc: Document, markedElements: Element[]): string[] 
 					const textContentStylesheet = Array.from(stylesheet.cssRules).map(cssRule => cssRule.cssText).join("\n");
 					const sheetStylesheet = Array.from(styleElement.sheet.cssRules).map(cssRule => cssRule.cssText).join("\n");
 					if (!stylesheet || textContentStylesheet != sheetStylesheet) {
-						styleElement.setAttribute(STYLESHEET_ATTRIBUTE_NAME, styleIndex as any);
+						styleElement.setAttribute(STYLESHEET_ATTRIBUTE_NAME, String(styleIndex));
 						markedElements.push(styleElement);
 						contents[styleIndex] = hooksFrames.getStylesheetText(styleElement) || sheetStylesheet;
 					}
@@ -1616,9 +1620,9 @@ async function getDataURI(blob: Blob): Promise<string> {
 	}
 }
 
-async function digest(algo: string, text: string | Uint8Array | ArrayBuffer): Promise<string> {
+async function digest(algo: string, text: string | Uint8Array<ArrayBuffer> | ArrayBuffer): Promise<string> {
 	try {
-		const data = typeof text == "string" ? new (TextEncoder as any)("utf-8").encode(text) : text instanceof Uint8Array ? text : new Uint8Array(text);
+		const data = typeof text == "string" ? new TextEncoder().encode(text) : text instanceof Uint8Array ? text : new Uint8Array(text);
 		const hash = globalThis.crypto && crypto.subtle ? await crypto.subtle.digest(algo, data) : sha.digest(algo, data);
 		return hex(hash);
 		// eslint-disable-next-line no-unused-vars
@@ -1644,8 +1648,8 @@ function hex(buffer: ArrayBuffer): string {
 // Native flat() removes one nesting level; the fallback removes all levels.
 function flatten<T>(array: T[][]): T[];
 function flatten<T>(array: (T | T[])[]): T[];
-function flatten(array: any[]): any[] {
-	return array.flat ? array.flat() : array.reduce((a, b) => a.concat(Array.isArray(b) ? flatten(b) : b), []);
+function flatten(array: unknown[]): unknown[] {
+	return array.flat ? array.flat() : array.reduce<unknown[]>((a, b) => a.concat(Array.isArray(b) ? flatten(b) : b), []);
 }
 
 function getComputedStyle(win: Window, element: Element, pseudoElement?: string): CSSStyleDeclaration {
