@@ -1,4 +1,5 @@
 // Model-output: Claude Opus 5.5
+// Model-output: Claude Fable 5.1
 /*
  * Copyright 2010-2022 Gildas Lormeau
  * contact : gildas.lormeau <at> gmail.com
@@ -83,8 +84,7 @@ if (TOP_WINDOW) {
 				initResponse(message);
 				return Promise.resolve({});
 			} else if (message.method == ACK_INIT_REQUEST_MESSAGE) {
-				clearFrameTimeout("requestTimeouts", message.sessionId, message.windowId);
-				createFrameResponseTimeout(message.sessionId, message.windowId);
+				ackInitRequest(message);
 				return Promise.resolve({});
 			}
 		});
@@ -140,8 +140,7 @@ async function onMessage(event: MessageEvent): Promise<void> {
 				}
 			}
 		} else if (message.method == ACK_INIT_REQUEST_MESSAGE) {
-			clearFrameTimeout("requestTimeouts", message.sessionId, message.windowId);
-			createFrameResponseTimeout(message.sessionId, message.windowId);
+			ackInitRequest(message);
 		} else if (message.method == CLEANUP_REQUEST_MESSAGE) {
 			cleanupRequest(message);
 		} else if (message.method == INIT_RESPONSE_MESSAGE && sessions.get(message.sessionId)) {
@@ -276,6 +275,19 @@ function initResponse(message: any): void {
 		}
 	}
 }
+
+// A frame acknowledges its request to the window that asked it, and answers the top window, which
+// alone can tell when the answer has arrived: an acknowledgement received in another window is passed
+// on to the top window, which then waits for the answer in place of the request
+function ackInitRequest(message: any): void {
+	clearFrameTimeout("requestTimeouts", message.sessionId, message.windowId);
+	if (TOP_WINDOW) {
+		createFrameResponseTimeout(message.sessionId, message.windowId);
+	} else {
+		sendMessage(top, message);
+	}
+}
+
 function processFrames(doc: Document, options: any, parentWindowId: string, sessionId: string, waitForFrames: boolean): void {
 	const frameElements = getFrames(doc);
 	processFramesAsync(doc, frameElements, options, parentWindowId, sessionId, waitForFrames);
@@ -364,7 +376,7 @@ function clearFrameTimeout(type: string, sessionId: string, windowId: string): v
 
 function createFrameResponseTimeout(sessionId: string, windowId: string): void {
 	const session = sessions.get(sessionId);
-	if (session && session.responseTimeouts) {
+	if (session) {
 		session.responseTimeouts[windowId] = globalThis.setTimeout(() => sendInitResponse({ frames: [getFrameFallback(sessionId, windowId) || { windowId, processed: true }], sessionId: sessionId }), TIMEOUT_INIT_RESPONSE_MESSAGE);
 	}
 }

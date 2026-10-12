@@ -1,11 +1,12 @@
 // Model-output: Claude Opus 5.5
 import * as mediaQueryParser from "../vendor/css-media-query-parser.js";
+import type { MediaQueryAnyNode, MediaQueryContainer } from "../vendor/css-media-query-parser.js";
 
-function parseMediaListSafe(mediaText: string): any[] {
+function parseMediaListSafe(mediaText: string): MediaQueryAnyNode[] {
 	return mediaQueryParser.parseMediaList(mediaText);
 }
 
-function containsNotKeyword(node: any): boolean {
+function containsNotKeyword(node: MediaQueryAnyNode): boolean {
 	if (!node || !node.nodes) return false;
 	for (const token of node.nodes) {
 		if (token && token.type === "keyword" && token.value && token.value.toLowerCase() === "not") {
@@ -15,13 +16,10 @@ function containsNotKeyword(node: any): boolean {
 	return false;
 }
 
-function isMediaTypeNegated(parentNode: any, index: number): boolean {
+function isMediaTypeNegated(parentNode: MediaQueryContainer, index: number): boolean {
 	for (let j = index - 1; j >= 0; j--) {
 		const prev = parentNode.nodes[j];
 		if (!prev) continue;
-		if (prev.type === "operator" && prev.value === ",") {
-			break;
-		}
 		if (prev.type === "keyword" && prev.value && prev.value.toLowerCase() === "not") {
 			return true;
 		}
@@ -29,7 +27,7 @@ function isMediaTypeNegated(parentNode: any, index: number): boolean {
 	return false;
 }
 
-function extractMediaTypes(parentNode: any, mediaTypes: { not: boolean, value: string }[] = []): { not: boolean, value: string }[] {
+function extractMediaTypes(parentNode: MediaQueryContainer, mediaTypes: { not: boolean, value: string }[] = []): { not: boolean, value: string }[] {
 	for (let index = 0; index < parentNode.nodes.length; index++) {
 		const node = parentNode.nodes[index];
 		if (node.type == "media-query") {
@@ -44,7 +42,7 @@ function extractMediaTypes(parentNode: any, mediaTypes: { not: boolean, value: s
 	return mediaTypes;
 }
 
-function isFeaturefulOrCompound(node: any): boolean {
+function isFeaturefulOrCompound(node: MediaQueryAnyNode): boolean {
 	if (!node || !node.nodes) return false;
 	for (const token of node.nodes) {
 		if (!token) continue;

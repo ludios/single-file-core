@@ -23,6 +23,8 @@
  */
 
 import * as cssTree from "./../vendor/css-tree.js";
+import type { MediaQueryContainer } from "./../vendor/css-media-query-parser.js";
+import type { CssNodeProbe } from "./../core/types.ts";
 import { flatten } from "./../core/helper.ts";
 import { getNestedChildren } from "./css-nested-rules.ts";
 import {
@@ -39,6 +41,8 @@ const helper = {
 const MEDIA_ALL = "all";
 const MEDIA_SCREEN = "screen";
 const MEDIA_PRINT = "print";
+
+type RemovedRule = { cssRules: cssTree.List<cssTree.CssNode>, cssRule: cssTree.ListItem<cssTree.CssNode> };
 
 export {
 	process
@@ -62,9 +66,9 @@ function process(stylesheets: Map<any, any>, { keepPrintStyleSheets }: { keepPri
 	return stats;
 }
 
-function processRules(cssRules: any, stats: { processed: number, discarded: number }, keepPrintStyleSheets: boolean, removedRules: { cssRules: any, cssRule: any }[] = []): { cssRules: any, cssRule: any }[] {
+function processRules(cssRules: cssTree.List<cssTree.CssNode>, stats: { processed: number, discarded: number }, keepPrintStyleSheets: boolean, removedRules: RemovedRule[] = []): RemovedRule[] {
 	for (let cssRule = cssRules.head; cssRule; cssRule = cssRule.next) {
-		const ruleData = cssRule.data;
+		const ruleData: CssNodeProbe = cssRule.data;
 		if (ruleData.type == "Atrule" && ruleData.name == "media" && ruleData.block && ruleData.block.children && ruleData.prelude && ruleData.prelude.children) {
 			stats.processed++;
 			if (matchesMediaType(cssTree.generate(ruleData.prelude), keepPrintStyleSheets)) {
@@ -92,7 +96,7 @@ function matchesMediaType(mediaText: string, keepPrintStyleSheets: boolean): boo
 	} catch {
 		return true;
 	}
-	let foundMediaTypes = helper.flatten(parsed.filter(n => n && n.nodes).map(node => extractMediaTypes(node)));
+	let foundMediaTypes = helper.flatten(parsed.filter((n): n is MediaQueryContainer => Boolean(n && n.nodes)).map(node => extractMediaTypes(node)));
 	if (!foundMediaTypes || !foundMediaTypes.length) {
 		foundMediaTypes = [{ not: false, value: MEDIA_ALL }];
 	}

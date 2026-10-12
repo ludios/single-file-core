@@ -24,6 +24,8 @@
 
 
 import { decodeName } from "./css-identifier.ts";
+import type { List, CssNode } from "../vendor/css-tree.js";
+import type { CssNodeProbe } from "../core/types.ts";
 
 const RULE_TYPE = "Rule";
 const AT_RULE_TYPE = "Atrule";
@@ -34,7 +36,7 @@ export {
 	getNestedChildren
 };
 
-function getNestedChildren(ruleData: any): any {
+function getNestedChildren(ruleData: CssNodeProbe): List<CssNode> | undefined {
 	if (ruleData.block && ruleData.block.children) {
 		if (ruleData.type == RULE_TYPE) {
 			return ruleData.block.children;

@@ -51,6 +51,6 @@ function decodeIdentifier(identifier: string): string {
 	});
 }
 
-function decodeName(name: any): any {
+function decodeName(name: string): string {
 	return typeof name === "string" ? decodeIdentifier(name).toLowerCase() : name;
 }

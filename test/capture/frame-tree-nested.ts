@@ -1,0 +1,196 @@
+// Model-output: Claude Fable 5.1
+// A frame asked for its content acknowledges the request to the window that asked it, and sends its
+// answer to the top window. Only the top window armed a timeout for the answer when the
+// acknowledgement arrived: the session a frame opens for the walk over its own frames had timeouts
+// for the requests alone, so when a frame below it acknowledged, nothing waited for the answer, and
+// an answer lost on its way (a failing runtime.sendMessage) left getAsync pending for ever. The
+// acknowledgement is now passed on to the top window, which waits for the answer as it does for the
+// frames it asked itself.
+//
+// The windows are simulated. The module is evaluated once per window, with the globals it reads
+// swapped before each evaluation, and the listener it adds for "message" is taken instead of being
+// added, so that a message posted to a window reaches that window alone. A frame of another origin
+// is an iframe element whose contentDocument is null and whose contentWindow is the view the other
+// windows have of it: postMessage and stop. The timers of the module are 5 s and 10 s; they run
+// TIMER_SPEEDUP times faster here, which keeps their order.
+import "./dom.ts";
+
+const { MESSAGE_PREFIX } = await import("../../core/helper.ts");
+
+const ACK_INIT_REQUEST_MESSAGE = "singlefile.frameTree.ackInitRequest";
+const TIMER_SPEEDUP = 50;
+// how long a capture may take before it counts as never settling: with the speedup, the two timers
+// of the module come to 300 ms
+const SETTLE_TIMEOUT = 2000;
+
+type SimulatedWindow = {
+	name: string,
+	// what the module registered for "message" when it was evaluated for this window
+	onMessage?: (event: any) => void,
+	// every message the window received, parsed
+	received: any[],
+	// the window as the other windows see it
+	view: any
+};
+
+const nativeSetTimeout = globalThis.setTimeout;
+globalThis.setTimeout = ((callback, delay = 0, ...args) => nativeSetTimeout(callback, delay / TIMER_SPEEDUP, ...args)) as any;
+// the serializer tells the elements of a document by the classes of its window; a frame stops
+// loading when it is asked
+const { HTMLElement, SVGElement } = parse("").defaultView;
+Object.assign(globalThis, { HTMLElement, SVGElement, stop() { } });
+
+// the window whose script is running, and so the source of the messages posted meanwhile
+let current: SimulatedWindow;
+let failed = false;
+const unhandledRejections = [];
+
+// an unhandled rejection stops the Deno process rather than failing a check, so it is recorded instead
+globalThis.addEventListener("unhandledrejection", event => {
+	event.preventDefault();
+	unhandledRejections.push(event.reason);
+});
+
+// The top window holds a frame of another origin, which holds one of a third. The acknowledgement of
+// the deepest frame reaches its parent, but its answer is lost on the way to the top window. Before
+// the fix getAsync stayed pending; with it the top window gets the acknowledgement, and the frame is
+// taken as empty once the time for its answer is up.
+{
+	const topWindow = createWindow("top"), frame = createWindow("frame"), nested = createWindow("nested");
+	const topDocument = parse("<p>top</p><iframe></iframe>");
+	const frameDocument = parse("<p>frame</p><iframe></iframe>");
+	attach(topDocument.querySelector("iframe"), frame);
+	attach(frameDocument.querySelector("iframe"), nested);
+	const frameTree = await evaluateFrameTree(topWindow, topDocument, globalThis);
+	// the top window answers itself through top.singlefile, which the bundled library defines
+	globalThis.singlefile = { processors: { frameTree } };
+	await evaluateFrameTree(frame, frameDocument, topWindow.view);
+	// the view of the top window from the deepest frame drops whatever is posted to it
+	await evaluateFrameTree(nested, parse("<p>nested</p>"), { postMessage() { }, stop() { } });
+	const { outcome, value } = await settle(run(topWindow, () => frameTree.getAsync({})));
+	check("a nested frame whose answer is lost does not keep the capture waiting", outcome, "resolved");
+	check("the top window got its acknowledgement", topWindow.received.some(message => message.method == ACK_INIT_REQUEST_MESSAGE && message.windowId == "0.0.0"), true);
+	check("and the frames are the nested one, empty, then its parent", summarize(value), "0.0.0:empty 0.0:content");
+	check("and no rejection goes unhandled", unhandledRejections.length, 0);
+}
+
+if (failed) {
+	console.log("FAILED");
+	Deno.exit(1);
+}
+console.log("OK");
+Deno.exit(0);
+
+function parse(html: string): Document {
+	return new globalThis.DOMParser().parseFromString(html, "text/html");
+}
+
+/**
+ * @param name tells the evaluations of the module apart, and the windows in the output
+ * @returns a window with no script yet
+ */
+function createWindow(name: string): SimulatedWindow {
+	const win: SimulatedWindow = { name, received: [], view: null };
+	win.view = viewOf(win);
+	return win;
+}
+
+/**
+ * @param win the window seen
+ * @param properties what the viewer may read on it besides postMessage and stop
+ * @returns the window as another window sees it: a message posted to it is delivered in a later
+ *   task, from the window whose script posted it
+ */
+function viewOf(win: SimulatedWindow, properties: object = {}): any {
+	return {
+		postMessage(data: string, _targetOrigin: string, ports: MessagePort[] = []): void {
+			const source = current && current.view;
+			nativeSetTimeout(() => deliver(win, { data, source, ports }), 0);
+		},
+		stop(): void { },
+		...properties
+	};
+}
+
+function deliver(win: SimulatedWindow, event: any): void {
+	win.received.push(JSON.parse(event.data.substring(MESSAGE_PREFIX.length)));
+	run(win, () => win.onMessage({ ...event, preventDefault() { }, stopPropagation() { } }));
+}
+
+/**
+ * Runs fn as the script of win, so that the messages it posts come from win.
+ */
+function run<T>(win: SimulatedWindow, fn: () => T): T {
+	const previous = current;
+	current = win;
+	try {
+		return fn();
+	} finally {
+		current = previous;
+	}
+}
+
+/**
+ * Shows a window of another origin in a frame element: its document is out of reach.
+ * @param frameElement the element, in the document of the parent window
+ * @param win the window shown
+ */
+function attach(frameElement: Element, win: SimulatedWindow): void {
+	Object.defineProperty(frameElement, "contentWindow", { value: win.view });
+	Object.defineProperty(frameElement, "contentDocument", { value: null });
+}
+
+/**
+ * Evaluates the frame tree as the script of win.
+ * @param win the window, which gets the listener the module adds for "message"
+ * @param document the document of the window
+ * @param top the view the window has of the top window, or globalThis for the top window itself,
+ *   which the module takes itself for when window is top
+ * @returns the module
+ */
+async function evaluateFrameTree(win: SimulatedWindow, document: Document, top: any): Promise<any> {
+	const addEventListener = globalThis.addEventListener;
+	globalThis.addEventListener = ((type: string, listener: any, options: any) => {
+		if (type == "message") {
+			win.onMessage = listener;
+		} else {
+			addEventListener.call(globalThis, type, listener, options);
+		}
+	}) as any;
+	Object.assign(globalThis, { document, top, sessions: new Map() });
+	try {
+		return await import(new URL(`../../processors/frame-tree/content/content-frame-tree.ts?${win.name}`, import.meta.url).href);
+	} finally {
+		globalThis.addEventListener = addEventListener;
+	}
+}
+
+/**
+ * @param promise the capture
+ * @returns how it settled within SETTLE_TIMEOUT ("pending" if it did not), and the value or error
+ */
+async function settle(promise: Promise<any>): Promise<{ outcome: string, value?: any }> {
+	let timeoutId;
+	const result = await Promise.race([
+		promise.then(value => ({ outcome: "resolved", value }), error => ({ outcome: "rejected", value: error })),
+		new Promise<{ outcome: string }>(resolve => timeoutId = nativeSetTimeout(() => resolve({ outcome: "pending" }), SETTLE_TIMEOUT))
+	]);
+	clearTimeout(timeoutId);
+	// an unhandled rejection is reported once the loop has turned, so the checks wait for one turn
+	await new Promise(resolve => nativeSetTimeout(resolve, 0));
+	return result;
+}
+
+/**
+ * @param frames what getAsync resolved with, if it did
+ * @returns each frame's windowId and whether it has content, in the order given
+ */
+function summarize(frames: any[]): string {
+	return frames && frames.map(frame => frame.windowId + (frame.content ? ":content" : ":empty")).join(" ");
+}
+
+function check(label: string, actual: any, expected: any): void {
+	const ok = actual === expected;
+	console.log(`${ok ? "PASS" : "FAIL"} ${label}: ${actual}${ok ? "" : " (expected " + expected + ")"}`);
+	failed ||= !ok;
+}

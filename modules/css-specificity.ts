@@ -45,7 +45,7 @@ export type {
 	Specificity
 };
 
-function computeSpecificity(selector: any, specificity: Specificity = { a: 0, b: 0, c: 0 }): Specificity {
+function computeSpecificity(selector: cssTree.CssNode, specificity: Specificity = { a: 0, b: 0, c: 0 }): Specificity {
 	if (!selector || !selector.type) {
 		return specificity;
 	}
@@ -134,7 +134,7 @@ function computeSpecificity(selector: any, specificity: Specificity = { a: 0, b:
 	return specificity;
 }
 
-function addArgumentSpecificity(specificity: Specificity, selector: any): void {
+function addArgumentSpecificity(specificity: Specificity, selector: cssTree.PseudoClassSelector | cssTree.PseudoElementSelector): void {
 	traverseChildren(selector.children, (child) => {
 		if (child.type === "Selector") {
 			addMaxSpecificity(specificity, computeSpecificity(child, { a: 0, b: 0, c: 0 }));
@@ -148,7 +148,7 @@ function addMaxSpecificity(specificity: Specificity, maxSpec: Specificity): void
 	specificity.c += maxSpec.c;
 }
 
-function traverseChildren(children: any, callback: (child: any) => void): void {
+function traverseChildren(children: cssTree.List<cssTree.CssNode> | null, callback: (child: cssTree.CssNode) => void): void {
 	if (!children) return;
 
 	let current = children.head;
@@ -158,7 +158,7 @@ function traverseChildren(children: any, callback: (child: any) => void): void {
 	}
 }
 
-function getMaxSpecificityFromList(selectorList: any): Specificity {
+function getMaxSpecificityFromList(selectorList: cssTree.SelectorList): Specificity {
 	let maxSpec = { a: 0, b: 0, c: 0 };
 
 	traverseChildren(selectorList.children, (selector) => {
@@ -173,7 +173,7 @@ function getMaxSpecificityFromList(selectorList: any): Specificity {
 	return maxSpec;
 }
 
-function computeMaxSpecificity(selector: any): Specificity {
+function computeMaxSpecificity(selector: cssTree.CssNode): Specificity {
 	let maxSpecificity = { a: 0, b: 0, c: 0 };
 	const stack = [];
 	cssTree.walk(selector, {

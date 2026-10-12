@@ -23,8 +23,7 @@ declare module "../vendor/css-tree.js" {
 	interface Url extends ImportedStylesheetMetadata {}
 	interface StringNode extends ImportedStylesheetMetadata {}
 
-	// Raw stands for text css-tree did not parse, and the code tells it from a parsed node by probing
-	// for children; declared absent, the probe type-checks on unions with Raw in them.
+	// Unparsed CSS text has no child nodes.
 	interface Raw {
 		children?: undefined;
 	}

@@ -24,6 +24,7 @@
  */
 
 import * as cssTree from "./../vendor/css-tree.js";
+import type { CssNodeProbe } from "../core/types.ts";
 import { decodeName } from "./css-identifier.ts";
 
 const TREE_STRUCTURAL_PSEUDO_CLASSES = [
@@ -63,14 +64,14 @@ export {
 	sanitizeSelector,
 };
 
-function sanitizeSelector(selector: any, docContext: any): string {
+function sanitizeSelector(selector: cssTree.ListItem<cssTree.Selector | cssTree.Raw>, docContext: any): string {
 	if (!docContext.normalizedSelectorText) {
 		docContext.normalizedSelectorText = new WeakMap();
 	}
 	if (docContext.normalizedSelectorText.has(selector)) {
 		return docContext.normalizedSelectorText.get(selector);
 	}
-	const ast = copySelectorNode(selector.data);
+	const ast = copySelectorNode(selector.data) as cssTree.Selector | cssTree.SelectorList;
 	normalizeSelectorNode(ast);
 	let normalized = cssTree.generate(ast);
 	if (!normalized || !normalized.trim()) {
@@ -80,13 +81,13 @@ function sanitizeSelector(selector: any, docContext: any): string {
 	return normalized;
 }
 
-function copySelectorNode(node: any): any {
+function copySelectorNode(node: CssNodeProbe): cssTree.CssNode {
 	// A node with no children is a Raw one, which clone would hand back raw where the round-trip
 	// parses it into the selector list the rest of this module walks.
 	return node.children ? cssTree.clone(node) : cssTree.parse(cssTree.generate(node), { context: "selectorList" });
 }
 
-function normalizeSelectorNode(selector: any): void {
+function normalizeSelectorNode(selector: cssTree.Selector | cssTree.SelectorList): void {
 	let current = selector.children.head;
 	while (current) {
 		const next = current.next;
@@ -101,7 +102,7 @@ function normalizeSelectorNode(selector: any): void {
 			if (matchUnqueryablePseudoClass(childNode)) {
 				removeNode(selector.children, current);
 			} else if (childNode.children && MATCHING_FUNCTIONAL_PSEUDO_CLASSES.includes(childNode.name.toLowerCase())) {
-				normalizeSelectorNode(childNode.children.head.data);
+				normalizeSelectorNode(childNode.children.head.data as cssTree.SelectorList);
 			}
 		} else if (childNode.type === "AttributeSelector") {
 			if (matchUnqueryableAttributeSelector(childNode)) {
@@ -114,7 +115,7 @@ function normalizeSelectorNode(selector: any): void {
 	}
 }
 
-function removeNode(list: any, item: any): void {
+function removeNode(list: cssTree.List<cssTree.CssNode>, item: cssTree.ListItem<cssTree.CssNode>): void {
 	if (item.prev == null || item.prev.data.type == "Combinator" || item.prev.data.type == "WhiteSpace") {
 		list.replace(item, cssTree.parse("*", { context: "selector" }).children.head);
 	} else {
@@ -122,11 +123,11 @@ function removeNode(list: any, item: any): void {
 	}
 }
 
-function matchUnqueryableAttributeSelector(attributeSelector: any): boolean {
+function matchUnqueryableAttributeSelector(attributeSelector: cssTree.AttributeSelector): boolean {
 	return Boolean(attributeSelector.name) && STATE_ATTRIBUTE_NAMES.includes(decodeName(attributeSelector.name.name));
 }
 
-function matchUnqueryablePseudoClass(pseudoClass: any): boolean {
+function matchUnqueryablePseudoClass(pseudoClass: cssTree.PseudoClassSelector): boolean {
 	// A functional pseudo-class is compared by spelling on purpose: css-tree recognises the known
 	// names by spelling too, so it parses the argument of an escaped one as Raw rather than as a
 	// selector list, and reading `:i\73 (…)` as `:is(…)` would hand the rest of the pass an argument
