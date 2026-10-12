@@ -143,7 +143,6 @@ const FINALIZE_STAGE = 4;
 const STAGES = [{
 	sequential: [
 		{ action: "preProcessPage" },
-		{ option: "removeAlternativeImages", action: "removeAlternativeImages" },
 		{ option: "loadDeferredContentKeepZoomLevel", action: "resetZoomLevel" },
 		{ action: "replaceStyleContents" },
 		{ action: "replaceInvalidElements" },
@@ -152,6 +151,7 @@ const STAGES = [{
 		{ option: "saveFavicon", action: "saveFavicon" },
 		{ action: "insertFonts" },
 		{ action: "insertShadowRootContents" },
+		{ option: "removeAlternativeImages", action: "removeAlternativeImages" },
 		{ option: "removeDarkReader", action: "removeDarkReaderContents" },
 		{ action: "replaceCanvasElements" },
 		{ action: "setInputValues" },
@@ -806,7 +806,9 @@ class Processor {
 						imgElement.setAttribute("src", util.EMPTY_RESOURCE);
 					} else {
 						if (imageData.currentSrc) {
-							imgElement.dataset.singleFileOriginURL = imgElement.getAttribute("src");
+							if (imgElement.hasAttribute("src")) {
+								imgElement.dataset.singleFileOriginURL = imgElement.getAttribute("src");
+							}
 							imgElement.setAttribute("src", imageData.currentSrc);
 						}
 						if (this.options.loadDeferredContent) {
@@ -1779,27 +1781,41 @@ class Processor {
 	// Leaves each img one image, the candidate preProcessDoc chose out of the source set the browser
 	// displayed it from, and drops the <source> elements and the other candidates before the
 	// resources are fetched. A candidate with a descriptor is written as the only entry of the
-	// srcset, with no src, since that is what makes the browser size it as the live page did on
-	// every screen: beside a src, a 1x screen would show a 2x image at twice its size. A candidate
-	// without one, or at 1x, is the src. An img the browser displayed from elsewhere, or that
+	// srcset, next to an empty src, since that is what makes the browser size it as the live page
+	// did on every screen: a src with a URL joins the set as a 1x candidate, and a 1x screen would
+	// show a 2x image at twice its size, while the empty one keeps [src] selectors matching. The
+	// image the img displayed is stashed for processSrcset to write back as the src when the
+	// candidate does not come back. A candidate without a descriptor, or at 1x, is the src. The
+	// width and height of a <source> replace the img's own, as the browser takes its dimensions
+	// from a chosen source that has either. An img the browser displayed from elsewhere, or that
 	// preProcessPage blanked, keeps its src alone.
 	removeAlternativeImages(): void {
-		this.doc.querySelectorAll("picture > source").forEach(sourceElement => sourceElement.remove());
+		this.doc.querySelectorAll("picture source").forEach(sourceElement => sourceElement.remove());
 		this.doc.querySelectorAll("img").forEach(imgElement => {
 			const imageData = this.getImageData(imgElement);
 			const kept = imageData && imageData.kept;
 			imgElement.removeAttribute("srcset");
 			imgElement.removeAttribute("sizes");
 			if (kept && imgElement.getAttribute("src") != util.EMPTY_RESOURCE) {
-				["sizes", "width", "height"].forEach(attributeName => {
-					if (kept[attributeName] != null) {
-						imgElement.setAttribute(attributeName, kept[attributeName]);
-					}
-				});
+				if (kept.source) {
+					["width", "height"].forEach(attributeName => {
+						if (kept.source[attributeName] != null) {
+							imgElement.setAttribute(attributeName, kept.source[attributeName]);
+						} else {
+							imgElement.removeAttribute(attributeName);
+						}
+					});
+				}
 				if (kept.w || (kept.d != null && kept.d != 1)) {
-					imgElement.removeAttribute("src");
-					delete imgElement.dataset.singleFileOriginURL;
+					const displayedSrc = imgElement.getAttribute("src");
+					if (displayedSrc) {
+						imgElement.dataset.singleFileOriginURL = displayedSrc;
+					}
+					imgElement.setAttribute("src", "");
 					imgElement.setAttribute("srcset", util.serializeSrcset([kept]));
+					if (kept.sizes != null) {
+						imgElement.setAttribute("sizes", kept.sizes);
+					}
 				} else {
 					imgElement.setAttribute("src", kept.url);
 				}

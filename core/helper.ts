@@ -1001,7 +1001,7 @@ function getResourcesInfo(win: Window, doc: Document, element: any, options: Cap
 				EMPTY_RESOURCE :
 				(options.loadDeferredContent && element.getAttribute(LAZY_SRC_ATTRIBUTE_NAME)) || element.currentSrc
 		};
-		if (!elementHidden) {
+		if (!elementHidden && options.removeAlternativeImages) {
 			imageData.kept = getKeptImage(win, element, imageData.currentSrc);
 		}
 		data.images.push(imageData);
@@ -1370,8 +1370,9 @@ function isCSSStyleElement(styleElement: Element): boolean {
 
 // The image removeAlternativeImages keeps for an img, out of the source set the browser displayed
 // currentSrc from: the first <source> of the picture whose media matches and whose srcset lists
-// it, else the img's own srcset and src when one of them is it. Nothing when the browser displayed
-// the img from elsewhere, such as a src a script set, or when it has no srcset to choose from.
+// it, else the img's own srcset, with its src as a 1x candidate when the srcset has neither a 1x
+// one nor a width descriptor, which is when the browser counts it. Nothing when the browser
+// displayed the img from elsewhere, such as a src a script set, or when it has no srcset.
 function getKeptImage(win: Window, imageElement: HTMLImageElement, currentSrc: string): KeptImage {
 	const baseURI = imageElement.ownerDocument.baseURI;
 	const pictureElement = imageElement.parentElement;
@@ -1382,7 +1383,7 @@ function getKeptImage(win: Window, imageElement: HTMLImageElement, currentSrc: s
 	if (imageElement.hasAttribute("srcset")) {
 		const candidates = getSrcsetCandidates(imageElement.getAttribute("srcset"), baseURI);
 		const src = resolveURL(imageElement.getAttribute("src"), baseURI);
-		if (src) {
+		if (src && !candidates.some(candidate => candidate.w || density(candidate) == 1)) {
 			candidates.push({ url: src, d: 1 });
 		}
 		sourceSets.push({ element: imageElement, candidates });
@@ -1394,33 +1395,37 @@ function getKeptImage(win: Window, imageElement: HTMLImageElement, currentSrc: s
 		if (largest.w) {
 			kept.sizes = sourceSet.element.getAttribute("sizes");
 		}
-		if (sourceSet.element != imageElement) {
-			kept.width = sourceSet.element.getAttribute("width");
-			kept.height = sourceSet.element.getAttribute("height");
+		if (sourceSet.element != imageElement && (sourceSet.element.hasAttribute("width") || sourceSet.element.hasAttribute("height"))) {
+			kept.source = { width: sourceSet.element.getAttribute("width"), height: sourceSet.element.getAttribute("height") };
 		}
 		return kept;
 	}
 }
 
 // The candidate of a source set with the most pixels: the largest width descriptor when any
-// candidate has one, else the largest density, a candidate without a descriptor being 1x. The
-// first of equals, which is the one the browser keeps.
+// candidate has one, else the largest density. The first of equals, which is the one the browser
+// keeps.
 function largestCandidate(candidates: SrcsetCandidate[]): SrcsetCandidate {
-	const measure = candidates.some(candidate => candidate.w) ?
-		(candidate: SrcsetCandidate) => candidate.w || 0 :
-		(candidate: SrcsetCandidate) => candidate.d == null ? 1 : candidate.d;
+	const measure = candidates.some(candidate => candidate.w) ? (candidate: SrcsetCandidate) => candidate.w || 0 : density;
 	return candidates.reduce((largest, candidate) => measure(candidate) > measure(largest) ? candidate : largest);
 }
 
+// The density of a candidate without a width descriptor, 1 when it has no descriptor.
+function density(candidate: SrcsetCandidate): number {
+	return candidate.d == null ? 1 : candidate.d;
+}
+
 // The candidates of a srcset with their URLs resolved against the document, without those whose
-// URL does not resolve; none for a srcset that does not parse.
+// URL does not resolve and those the browser drops: one with a descriptor it does not parse, which
+// the parser keeps with the descriptors verbatim, or with a height and no width; none for a srcset
+// that does not parse.
 function getSrcsetCandidates(srcset: string, baseURI: string): SrcsetCandidate[] {
 	const candidates = [];
 	if (srcset) {
 		try {
 			srcsetParser.process(srcset).forEach(candidate => {
 				const url = resolveURL(candidate.url, baseURI);
-				if (url) {
+				if (url && !candidate.descriptors && (candidate.w || !candidate.h)) {
 					candidates.push({ ...candidate, url });
 				}
 			});

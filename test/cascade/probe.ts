@@ -26,7 +26,7 @@ export type { Entry, Detail };
 
 function installCascadeProbe(): void {
 	const ATTRIBUTE = "data-cascade";
-	const SKIPPED_TAGS = new Set(["SCRIPT", "STYLE", "LINK", "META", "TITLE", "TEMPLATE", "BASE", "HEAD", "NOSCRIPT", "SOURCE"]);
+	const SKIPPED_TAGS = new Set(["SCRIPT", "STYLE", "LINK", "META", "TITLE", "TEMPLATE", "BASE", "HEAD", "NOSCRIPT"]);
 	// pseudo-elements the browser computes styles for, each with the test that says it exists, given
 	// the pseudo-element's own computed style and its element
 	const PSEUDO_ELEMENTS: [string, (style: CSSStyleDeclaration, element: Element) => boolean][] = [
@@ -102,7 +102,7 @@ function installCascadeProbe(): void {
 	// the browser does not display.
 	function* walk(root: Document | ShadowRoot | Element, hidden: boolean): Generator<[Element, boolean]> {
 		for (const element of (root as Element).children) {
-			if (SKIPPED_TAGS.has(element.tagName)) {
+			if (SKIPPED_TAGS.has(element.tagName) || element.matches("picture > source")) {
 				continue;
 			}
 			const subtreeHidden = hidden || isSubtreeHidden(element);

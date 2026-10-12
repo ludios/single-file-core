@@ -186,14 +186,14 @@ export interface ImageInfo {
 
 // The one image removeAlternativeImages leaves an img: of the source set the browser displayed
 // the img from, the candidate with the largest descriptor, its URL resolved, with the sizes a
-// width descriptor is read against, and the width and height of the <source> the set came from.
+// width descriptor is read against. When the set is a <source> with a width or a height, the
+// browser takes the img's dimensions from it rather than from the img's own attributes.
 export interface KeptImage {
 	url: string;
 	w?: number;
 	d?: number;
 	sizes?: string;
-	width?: string;
-	height?: string;
+	source?: { width: string; height: string };
 }
 
 // Video state used to generate a poster of the current frame.

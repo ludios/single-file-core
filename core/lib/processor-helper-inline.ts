@@ -367,10 +367,10 @@ function getProcessorHelperClass(utilInstance: Util) {
 			}));
 		}
 
-		async processAttribute(doc: Document, resourceElements: NodeListOf<Element>, attributeName: string, baseURI: string, options: CaptureOptions, expectedType: string, resources: InlineResources, removeElementIfMissing: boolean, batchRequest: BatchRequest): Promise<void> {
+		async processAttribute(doc: Document, resourceElements: Iterable<Element>, attributeName: string, baseURI: string, options: CaptureOptions, expectedType: string, resources: InlineResources, removeElementIfMissing: boolean, batchRequest: BatchRequest): Promise<void> {
 			await Promise.all(Array.from(resourceElements).map(async (resourceElement: HTMLElement | SVGElement) => {
 				let resourceURL = resourceElement.getAttribute(attributeName);
-				if (resourceURL != null) {
+				if (resourceURL) {
 					resourceURL = normalizeURL(resourceURL);
 					let originURL = resourceElement.dataset.singleFileOriginURL;
 					if (options.saveOriginalURLs && !isDataURL(resourceURL)) {
@@ -461,11 +461,14 @@ function getProcessorHelperClass(utilInstance: Util) {
 			}));
 		}
 
-		async processImageSrcset(resourceURL: string, srcsetValue: SrcsetCandidate, resources: InlineResources, batchRequest: BatchRequest, resourceElement: Element): Promise<string> {
-			const { content } = await batchRequest.addURL(resourceURL, { asBinary: true, expectedType: "image", referrerPolicy: getReferrerPolicy(resourceElement) });
+		async processImageSrcset(resourceURL: string, srcsetValue: SrcsetCandidate, options: CaptureOptions, resources: InlineResources, batchRequest: BatchRequest, resourceElement: Element): Promise<string> {
+			let { content } = await batchRequest.addURL(resourceURL, { asBinary: true, expectedType: "image", referrerPolicy: getReferrerPolicy(resourceElement) });
 			const forbiddenPrefixFound = PREFIXES_FORBIDDEN_DATA_URI.filter(prefixDataURI => content.startsWith(prefixDataURI)).length;
 			if (forbiddenPrefixFound) {
 				return "";
+			}
+			if (options.imageReductionFactor > 1) {
+				content = await resizeImage(resourceElement.ownerDocument, content, options, resourceElement);
 			}
 			return serializeSrcset([Object.assign({}, srcsetValue, { url: content })]);
 		}

@@ -441,10 +441,10 @@ function getProcessorHelperClass(utilInstance: Util) {
 			}));
 		}
 
-		async processAttribute(doc: Document, resourceElements: NodeListOf<Element>, attributeName: string, baseURI: string, options: CaptureOptions, expectedType: string, resources: ArchiveResources, removeElementIfMissing: boolean, batchRequest: BatchRequest): Promise<void> {
+		async processAttribute(doc: Document, resourceElements: Iterable<Element>, attributeName: string, baseURI: string, options: CaptureOptions, expectedType: string, resources: ArchiveResources, removeElementIfMissing: boolean, batchRequest: BatchRequest): Promise<void> {
 			await Promise.all(Array.from(resourceElements).map(async (resourceElement: HTMLElement | SVGElement) => {
 				let resourceURL = resourceElement.getAttribute(attributeName);
-				if (resourceURL != null) {
+				if (resourceURL) {
 					resourceURL = normalizeURL(resourceURL);
 					let originURL = resourceElement.dataset.singleFileOriginURL;
 					if (options.saveOriginalURLs && !isDataURL(resourceURL)) {
@@ -519,8 +519,12 @@ function getProcessorHelperClass(utilInstance: Util) {
 			}));
 		}
 
-		async processImageSrcset(resourceURL: string, srcsetValue: SrcsetCandidate, resources: ArchiveResources, batchRequest: BatchRequest, resourceElement: Element): Promise<string> {
-			const { content, indexResource, extension, contentType } = await batchRequest.addURL(resourceURL, { asBinary: true, expectedType: "image", referrerPolicy: getReferrerPolicy(resourceElement) });
+		async processImageSrcset(resourceURL: string, srcsetValue: SrcsetCandidate, options: CaptureOptions, resources: ArchiveResources, batchRequest: BatchRequest, resourceElement: Element): Promise<string> {
+			let { content, indexResource, extension, contentType, charset } = await batchRequest.addURL(resourceURL, { asBinary: true, expectedType: "image", referrerPolicy: getReferrerPolicy(resourceElement) });
+			if (options.imageReductionFactor > 1 && !this.testEmptyResource(content)) {
+				const dataURI = await resizeImage(resourceElement.ownerDocument, await toDataURI(new Blob([content], { type: contentType }), charset), options, resourceElement);
+				content = (await util.getContent(dataURI, { asBinary: true })).data;
+			}
 			const name = this.testEmptyResource(content) ? util.EMPTY_RESOURCE : "images/" + indexResource + extension;
 			if (!this.testEmptyResource(content)) {
 				resources.images.set(indexResource, { name, content, extension, contentType, url: resourceURL });

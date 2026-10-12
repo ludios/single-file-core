@@ -138,10 +138,10 @@ function getProcessorHelperCommonClass(utilInstance: Util, cssTreeInstance: CssT
 
 abstract class ProcessorHelperCommon {
 	// implemented by the subclasses in processor-helper.ts and processor-helper-inline.ts
-	abstract processAttribute(doc: Document, resourceElements: NodeListOf<Element>, attributeName: string, baseURI: string, options: CaptureOptions, expectedType: string, resources: Resources, removeElementIfMissing: boolean, batchRequest: BatchRequest): Promise<void>;
+	abstract processAttribute(doc: Document, resourceElements: Iterable<Element>, attributeName: string, baseURI: string, options: CaptureOptions, expectedType: string, resources: Resources, removeElementIfMissing: boolean, batchRequest: BatchRequest): Promise<void>;
 	abstract processStyle(ruleData: CssNode, options: CaptureOptions, resources: Resources, batchRequest: BatchRequest): Promise<void>;
 	abstract processFont(resourceURL: string, urlNode: Url, originalResourceURL: string, baseURI: string, options: CaptureOptions, resources: Resources, batchRequest: BatchRequest): Promise<void>;
-	abstract processImageSrcset(resourceURL: string, srcsetValue: SrcsetCandidate, resources: Resources, batchRequest: BatchRequest, resourceElement: Element): Promise<string>;
+	abstract processImageSrcset(resourceURL: string, srcsetValue: SrcsetCandidate, options: CaptureOptions, resources: Resources, batchRequest: BatchRequest, resourceElement: Element): Promise<string>;
 	abstract processFontFaceRule(ruleData: Atrule, fontInfo: FontSource[], fontResources: Resources["fonts"], fontTests: Map<string, boolean>, stats: FontStats): Promise<boolean>;
 	// what the Processor calls, with the archive mode's parameters; the inline mode takes fewer
 	abstract resolveStylesheets(element: HTMLStyleElement | HTMLLinkElement, stylesheetInfo: StylesheetInfo, stylesheets: Stylesheets, baseURI: string, options: CaptureOptions, workStyleElement: HTMLStyleElement, resources?: Resources): Promise<void>;
@@ -290,9 +290,11 @@ abstract class ProcessorHelperCommon {
 	}
 
 	async processSrcset(resourceElements: NodeListOf<Element>, baseURI: string, options: CaptureOptions, resources: Resources, batchRequest: BatchRequest): Promise<void> {
-		await Promise.all(Array.from(resourceElements).map(async resourceElement => {
+		await Promise.all(Array.from(resourceElements).map(async (resourceElement: HTMLElement) => {
 			const originSrcset = resourceElement.getAttribute("srcset");
 			const srcset = util.parseSrcset(originSrcset);
+			const originURL = resourceElement.dataset.singleFileOriginURL;
+			delete resourceElement.dataset.singleFileOriginURL;
 			if (options.saveOriginalURLs && !isDataURL(originSrcset)) {
 				resourceElement.setAttribute("data-sf-original-srcset", originSrcset);
 			}
@@ -308,7 +310,7 @@ abstract class ProcessorHelperCommon {
 								// ignored
 							}
 							if (testValidURL(resourceURL)) {
-								return this.processImageSrcset(resourceURL, srcsetValue, resources, batchRequest, resourceElement);
+								return this.processImageSrcset(resourceURL, srcsetValue, options, resources, batchRequest, resourceElement);
 							} else {
 								return "";
 							}
@@ -320,7 +322,13 @@ abstract class ProcessorHelperCommon {
 					}
 				}));
 				const newSrcset = srcsetValues.filter(srcsetValue => srcsetValue).join(", ");
-				if (newSrcset) {
+				if (originURL && srcsetValues.every(srcsetValue => !srcsetValue || srcsetValue.startsWith(util.EMPTY_RESOURCE))) {
+					// the one candidate removeAlternativeImages kept did not come back: the image the img displayed, stashed for this, is its src again
+					resourceElement.removeAttribute("srcset");
+					resourceElement.removeAttribute("sizes");
+					resourceElement.setAttribute("src", originURL);
+					await this.processAttribute(resourceElement.ownerDocument, [resourceElement], "src", baseURI, options, "image", resources, false, batchRequest);
+				} else if (newSrcset) {
 					resourceElement.setAttribute("srcset", newSrcset);
 				} else {
 					resourceElement.removeAttribute("srcset");
