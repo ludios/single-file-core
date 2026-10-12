@@ -1,4 +1,5 @@
 // Model-output: Claude Opus 5.5
+// Model-output: Claude Fable 5.1
 import * as mediaQueryParser from "../vendor/css-media-query-parser.js";
 import type { MediaQueryAnyNode, MediaQueryContainer } from "../vendor/css-media-query-parser.js";
 

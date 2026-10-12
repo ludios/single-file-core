@@ -37,6 +37,7 @@ const bundledTerserOptions = {
 const zipPackagePath = createRequire(import.meta.url).resolve("@zip.js/zip.js/package.json");
 const zipTypesPath = zipPackagePath.replace(/package\.json$/, "index.d.ts");
 const zipVersion = JSON.parse(readFileSync(zipPackagePath, "utf8")).version;
+const zipLicense = readFileSync(zipPackagePath.replace(/package\.json$/, "LICENSE"), "utf8").trim();
 
 // Generates declarations for ../vendor/zip/zip.js: copies upstream declarations to zip-upstream.d.ts,
 // then writes zip.d.ts with the bundle's value exports, all upstream types, and local declarations
@@ -61,7 +62,8 @@ const declarationsPlugin = {
 			throw new Error("zip.js exports " + undeclared.join(", ") + " without a declaration: add one to lib/zip-vendor.d.ts");
 		}
 		writeFileSync(new URL("../vendor/zip/zip-upstream.d.ts", import.meta.url),
-			`// @zip.js/zip.js ${zipVersion} index.d.ts, copied by zip-build/rollup.config.js\n\n` + upstream);
+			`// @zip.js/zip.js ${zipVersion} index.d.ts, copied by zip-build/rollup.config.js\n\n/*\n` +
+			zipLicense.split("\n").map(line => (" * " + line).trimEnd()).join("\n") + "\n */\n\n" + upstream);
 		writeFileSync(new URL("../vendor/zip/zip.d.ts", import.meta.url),
 			"// The exports of zip.js, written by zip-build/rollup.config.js from zip-upstream.d.ts and lib/zip-vendor.d.ts\n\n" +
 			"export {\n\t" + reexported.join(",\n\t") + "\n} from \"./zip-upstream.js\";\n" +

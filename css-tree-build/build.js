@@ -111,16 +111,31 @@ await build({
 // The fork parses Scope nodes but omits their type from its declarations.
 const TYPES_PATCH = {
 	name: "Scope node declaration",
-	file: /[/\\]css-tree[/\\]lib[/\\]index\.d\.ts$/,
+	file: "lib/index.d.ts",
 	replacements: [
 		[
 			"export interface SelectorList extends CssParentNodeCommon {\n    type: \"SelectorList\";\n}\n",
 			"export interface SelectorList extends CssParentNodeCommon {\n    type: \"SelectorList\";\n}\n\nexport interface Scope extends CssNodeCommon {\n    type: \"Scope\";\n    root: SelectorList | Raw | null;\n    limit: SelectorList | Raw | null;\n}\n",
 			1
 		],
-		["    | Rule\n    | Selector\n", "    | Rule\n    | Scope\n    | Selector\n", 1]
+		[
+			"export interface SelectorListPlain extends CssParentNodeCommonPlain {\n    type: \"SelectorList\";\n}\n",
+			"export interface SelectorListPlain extends CssParentNodeCommonPlain {\n    type: \"SelectorList\";\n}\n\nexport interface ScopePlain extends CssNodeCommon {\n    type: \"Scope\";\n    root: SelectorListPlain | Raw | null;\n    limit: SelectorListPlain | Raw | null;\n}\n",
+			1
+		],
+		["    | Rule\n    | Selector\n", "    | Rule\n    | Scope\n    | Selector\n", 1],
+		["    | RulePlain\n    | SelectorPlain\n", "    | RulePlain\n    | ScopePlain\n    | SelectorPlain\n", 1]
 	]
 };
-const typesPath = packagePath.replace(/package\.json$/, "lib/index.d.ts");
-const typesBanner = `// ${name} ${version} lib/index.d.ts, copied by css-tree-build/build.js with the Scope node added\n/// <reference path="../core/css-tree-augmentations.d.ts" />\n\n`;
+const typesPath = packagePath.replace(/package\.json$/, TYPES_PATCH.file);
+const typesBanner = [
+	`// ${name} ${version} ${TYPES_PATCH.file}, copied by css-tree-build/build.js with the Scope node added`,
+	"/// <reference path=\"../core/css-tree-augmentations.d.ts\" />",
+	"",
+	"/*",
+	readFileSync(licensePath, "utf8").trim().split("\n").map(line => (" * " + line).trimEnd()).join("\n"),
+	" */",
+	"",
+	""
+].join("\n");
 writeFileSync("../vendor/css-tree.d.ts", typesBanner + applyPatch(TYPES_PATCH, readFileSync(typesPath, "utf8")));

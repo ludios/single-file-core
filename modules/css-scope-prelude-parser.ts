@@ -1,4 +1,5 @@
 // Model-output: Claude Opus 5.5
+// Model-output: Claude Fable 5.1
 /*
  * Copyright 2010-2025 Gildas Lormeau
  * contact : gildas.lormeau <at> gmail.com
