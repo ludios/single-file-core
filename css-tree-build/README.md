@@ -2,10 +2,10 @@
 
 [`../vendor/css-tree.js`](../vendor/css-tree.js) is a custom build of
 [@eslint/css-tree](https://www.npmjs.com/package/@eslint/css-tree), the ESLint
-fork of [css-tree](https://www.npmjs.com/package/css-tree), with three patches
+fork of [css-tree](https://www.npmjs.com/package/css-tree), with four patches
 applied to the npm sources. The fork is installed under the `css-tree` alias in
 `package.json`. It is maintained where upstream is not, and it parses nested
-rules that upstream 3.2.1 kept as raw text, but it still carries the three
+rules that upstream 3.2.1 kept as raw text, but it still carries the four
 defects below.
 
 `lib/tokenizer/TokenStream.js`: the token offset field is widened from 24 to
@@ -42,6 +42,20 @@ resource. The patch stops the trim at an escaped whitespace, an odd number
 of backslashes before it, and appends in the special case instead of
 replacing. Reported upstream as https://github.com/csstree/csstree/issues/380.
 
+`lib/syntax/node/Block.js`: inside a style rule, an identifier followed by a
+colon starts either a declaration or a nested rule with a pseudo-class or
+pseudo-element selector, and `isElementSelectorStart()` told them apart by
+looking for a `{` within the next 15 tokens, and only when an identifier or a
+function followed the colon. So `em :not(#i3), a:is(.b, .a) { color: blue }`
+was read as a declaration of `em` and written back as `em:not(#i3), …`, which
+matches the `em` itself, and `em::before { … }` was read as a declaration too.
+The patch follows the block-contents rule of CSS Syntax: a custom property is a
+declaration, and otherwise the tokens after the colon are scanned at the current
+nesting level, skipping balanced groups, until the first `{` (a rule, unless the
+block is the whole value) or `;` or the end of the block (a declaration). This
+is the rewrite pending upstream as https://github.com/eslint/csstree/pull/159,
+for https://github.com/eslint/csstree/issues/158; the patch goes once it merges.
+
 This directory rebuilds the file deterministically. All dependencies are
 pinned to exact versions by `package.json` and `package-lock.json`:
 
@@ -54,7 +68,10 @@ git diff --exit-code ../vendor/css-tree.js ../vendor/css-tree.d.ts
 
 An empty diff means the checked-in files match what the sources produce. The
 GitHub Actions workflow `.github/workflows/vendor.yml` runs the same steps on
-every push.
+every push. Without npm, `pnpm import` writes a `pnpm-lock.yaml` from the
+`package-lock.json` but resolves `source-map-js` to 1.2.2 where the lock has
+1.2.1, which renames the minified identifiers: pin it with an `overrides` entry
+in `pnpm-workspace.yaml` before `pnpm install`, and commit neither file.
 
 The patches are applied to the readable npm sources by an esbuild plugin in
 `build.js`, each guarded by exact occurrence counts: if a css-tree update
@@ -71,8 +88,8 @@ patch. The same guard catches that too, and did when the second
    (`npm:@eslint/css-tree@<version>`) and run `npm install`.
 2. Run `npm run build`. If the build fails because a patched file changed,
    review that patch in `build.js` against the new sources (or drop it once
-   upstream has the fix: wider token offsets, the bounded balance fill, or
-   the `url()` decoding).
+   upstream has the fix: wider token offsets, the bounded balance fill, the
+   `url()` decoding, or the nested rule read as a declaration).
 3. Commit the regenerated `../vendor/css-tree.js` and `../vendor/css-tree.d.ts`
    together with the changes in this directory.
 

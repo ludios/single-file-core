@@ -37,6 +37,102 @@ const PATCHES = [
 			],
 			["decoded = str.substr(i + 1);", "decoded += str.substr(i + 1);", 1]
 		]
+	},
+	{
+		name: "nested rule whose selector starts like a declaration",
+		file: /[/\\]css-tree[/\\].*[/\\]syntax[/\\]node[/\\]Block\.js$/,
+		replacements: [
+			["    Function,\n    AtKeyword,\n", "    AtKeyword,\n", 1],
+			[
+				`    // If next token is colon, we need to look further ahead to distinguish
+    // between property declarations (p: value) and pseudo-class selectors (p:hover)
+    if (nextTokenType === Colon) {
+        // Look for the token after the colon (skipping whitespace)
+        const tokenAfterColon = this.lookupTypeNonSC(2);
+
+        // If it's an identifier (like 'hover', 'first-of-type') or function (like 'nth-child()', 'not()'),
+        // this could be a pseudo-class
+        if (tokenAfterColon === Ident || tokenAfterColon === Function) {
+            // Look further ahead to see if there's a left curly bracket
+            // which would indicate this is a selector with a block
+            let offset = 3;
+            let tokenType;
+
+            // Skip whitespace and look for either a left curly bracket or other tokens
+            while (offset <= 15) { // Increased limit to handle function pseudo-classes
+                tokenType = this.lookupType(offset);
+
+                if (tokenType === LeftCurlyBracket) {
+                    // Found opening brace, this is definitely a selector
+                    return true;
+                } else if (tokenType === Semicolon || tokenType === RightCurlyBracket) {
+                    // Found semicolon or closing brace before opening brace, likely a property
+                    return false;
+                } else if (tokenType === WhiteSpace || tokenType === Comment) {
+                    // Skip whitespace and comments
+                    offset++;
+                    continue;
+                } else {
+                    // Other tokens might indicate more complex selectors, continue looking
+                    offset++;
+                }
+            }
+        }
+
+        // If we can't determine conclusively, default to property behavior
+        return false;
+    }
+`,
+				`    // An ident followed by a colon is ambiguous: 'color: red' is a declaration, 'p:hover {' and
+    // 'p::before {' are rules. CSS Syntax (https://drafts.csswg.org/css-syntax/#consume-block-contents)
+    // reads a declaration first and falls back to a qualified rule when that fails, which it does
+    // when the value holds a top-level {}-block along with other values; a custom property is
+    // always a declaration. So the tokens after the colon are scanned at the current nesting level
+    // for what comes first: a '{' (a rule) or a ';' / the end of the enclosing block (a declaration)
+    if (nextTokenType === Colon) {
+        if (this.source.startsWith('--', this.tokenStart)) {
+            return false;
+        }
+
+        const startToken = this.tokenIndex;
+        let seenValue = false;
+
+        for (let cursor = startToken + this.lookupOffsetNonSC(1) + 1; cursor < this.tokenCount; cursor++) {
+            const balanceEnd = this.balance[cursor];
+
+            // the closing token of a block opened before the ident ends the enclosing block
+            if (balanceEnd < startToken) {
+                break;
+            }
+
+            const tokenType = this.getTokenType(cursor);
+
+            switch (tokenType) {
+                case WhiteSpace:
+                case Comment:
+                    break;
+
+                case Semicolon:
+                    return false;
+
+                case LeftCurlyBracket:
+                    // a block as the whole value, 'prop: { ... }', is a declaration
+                    return seenValue;
+
+                default:
+                    seenValue = true;
+
+                    // fast forward to the end of a balanced block (function, parentheses or brackets)
+                    if (this.isBlockOpenerTokenType(tokenType)) {
+                        cursor = balanceEnd;
+                    }
+            }
+        }
+    }
+`,
+				1
+			]
+		]
 	}
 ];
 
@@ -85,8 +181,10 @@ const banner = [
 	"// than 16MB do not corrupt the token stream (parsing never terminated on them),",
 	"// with the tokenizer clearing only the part of its balance buffer it uses (the",
 	"// buffer never shrinks, so every later parse was paying for the largest source),",
-	"// and with url() decoding keeping an escaped whitespace at the end of the value",
-	"// (the decoder trimmed it and lost everything before the escape)",
+	"// with url() decoding keeping an escaped whitespace at the end of the value",
+	"// (the decoder trimmed it and lost everything before the escape),",
+	"// and with a nested rule whose selector starts like a declaration, em :not(.a), a:is(.b) {",
+	"// or em::before {, read as a rule (the parser gave up after 15 tokens and read a declaration)",
 	"",
 	"/*",
 	readFileSync(licensePath, "utf8").trim().split("\n").map(line => (" * " + line).trimEnd()).join("\n"),

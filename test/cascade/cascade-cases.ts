@@ -126,6 +126,8 @@ const nesting: Case[] = [
 	{ name: "NE-empty-rule-splits-decls a nested at-rule whose rules match nothing", html: page("p{color:red}#t{color:green;@media screen{.x{color:blue}}color:red;color:revert-rule}", T) },
 	{ name: "NE-dropped-rule-splits-nothing an unknown at-rule between declarations", html: page("p{color:blue}#t{color:green;@bogus{}color:red;color:revert-rule}", T) },
 	{ name: "NE-dropped-rule-splits-nothing an invalid selector between declarations", html: page("p{color:blue}#t{color:green;.x:bogus{}color:red;color:revert-rule}", T) },
+	{ name: "NE-nested-pseudo-element a nested rule with a pseudo-element selector", html: page(".c{b::before{content:\"x\";color:green}}b::before{color:red}", "<p id=\"t\" class=\"c\">t<b>u</b></p>") },
+	{ name: "NE-nested-pseudo-element a pseudo-element of a descendant", html: page(".c{b ::before{content:\"x\"}}", "<p id=\"t\" class=\"c\"><b><i>u</i></b></p>") },
 ];
 
 const layers: Case[] = [
