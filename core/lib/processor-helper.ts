@@ -72,7 +72,7 @@ import {
 } from "./processor-helper-common.ts";
 import type { FontSource, FontStats, StylesheetReferrer } from "./processor-helper-common.ts";
 import type { SrcsetCandidate } from "./../../vendor/html-srcset-parser.js";
-import type { AdditionalPageData, ArchiveFonts, BinaryResource, ImportKey, Resource, ResourceLists, Resources, StylesheetInfo, StylesheetKey, Stylesheets } from "./../types.ts";
+import type { AdditionalPageData, ArchiveFonts, BinaryResource, FrameData, ImportKey, PageData, Resource, ResourceLists, Resources, StylesheetInfo, StylesheetKey, Stylesheets } from "./../types.ts";
 import type { Util } from "./../util.ts";
 import type { BatchRequest } from "./../index.ts";
 
@@ -319,7 +319,7 @@ function getProcessorHelperClass(utilInstance: Util) {
 			}
 		}
 
-		async processFrame(frameElement: Element, pageData: any, options: any, resources: ArchiveResources, frameWindowId: string, frameData: any): Promise<void> {
+		processFrame(frameElement: Element, pageData: PageData, options: any, resources: ArchiveResources, frameWindowId: string, frameData: FrameData): void {
 			const name = "frames/" + resources.frames.size + "/";
 			let sandbox = "allow-popups allow-top-navigation-by-user-activation allow-scripts";
 			if (pageData.content.match(NOSCRIPT_TAG_FOUND) || pageData.content.match(CANVAS_TAG_FOUND) || pageData.content.match(SCRIPT_TAG_FOUND) || options.saveRawPage) {

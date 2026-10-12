@@ -34,9 +34,9 @@ import {
 import { serialize as serializeSrcset } from "./../../vendor/html-srcset-parser.js";
 import { getNestedChildren } from "./../../modules/css-nested-rules.ts";
 import { decodeName } from "./../../modules/css-identifier.ts";
-import type { Atrule, CssNode, Declaration, FunctionNode, List, ListItem, Url } from "./../../vendor/css-tree.js";
+import type { Atrule, CssNode, Declaration, DeclarationList, FunctionNode, List, ListItem, Url } from "./../../vendor/css-tree.js";
 import type { SrcsetCandidate } from "./../../vendor/html-srcset-parser.js";
-import type { CanvasInfo, CssNodeProbe, Resources, Stylesheets } from "./../types.ts";
+import type { AdditionalPageData, BinaryResource, CanvasInfo, CssNodeProbe, FrameData, PageData, Resources, StylesheetInfo, Stylesheets } from "./../types.ts";
 import type { FetchResponse, Util } from "./../util.ts";
 import type { BatchRequest } from "./../index.ts";
 
@@ -102,6 +102,7 @@ export {
 export type {
 	FontSource,
 	FontStats,
+	ProcessorHelperCommon,
 	StylesheetReferrer
 };
 
@@ -142,6 +143,19 @@ abstract class ProcessorHelperCommon {
 	abstract processFont(resourceURL: string, urlNode: Url, originalResourceURL: string, baseURI: string, options: any, resources: Resources, batchRequest: BatchRequest): Promise<void>;
 	abstract processImageSrcset(resourceURL: string, srcsetValue: SrcsetCandidate, resources: Resources, batchRequest: BatchRequest, resourceElement: Element): Promise<string>;
 	abstract processFontFaceRule(ruleData: Atrule, fontInfo: FontSource[], fontResources: Resources["fonts"], fontTests: Map<string, boolean>, stats: FontStats): Promise<boolean>;
+	// what the Processor calls, with the archive mode's parameters; the inline mode takes fewer
+	abstract resolveStylesheets(element: HTMLStyleElement | HTMLLinkElement, stylesheetInfo: StylesheetInfo, stylesheets: Stylesheets, baseURI: string, options: any, workStyleElement: HTMLStyleElement, resources?: Resources): Promise<void>;
+	abstract resolveStylesheetElement(element: HTMLStyleElement | HTMLLinkElement, stylesheetInfo: StylesheetInfo, stylesheets: Stylesheets, baseURI: string, options: any, workStyleElement: HTMLStyleElement, resources?: Resources): Promise<void>;
+	abstract replaceStylesheets(doc: Document, stylesheets: Stylesheets, options: any, resources?: Resources): void;
+	abstract processFrame(frameElement: Element, pageData: PageData, options: any, resources?: Resources, frameWindowId?: string, frameData?: FrameData): void;
+	abstract processScript(element: Element, resourceURL: string, options: any, charset: string, batchRequest: BatchRequest, resources?: Resources): Promise<void>;
+	abstract processWorklet(scriptElement: HTMLScriptElement, resourceURL: string, workletOptions: unknown, options: any, charset: string, batchRequest: BatchRequest, resources?: Resources): Promise<void>;
+	abstract generateStylesheetContent(stylesheet: CssNode, options: any): string;
+	abstract getAdditionalPageData(doc: Document, content: string, resources: Resources): AdditionalPageData;
+	abstract setMetaCSP(metaElement: HTMLMetaElement): void;
+	abstract removeUnusedStylesheets(doc: Document): void;
+	abstract groupDuplicateFonts(stylesheets: Stylesheets, fonts: Resources["fonts"], options: any): void;
+	abstract groupDuplicateImages(doc: Document, stylesheets: Stylesheets, styles: Map<Element, DeclarationList>, images: Map<number, BinaryResource>): void;
 
 	async processPageResources(doc: Document, baseURI: string, options: any, resources: Resources, batchRequest: BatchRequest): Promise<void> {
 		const processAttributeArgs: [string, string, boolean?][] = [
@@ -644,12 +658,6 @@ abstract class ProcessorHelperCommon {
 			}
 		}
 		removedRules.forEach(cssRule => cssRules.remove(cssRule));
-	}
-
-	groupDuplicateFonts(): void {
-	}
-
-	groupDuplicateImages(): void {
 	}
 
 	getFontsDetails(doc: Document, cssRules: List<CssNode>, sheetIndex: number, mediaFontsDetails: FontsDetails): void {

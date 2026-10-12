@@ -80,7 +80,7 @@ import {
 import type { FontSource, FontStats, StylesheetReferrer } from "./processor-helper-common.ts";
 import { getFontWeight } from "./../helper.ts";
 import type { SrcsetCandidate } from "./../../vendor/html-srcset-parser.js";
-import type { InlineFonts, Resources, StylesheetInfo, Stylesheets, UsedFont } from "./../types.ts";
+import type { AdditionalPageData, InlineFonts, PageData, Resources, StylesheetInfo, Stylesheets, UsedFont } from "./../types.ts";
 import type { Util } from "./../util.ts";
 import type { BatchRequest } from "./../index.ts";
 
@@ -307,7 +307,7 @@ function getProcessorHelperClass(utilInstance: Util) {
 			}
 		}
 
-		async processFrame(frameElement: Element, pageData: any, options: any): Promise<void> {
+		processFrame(frameElement: Element, pageData: PageData, options: any): void {
 			let sandbox = "allow-popups allow-top-navigation-by-user-activation";
 			if (pageData.content.match(NOSCRIPT_TAG_FOUND) || pageData.content.match(CANVAS_TAG_FOUND) || pageData.content.match(SCRIPT_TAG_FOUND) || options.saveRawPage) {
 				sandbox += " allow-scripts allow-modals allow-popups allow-downloads allow-pointer-lock allow-presentation";
@@ -494,7 +494,7 @@ function getProcessorHelperClass(utilInstance: Util) {
 			return "@layer " + (layerName ? layerName + " " : "") + "{ " + stylesheetContent + " }";
 		}
 
-		getAdditionalPageData(): object {
+		getAdditionalPageData(): AdditionalPageData {
 			return {};
 		}
 
@@ -550,6 +550,9 @@ function getProcessorHelperClass(utilInstance: Util) {
 
 		removeUnusedStylesheets(doc: Document): void {
 			doc.querySelectorAll("link[rel*=stylesheet][rel*=alternate][title]").forEach(element => element.remove());
+		}
+
+		groupDuplicateImages(): void {
 		}
 
 		groupDuplicateFonts(stylesheets?: Stylesheets, fonts?: InlineFonts, options?: any): void {

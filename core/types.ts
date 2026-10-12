@@ -249,3 +249,22 @@ export interface FrameData extends Partial<Omit<DocData, "linkStylesheets" | "re
 	runner?: Runner;
 	frameElement?: Element;
 }
+
+// What a capture produces: the serialized page, how to save it, and what the options asked to
+// record about it.
+export interface PageData extends AdditionalPageData {
+	title: string;
+	filename: string;
+	mimeType: string;
+	content: string;
+	comment?: string;
+	stats?: Record<string, Record<string, number>>;
+	hash?: string;
+	manifest?: Manifest;
+	links?: string[];
+}
+
+// A capture compressed by getPageData: the page data with the archive's bytes for content.
+export interface CompressedPageData extends Omit<PageData, "content"> {
+	content: number[];
+}

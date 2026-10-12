@@ -27,7 +27,8 @@ import {
 	getProcessorHelperClass,
 	cssTree
 } from "./processor-helper.ts";
-import type { FrameData, Manifest, ManifestData, ManifestEntry, ManifestFrame, Resources, Stylesheets } from "./types.ts";
+import type { FrameData, Manifest, ManifestData, ManifestEntry, ManifestFrame, PageData, Resources, Stylesheets } from "./types.ts";
+import type { ProcessorHelperCommon } from "./lib/processor-helper-common.ts";
 import type { Util } from "./util.ts";
 
 const DEBUG = false;
@@ -54,7 +55,7 @@ function getClass(...args: any[]): typeof SingleFileClass {
 
 class SingleFileClass {
 	declare options: any;
-	declare processorHelper: any;
+	declare processorHelper: ProcessorHelperCommon;
 	declare runner: Runner;
 	declare cancelled: boolean;
 
@@ -82,7 +83,7 @@ class SingleFileClass {
 			this.runner.cancel();
 		}
 	}
-	getPageData(): Promise<any> {
+	getPageData(): Promise<PageData> {
 		return this.runner.getPageData();
 	}
 }
@@ -197,7 +198,7 @@ class Runner {
 	declare pendingPromises: Promise<unknown>;
 	declare cancelled: boolean;
 
-	constructor(options: any, processorHelper: any, root?: boolean) {
+	constructor(options: any, processorHelper: ProcessorHelperCommon, root?: boolean) {
 		const rootDocDefined = root && options.doc;
 		this.root = root;
 		this.options = options;
@@ -307,7 +308,7 @@ class Runner {
 		return this.processor.stylesheets;
 	}
 
-	async getPageData(): Promise<any> {
+	async getPageData(): Promise<PageData> {
 		if (this.root) {
 			await this.onprogress(new ProgressEvent(PAGE_ENDED, { pageURL: this.options.url, options: this.options }));
 		}
@@ -501,7 +502,7 @@ const MANIFEST_STRING_OPTION_NAMES = ["customStylesheet", "filenameTemplate"];
 
 class Processor {
 	declare options: any;
-	declare processorHelper: any;
+	declare processorHelper: ProcessorHelperCommon;
 	declare stats: Stats;
 	declare baseURI: string;
 	declare batchRequest: BatchRequest;
@@ -518,7 +519,7 @@ class Processor {
 	declare onEventAttributeNames: Set<string>;
 	declare charset: string;
 
-	constructor(options: any, processorHelper: any, batchRequest: BatchRequest) {
+	constructor(options: any, processorHelper: ProcessorHelperCommon, batchRequest: BatchRequest) {
 		this.options = options;
 		this.processorHelper = processorHelper;
 		this.stats = new Stats(options);
@@ -612,7 +613,7 @@ class Processor {
 		}
 	}
 
-	async getPageData(): Promise<any> {
+	async getPageData(): Promise<PageData> {
 		let commentText;
 		util.postProcessDoc(this.doc);
 		const url = util.parseURL(this.baseURI);
@@ -712,7 +713,7 @@ class Processor {
 		const mimeType = util.getMimeType(this.options);
 		const matchTitle = this.baseURI.match(/([^/]*)\/?(\.html?.*)$/) || this.baseURI.match(/\/\/([^/]*)\/?$/);
 		const additionalData = this.processorHelper.getAdditionalPageData(this.doc, content, this.resources);
-		const pageData = Object.assign({
+		const pageData: PageData = Object.assign({
 			stats: this.stats.data,
 			title: this.options.title || (this.baseURI && matchTitle ? matchTitle[1] : url.hostname ? url.hostname : ""),
 			filename,
@@ -2180,7 +2181,7 @@ class Stats {
 			this.data[type][subType] += value;
 		}
 	}
-	addAll(pageData: any): void {
+	addAll(pageData: PageData): void {
 		if (this.options.displayStats) {
 			Object.keys(this.data.discarded).forEach(key => this.add("discarded", key, pageData.stats.discarded[key] || 0));
 			Object.keys(this.data.processed).forEach(key => this.add("processed", key, pageData.stats.processed[key] || 0));

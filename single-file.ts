@@ -28,6 +28,7 @@ import * as modules from "./modules/index.ts";
 import * as core from "./core/index.ts";
 import * as helper from "./core/helper.ts";
 import * as util from "./core/util.ts";
+import type { CompressedPageData, PageData } from "./core/types.ts";
 
 let SingleFile;
 
@@ -47,7 +48,7 @@ function init(initOptions?: any): void {
 	}
 }
 
-async function getPageData(options: any = {}, initOptions?: any, doc?: Document, win?: Window | typeof globalThis): Promise<any> {
+async function getPageData(options: any = {}, initOptions?: any, doc?: Document, win?: Window | typeof globalThis): Promise<PageData | CompressedPageData> {
 	options = helper.normalizeOptions(options);
 	if (doc === undefined) {
 		doc = globalThis.document;
@@ -111,7 +112,7 @@ async function getPageData(options: any = {}, initOptions?: any, doc?: Document,
 	if (framesSessionId) {
 		frames.cleanup(framesSessionId);
 	}
-	const pageData = await processor.getPageData();
+	const pageData: PageData | CompressedPageData = await processor.getPageData();
 	if (options.compressContent) {
 		const compressionOptions = {};
 		for (const optionName of processors.compression.PROCESS_OPTION_NAMES) {
@@ -133,7 +134,7 @@ async function getPageData(options: any = {}, initOptions?: any, doc?: Document,
 		pageData.content = Array.from(new Uint8Array(arrayBuffer));
 	}
 	if (pageData.manifest) {
-		const content = options.compressContent ? new Uint8Array(pageData.content) : pageData.content;
+		const content = Array.isArray(pageData.content) ? new Uint8Array(pageData.content) : pageData.content;
 		pageData.manifest.output = {
 			filename: pageData.filename,
 			mimeType: pageData.mimeType,
