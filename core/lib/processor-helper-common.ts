@@ -1,4 +1,5 @@
 // Model-output: Claude Opus 5.5
+// Model-output: Claude Fable 5.1
 /*
  * Copyright 2010-2022 Gildas Lormeau
  * contact : gildas.lormeau <at> gmail.com
@@ -34,6 +35,7 @@ import { getNestedChildren } from "./../../modules/css-nested-rules.ts";
 import { decodeName } from "./../../modules/css-identifier.ts";
 
 const DATA_URI_PREFIX = "data:";
+const SUPPORTS_KEYWORD = "supports";
 const ABOUT_BLANK_URI = "about:blank";
 const REGEXP_URL_HASH = /(#.+?)$/;
 const BLOB_URI_PREFIX = "blob:";
@@ -82,7 +84,8 @@ export {
 	resizeImage,
 	toDataURI,
 	getReferrerPolicy,
-	getStylesheetReferrer
+	getStylesheetReferrer,
+	getImportedSupportsCondition
 };
 export type {
 	FontStats,
@@ -750,6 +753,18 @@ function getUrlFunctions(declarationList: any): any[] {
 
 function getImportFunctions(declarationList: any): any[] {
 	return cssTree.findAll(declarationList, node => node.type == "Atrule" && node.name == "import");
+}
+
+// The condition of an `@import ... supports(...)`, in the form an `@supports` prelude takes, or
+// undefined without one. css-tree parses the clause as a Function named "supports" holding either a
+// bare declaration, which `@supports` needs parenthesized, or a condition that is passed through.
+function getImportedSupportsCondition(importNode: any): string {
+	const supportsNode = cssTree.find(importNode, node => node.type == "Function" && node.name.toLowerCase() == SUPPORTS_KEYWORD);
+	if (supportsNode && supportsNode.children && supportsNode.children.head) {
+		const conditionNode = supportsNode.children.head.data;
+		const condition = cssTree.generate(conditionNode);
+		return conditionNode.type == "Declaration" ? "(" + condition + ")" : condition;
+	}
 }
 
 function findShortcutIcon(shortcutIcons: HTMLLinkElement[]): HTMLLinkElement {

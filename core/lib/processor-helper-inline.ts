@@ -53,7 +53,6 @@ const LOCAL_SOURCE = "local(";
 const FONT_MAX_LOAD_DELAY = 5000;
 const DUPLICATE_STYLESHEET_ATTRIBUTE_NAME = "data-sf-duplicate-stylesheet-ref";
 const LAYER_KEYWORD = "layer";
-const SUPPORTS_KEYWORD = "supports";
 const LINK_FETCH_ATTRIBUTE_NAMES = ["rel", "href", "type", "media", "as", "crossorigin", "integrity",
 	"referrerpolicy", "hreflang", "sizes", "imagesrcset", "imagesizes", "fetchpriority"];
 
@@ -62,6 +61,7 @@ let util;
 import {
 	getProcessorHelperCommonClass,
 	getUpdatedResourceContent,
+	getImportedSupportsCondition,
 	normalizeURL,
 	matchCharsetEquals,
 	getCharset,
@@ -790,16 +790,6 @@ function getImportedLayerName(importNode: any): string {
 				return "";
 			}
 		}
-	}
-	return null;
-}
-
-function getImportedSupportsCondition(importNode: any): string {
-	const supportsNode = cssTree.find(importNode, node => node.type == "Function" && node.name.toLowerCase() == SUPPORTS_KEYWORD);
-	if (supportsNode && supportsNode.children && supportsNode.children.head) {
-		const conditionNode = supportsNode.children.head.data;
-		const condition = cssTree.generate(conditionNode);
-		return conditionNode.type == "Declaration" ? "(" + condition + ")" : condition;
 	}
 	return null;
 }

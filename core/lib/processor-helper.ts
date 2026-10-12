@@ -1,4 +1,5 @@
 // Model-output: Claude Opus 5.5
+// Model-output: Claude Fable 5.1
 /*
  * Copyright 2010-2022 Gildas Lormeau
  * contact : gildas.lormeau <at> gmail.com
@@ -51,6 +52,7 @@ let util;
 import {
 	getProcessorHelperCommonClass,
 	getUpdatedResourceContent,
+	getImportedSupportsCondition,
 	normalizeURL,
 	matchCharsetEquals,
 	getCharset,
@@ -243,10 +245,7 @@ function getProcessorHelperClass(utilInstance: any) {
 							if (layerNode) {
 								layerName = layerNode.name;
 							}
-							const supportsNode = cssTree.find(node, node => node.type == "Supports");
-							if (supportsNode) {
-								supportsCondition = cssTree.generate(supportsNode);
-							}
+							supportsCondition = getImportedSupportsCondition(node);
 							const stylesheetInfo: any = {
 								scoped,
 								scope,
