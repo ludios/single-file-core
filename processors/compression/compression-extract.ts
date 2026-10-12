@@ -24,6 +24,9 @@
 
 /* global zip, Blob, btoa, URL */
 
+// zip.js, which the page of a self-extracting archive embeds, defines it
+declare const zip: any;
+
 export {
 	extract
 };

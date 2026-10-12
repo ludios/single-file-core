@@ -43,7 +43,7 @@ async function router(content: any, { extract, display }: any): Promise<boolean>
 	const UNARCHIVED_TITLE = "Not saved in this archive";
 	const UNARCHIVED_PROTOCOLS = ["http:", "https:"];
 	const PREFETCH_DELAY = 100;
-	const { zip, document, location, history, CSS, URL, setTimeout, clearTimeout } = globalThis;
+	const { zip, document, location, history, CSS, URL, setTimeout, clearTimeout }: typeof globalThis & { zip?: any } = globalThis;
 	const cache = new Map();
 	const urlToPath = new Map();
 	const scrollStates = new Map();
