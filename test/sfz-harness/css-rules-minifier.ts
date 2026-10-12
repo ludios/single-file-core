@@ -1,4 +1,5 @@
 // Model-output: Claude Opus 5.5
+// Model-output: Claude Fable 5.1
 // removeUnusedStyles skips a rule whose selector carries a pseudo-element or a state pseudo-class:
 // analyzeSelector flags it unqueryable and the guard in processSelectors then never calls
 // matchElements, so the selector is neither matched nor queued for removal and the rule survives
@@ -23,23 +24,26 @@ import { process as minifyRules } from "../../modules/css-rules-minifier.ts";
 
 let failures = 0;
 
-const elements: Record<string, any> = {};
+// what the minifier reads of an element; the fakes are kept by name, so that a selector matching the
+// same name twice returns the same object
+interface FakeElement { tagName: string; nodeType: number; getAttribute(): null }
+const elements: Record<string, FakeElement> = {};
 
-function element(name: string): any {
+function element(name: string): FakeElement {
 	if (!elements[name]) {
 		elements[name] = { tagName: "DIV", nodeType: 1, getAttribute: () => null };
 	}
 	return elements[name];
 }
 
-function createDocument(matches: Record<string, string[]>): any {
+function createDocument(matches: Record<string, string[]>): Document {
 	return {
 		nodeType: 9,
-		querySelectorAll(selectorText: string): any[] {
+		querySelectorAll(selectorText: string): FakeElement[] {
 			const names = matches[selectorText];
 			return names ? names.map(element) : [];
 		}
-	};
+	} as unknown as Document;
 }
 
 function run(css: string, matches: Record<string, string[]>): string {

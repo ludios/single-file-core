@@ -44,7 +44,10 @@
 			},
 			"rules": {
 				// The suites and their runner report to the human on stdout; that's their job.
-				"no-console": "off"
+				"no-console": "off",
+				// The modules a suite imports for their side effects alone: the DOM or the globals the
+				// core's modules read as they load.
+				"import/no-unassigned-import": ["warn", { "allow": ["**/dom.ts", "**/dom-stub.ts", "**/bare-globals.ts"] }]
 			}
 		},
 		{ "files": ["test/cascade/**"], "globals": { "WebSocket": "readonly", "structuredClone": "readonly" } },

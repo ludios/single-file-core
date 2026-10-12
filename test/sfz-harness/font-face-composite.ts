@@ -34,22 +34,29 @@
 import "./bare-globals.ts";
 import * as cssTree from "../../vendor/css-tree.js";
 import type { Util } from "../../core/util.ts";
+import type { FontSource, ProcessorHelperCommon } from "../../core/lib/processor-helper-common.ts";
+import type { Stylesheets } from "../../core/types.ts";
 
 const { getProcessorHelperCommonClass } = await import("../../core/lib/processor-helper-common.ts");
 
-// only processFontFaceRule is under test, so the other methods the subclasses provide are left out
-const ProcessorHelperCommon: any = getProcessorHelperCommonClass({} as Util, cssTree);
+// only processFontFaceRule is under test: the base is taken as a constructor of the two members this
+// suite drives it through, so that its other abstract methods can stay unimplemented, and the method
+// under test is the subclass's own
+const FontRuleHelperBase = getProcessorHelperCommonClass({} as Util, cssTree) as unknown as new () => Pick<ProcessorHelperCommon, "removeAlternativeFonts" | "getPropertyValue">;
+
+// what the test helper records of a rule it is handed
+interface ProcessedRule { family: string; sources: string[] }
 
 // the real subclasses pick one source out of the list and rewrite the rule with it; the contract
 // under test is which rules survive and which sources each one is handed, so this records that and
 // keeps every rule
-class TestProcessorHelper extends ProcessorHelperCommon {
-	declare processedRules: any[];
+class TestProcessorHelper extends FontRuleHelperBase {
+	declare processedRules: ProcessedRule[];
 	constructor() {
 		super();
 		this.processedRules = [];
 	}
-	async processFontFaceRule(ruleData: any, fontInfo: any[]): Promise<boolean> {
+	async processFontFaceRule(ruleData: cssTree.Atrule, fontInfo: FontSource[]): Promise<boolean> {
 		this.processedRules.push({
 			family: this.getPropertyValue(ruleData, "font-family"),
 			sources: fontInfo.map(source => source.src)
@@ -58,9 +65,10 @@ class TestProcessorHelper extends ProcessorHelperCommon {
 	}
 }
 
-async function runSheets(sources: string[], helper = new TestProcessorHelper()): Promise<{ processed: any[], remaining: string[][] }> {
+async function runSheets(sources: string[], helper = new TestProcessorHelper()): Promise<{ processed: ProcessedRule[], remaining: string[][] }> {
 	const stylesheets = new Map(sources.map((css, index) => [index, { stylesheet: cssTree.parse(css) as cssTree.StyleSheet }]));
-	await helper.removeAlternativeFonts({} as any, stylesheets, new Map(), new Map());
+	// keyed by index for the reads below, where the helper walks the values
+	await helper.removeAlternativeFonts({} as Document, stylesheets as unknown as Stylesheets, new Map(), new Map());
 	const remaining = sources.map((css, index) => {
 		const sheetSources = [];
 		stylesheets.get(index).stylesheet.children.forEach(ruleData => {
@@ -73,7 +81,7 @@ async function runSheets(sources: string[], helper = new TestProcessorHelper()):
 	return { processed: helper.processedRules, remaining };
 }
 
-async function run(css: string): Promise<{ processed: any[], remaining: string[] }> {
+async function run(css: string): Promise<{ processed: ProcessedRule[], remaining: string[] }> {
 	const { processed, remaining } = await runSheets([css]);
 	return { processed, remaining: remaining[0] };
 }
@@ -82,7 +90,7 @@ let failures = 0;
 
 // a rule that was dropped when it should have been kept leaves a hole in the list, and reporting
 // that as a failed comparison is more use than throwing on the way to the assertion
-function sourcesOf(processedRules: any[], index: number): string[] {
+function sourcesOf(processedRules: ProcessedRule[], index: number): string[] {
 	const rule = processedRules[index];
 	return rule ? rule.sources : null;
 }
@@ -136,7 +144,7 @@ class StallingProcessorHelper extends TestProcessorHelper {
 		super();
 		this.stalledSource = stalledSource;
 	}
-	async processFontFaceRule(ruleData: any, fontInfo: any[]): Promise<boolean> {
+	async processFontFaceRule(ruleData: cssTree.Atrule, fontInfo: FontSource[]): Promise<boolean> {
 		if (fontInfo.some(source => source.src.includes(this.stalledSource))) {
 			await new Promise(resolve => setTimeout(resolve, 50));
 		}

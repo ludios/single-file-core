@@ -1,4 +1,5 @@
 // Model-output: Claude Opus 5.5
+// Model-output: Claude Fable 5.1
 /*
  * Copyright 2010-2026 Gildas Lormeau
  * contact : gildas.lormeau <at> gmail.com
@@ -42,9 +43,10 @@ const HOOK_PATH = new URL("../../processors/hooks/content/content-hooks-frames-w
 let failures = 0, mutationObservers = 0, addedListeners = 0;
 
 const StubDocument = installStubs();
+const document = new StubDocument();
+Object.assign(globalThis, { document });
 const { open, write, writeln } = StubDocument.prototype;
 new Function(stripTypes(await Deno.readTextFile(HOOK_PATH)))();
-const document = globalThis.document as any;
 
 check("the hook creates no MutationObserver", mutationObservers === 0);
 check("the hook answers a request once loaded", isAnswered());
@@ -159,7 +161,7 @@ function isAnswered(): boolean {
 	return answered;
 }
 
-function countAnnouncements(doc: any): () => number {
+function countAnnouncements(doc: InstanceType<typeof StubDocument>): () => number {
 	let count = 0;
 	doc.addEventListener(DOCUMENT_OPEN_EVENT, () => count++);
 	return () => count;
@@ -181,7 +183,7 @@ function check(label: string, condition: unknown): void {
 function installStubs() {
 	abstract class StubDocumentBase {
 		declare xml: boolean;
-		declare currentScript: any;
+		declare currentScript: object | null;
 		declare readyState: string;
 		abstract reopen(): void;
 		open(): this {
@@ -193,12 +195,12 @@ function installStubs() {
 			this.reopen();
 			return this;
 		}
-		write(): void {
+		write(..._text: string[]): void {
 			if (!this.currentScript) {
 				this.reopen();
 			}
 		}
-		writeln(): void {
+		writeln(..._text: string[]): void {
 			this.write();
 		}
 		close(): void {
@@ -206,9 +208,9 @@ function installStubs() {
 		}
 	}
 	class StubDocument extends StubDocumentBase {
-		declare listeners: Map<string, Set<(event: any) => void>>;
-		declare documentElement: any;
-		declare fonts: any;
+		declare listeners: Map<string, Set<(event: Event) => void>>;
+		declare documentElement: object;
+		declare fonts: object;
 		declare failToListen: boolean;
 		constructor() {
 			super();
@@ -222,11 +224,11 @@ function installStubs() {
 			this.listeners.clear();
 			this.readyState = "loading";
 		}
-		addEventListener(type: string, listener: (event: any) => void): void {
+		addEventListener(type: string, listener: (event: Event) => void): void {
 			if (this.failToListen) {
 				throw new Error("the page broke addEventListener");
 			}
-			if (this == (globalThis.document as any)) {
+			if (Object.is(this, globalThis.document)) {
 				addedListeners++;
 			}
 			if (!this.listeners.has(type)) {
@@ -234,39 +236,41 @@ function installStubs() {
 			}
 			this.listeners.get(type).add(listener);
 		}
-		removeEventListener(type: string, listener: (event: any) => void): void {
+		removeEventListener(type: string, listener: (event: Event) => void): void {
 			if (this.listeners.has(type)) {
 				this.listeners.get(type).delete(listener);
 			}
 		}
-		dispatchEvent(event: any): boolean {
+		dispatchEvent(event: Event): boolean {
 			Array.from(this.listeners.get(event.type) || []).forEach(listener => listener(event));
 			return true;
 		}
-		querySelectorAll(): any[] {
+		querySelectorAll(): Element[] {
 			return [];
 		}
 	}
 	function StubElement(): void { }
 	StubElement.prototype.attachShadow = function () { return {}; };
-	globalThis.Element = StubElement as any;
-	globalThis.CSSStyleSheet = class CSSStyleSheet { } as any;
-	globalThis.CustomEvent = class CustomEvent {
-		declare type: string;
-		declare detail: any;
-		constructor(type: string, init: any = {}) {
-			this.type = type;
-			this.detail = init.detail;
-		}
-	} as any;
-	globalThis.Event = class Event { declare type: string; constructor(type: string) { this.type = type; } } as any;
-	globalThis.UIEvent = globalThis.Event as any;
-	globalThis.screen = { width: 0, height: 0 } as any;
-	globalThis.MutationObserver = class MutationObserver {
-		constructor() { mutationObservers++; }
-		observe() { }
-	} as any;
-	globalThis.fetch = () => Promise.reject(new Error("the hook test makes no request"));
-	globalThis.document = new StubDocument() as any;
+	class StubEvent { declare type: string; constructor(type: string) { this.type = type; } }
+	Object.assign(globalThis, {
+		Element: StubElement,
+		CSSStyleSheet: class CSSStyleSheet { },
+		CustomEvent: class CustomEvent {
+			declare type: string;
+			declare detail: unknown;
+			constructor(type: string, init: CustomEventInit = {}) {
+				this.type = type;
+				this.detail = init.detail;
+			}
+		},
+		Event: StubEvent,
+		UIEvent: StubEvent,
+		screen: { width: 0, height: 0 },
+		MutationObserver: class MutationObserver {
+			constructor() { mutationObservers++; }
+			observe(): void { }
+		},
+		fetch: () => Promise.reject(new Error("the hook test makes no request"))
+	});
 	return StubDocument;
 }

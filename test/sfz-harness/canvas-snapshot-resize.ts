@@ -1,4 +1,5 @@
 // Model-output: Claude Opus 5.5
+// Model-output: Claude Fable 5.1
 // imageReductionFactor resized the images fetched from HTML attributes, but not the snapshots SingleFile
 // takes of <canvas> elements: they were saved as full-size PNG, the format where resizing saves the
 // most. A 1200x1300 canvas saved with factor 2 by the CLI was a 1.6MB PNG before and 324KB after.
@@ -8,10 +9,12 @@
 // Processor.loadPage resizes the snapshots before any stage runs, because the sequential tasks,
 // replaceCanvasElements among them, are not awaited.
 import "./bare-globals.ts";
+import type { Util } from "../../core/util.ts";
+import type { CanvasInfo } from "../../core/types.ts";
 
-const widths = [];
+const widths: number[] = [];
 
-globalThis.Image = class Image {
+class StubImage {
 	declare naturalWidth: number;
 	declare naturalHeight: number;
 	declare onload: () => void;
@@ -20,9 +23,9 @@ globalThis.Image = class Image {
 		this.naturalHeight = 1300;
 		void Promise.resolve().then(() => this.onload());
 	}
-} as any;
+}
 
-globalThis.OffscreenCanvas = class OffscreenCanvas {
+class StubOffscreenCanvas {
 	declare width: number;
 	constructor(width: number) {
 		this.width = width;
@@ -34,25 +37,25 @@ globalThis.OffscreenCanvas = class OffscreenCanvas {
 		widths.push(this.width);
 		return Promise.resolve(new Blob(["resized"], { type: options.type }));
 	}
-} as any;
+}
+Object.assign(globalThis, { Image: StubImage, OffscreenCanvas: StubOffscreenCanvas });
 
-const cssTree = await import("../../vendor/css-tree.js");
 const { getProcessorHelperClass } = await import("../../core/lib/processor-helper.ts");
-const ProcessorHelper = (getProcessorHelperClass as any)({}, cssTree);
+const ProcessorHelper = getProcessorHelperClass({} as Util);
 const helper = new ProcessorHelper();
 
 const PNG_DATA_URI = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB";
 
 let failed = false;
 
-function canvases(): any[] {
+function canvases(): CanvasInfo[] {
 	return [{ dataURI: PNG_DATA_URI, backgroundColor: "red" }, { blank: true }, {}];
 }
 
 {
 	const list = canvases();
 	widths.length = 0;
-	await helper.resizeCanvasImages({}, list, { imageReductionFactor: 2 });
+	await helper.resizeCanvasImages({} as Document, list, { imageReductionFactor: 2 });
 	check("a snapshot is resized with the factor", widths.join(), "600");
 	check("the resized snapshot replaces the original", list[0].dataURI != PNG_DATA_URI && list[0].dataURI.startsWith("data:image/png;base64,"), true);
 	check("the other canvas data is kept", list[0].backgroundColor, "red");
@@ -64,7 +67,7 @@ function canvases(): any[] {
 {
 	const list = canvases();
 	widths.length = 0;
-	await helper.resizeCanvasImages({}, list, { imageReductionFactor: 1 });
+	await helper.resizeCanvasImages({} as Document, list, { imageReductionFactor: 1 });
 	check("factor 1 re-encodes nothing", widths.length, 0);
 	check("factor 1 keeps the snapshot", list[0].dataURI, PNG_DATA_URI);
 }
@@ -72,7 +75,7 @@ function canvases(): any[] {
 {
 	let threw = false;
 	try {
-		await helper.resizeCanvasImages({}, undefined, { imageReductionFactor: 2 });
+		await helper.resizeCanvasImages({} as Document, undefined, { imageReductionFactor: 2 });
 	} catch {
 		threw = true;
 	}

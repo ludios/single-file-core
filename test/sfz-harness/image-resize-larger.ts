@@ -1,4 +1,5 @@
 // Model-output: Claude Opus 5.5
+// Model-output: Claude Fable 5.1
 // With imageReductionFactor set, resizeImage kept the re-encoded image even when it was larger than
 // the original, so asking for a smaller file could make some images bigger. It happens on small images,
 // where the encoder's fixed overhead outweighs the pixels removed. Measured on 2026-09-27 in Chrome for
@@ -12,7 +13,7 @@ const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
 
 let encodedLength;
 
-globalThis.Image = class Image {
+class StubImage {
 	declare naturalWidth: number;
 	declare naturalHeight: number;
 	declare onload: () => void;
@@ -21,16 +22,17 @@ globalThis.Image = class Image {
 		this.naturalHeight = 600;
 		void Promise.resolve().then(() => this.onload());
 	}
-} as any;
+}
 
-globalThis.OffscreenCanvas = class OffscreenCanvas {
+class StubOffscreenCanvas {
 	getContext() {
 		return { drawImage() { } };
 	}
 	convertToBlob(options: ImageEncodeOptions): Promise<Blob> {
 		return Promise.resolve(new Blob([new Uint8Array(encodedLength)], { type: options.type }));
 	}
-} as any;
+}
+Object.assign(globalThis, { Image: StubImage, OffscreenCanvas: StubOffscreenCanvas });
 
 const { resizeImage } = await import("../../core/lib/processor-helper-common.ts");
 
@@ -39,7 +41,9 @@ const ORIGINAL = "data:image/webp;base64," + globalThis.btoa("x".repeat(ORIGINAL
 
 let failed = false;
 
-function unsizedSVGImage(): any {
+// an element as resizeImage reads it, with a report of the size it wrote
+type SizedElement = Element & { size(): string };
+function unsizedSVGImage(): SizedElement {
 	const values = new Map();
 	return {
 		namespaceURI: SVG_NAMESPACE,
@@ -47,12 +51,12 @@ function unsizedSVGImage(): any {
 		getAttribute: name => values.has(name) ? values.get(name) : null,
 		setAttribute: (name, value) => values.set(name, String(value)),
 		size: () => (values.get("width") ?? "-") + "x" + (values.get("height") ?? "-")
-	};
+	} as unknown as SizedElement;
 }
 
-async function resize(length: number, element?: any): Promise<string> {
+async function resize(length: number, element?: Element): Promise<string> {
 	encodedLength = length;
-	return resizeImage({} as any, ORIGINAL, { imageReductionFactor: 2 }, element);
+	return resizeImage({} as Document, ORIGINAL, { imageReductionFactor: 2 }, element);
 }
 
 {

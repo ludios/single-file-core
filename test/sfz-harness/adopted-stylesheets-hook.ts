@@ -1,4 +1,5 @@
 // Model-output: Claude Opus 5.5
+// Model-output: Claude Fable 5.1
 /*
  * Copyright 2010-2026 Gildas Lormeau
  * contact : gildas.lormeau <at> gmail.com
@@ -45,6 +46,28 @@ const CLEAR_EVENT = "single-file-clear-adopted-stylesheets-cache";
 const HOOK_PATH = new URL("../../processors/hooks/content/content-hooks-frames-web.ts", import.meta.url);
 
 let failures = 0;
+
+// cssRules counts its reads, because "serialised once" is a statement about how often the hook
+// walks it, and insertRule exists so the hook's own invalidation can be exercised
+const sheetRules = new WeakMap<object, string[]>();
+class StubCSSStyleSheet {
+	declare static reads: number;
+	replaceSync(text: string): void {
+		sheetRules.set(this, [text]);
+	}
+	insertRule(rule: string): void {
+		sheetRules.set(this, (sheetRules.get(this) || []).concat(rule));
+	}
+	// a CSSOM edit the hook does not patch, such as a rule's style being set
+	editRule(index: number, cssText: string): void {
+		sheetRules.get(this)[index] = cssText;
+	}
+	get cssRules(): { cssText: string }[] {
+		StubCSSStyleSheet.reads++;
+		return (sheetRules.get(this) || []).map(cssText => ({ cssText }));
+	}
+}
+StubCSSStyleSheet.reads = 0;
 
 const documentListeners = new Map();
 installStubs();
@@ -120,7 +143,7 @@ check("the unregister listener removes itself once it has fired",
 // used to happen once per adopting root: instrumenting a reddit capture counted 499 roots asking
 // for 643 adoptions of 42 distinct sheets. The serialisation is memoised in a map of its own, next
 // to the recorded text, so the walk happens once however many roots adopt the sheet.
-const sharedSheet = new globalThis.CSSStyleSheet();
+const sharedSheet = new StubCSSStyleSheet();
 sharedSheet.insertRule(".shared { color: olive }");
 const firstHost = new StubElement();
 const firstRoot = firstHost.attachShadow({ mode: "closed" });
@@ -155,7 +178,7 @@ check("and the answer carries the added rule",
 // reproduces it.
 const clearListener = documentListeners.get(CLEAR_EVENT);
 check("the hook listens for the clear event on the document", Boolean(clearListener));
-(sharedSheet as any).editRule(1, ".added { color: maroon }");
+sharedSheet.editRule(1, ".added { color: maroon }");
 const readsBeforeEdit = (globalThis.CSSStyleSheet as any).reads;
 check("an edit through the CSSOM is served from the memo within a capture",
 	sameStrings(request(firstHost, firstRoot), [".shared { color: olive }\n.added { color: navy }"]) &&
@@ -175,16 +198,16 @@ check("and the text recorded by replaceSync survives the clear",
 console.log(failures ? `\n${failures} check(s) FAILED` : "\nall checks passed");
 Deno.exit(failures ? 1 : 0);
 
-function request(target: any, listeningRoot: any): string[] {
-	let answer;
-	const responseListener = event => answer = event.detail.adoptedStyleSheets;
+function request(target: object, listeningRoot: EventTarget): string[] {
+	let answer: string[];
+	const responseListener = (event: CustomEvent<{ adoptedStyleSheets: string[] }>) => answer = event.detail.adoptedStyleSheets;
 	listeningRoot.addEventListener(RESPONSE_EVENT, responseListener);
 	listener({ target, stopPropagation() { } });
 	listeningRoot.removeEventListener(RESPONSE_EVENT, responseListener);
 	return answer;
 }
 
-function adopt(root: any, text: string): void {
+function adopt(root: Pick<DocumentOrShadowRoot, "adoptedStyleSheets">, text: string): void {
 	const sheet = new globalThis.CSSStyleSheet();
 	sheet.replaceSync(text);
 	root.adoptedStyleSheets = [sheet];
@@ -218,25 +241,25 @@ function installStubs(): void {
 	// registered is a no-op, and removing one with a different capture flag matches nothing.
 	// The stub has to model both, because those are the two rules the cleanup code got wrong
 	const listenerMethods = {
-		addEventListener(type: string, listener: (event: any) => void, options?: any): void {
-			const capture = Boolean(options && options.capture);
+		addEventListener(type: string, listener: (event: Event) => void, options?: AddEventListenerOptions): void {
+			const capture = options?.capture ?? false;
 			if (!this.listeners.has(type)) {
 				this.listeners.set(type, []);
 			}
 			const listeners = this.listeners.get(type);
 			if (!listeners.some(entry => entry.listener === listener && entry.capture === capture)) {
-				listeners.push({ listener, capture, once: Boolean(options && options.once) });
+				listeners.push({ listener, capture, once: options?.once ?? false });
 			}
 		},
-		removeEventListener(type: string, listener: (event: any) => void, options?: any): void {
-			const capture = Boolean(options && options.capture);
+		removeEventListener(type: string, listener: (event: Event) => void, options?: EventListenerOptions): void {
+			const capture = options?.capture ?? false;
 			const listeners = this.listeners.get(type) || [];
 			const index = listeners.findIndex(entry => entry.listener === listener && entry.capture === capture);
 			if (index !== -1) {
 				listeners.splice(index, 1);
 			}
 		},
-		dispatchEvent(event: any): boolean {
+		dispatchEvent(event: { type: string, currentTarget: unknown }): boolean {
 			event.currentTarget = this;
 			(this.listeners.get(event.type) || []).slice().forEach(entry => {
 				if (entry.once) {
@@ -263,53 +286,34 @@ function installStubs(): void {
 		return shadowRoot;
 	};
 
-	// cssRules counts its reads, because "serialised once" is a statement about how often the hook
-	// walks it, and insertRule exists so the hook's own invalidation can be exercised
-	const sheetRules = new WeakMap();
-	class StubCSSStyleSheet {
-		declare static reads: number;
-		replaceSync(text: string): void {
-			sheetRules.set(this, [text]);
-		}
-		insertRule(rule: string): void {
-			sheetRules.set(this, (sheetRules.get(this) || []).concat(rule));
-		}
-		// a CSSOM edit the hook does not patch, such as a rule's style being set
-		editRule(index: number, cssText: string): void {
-			sheetRules.get(this)[index] = cssText;
-		}
-		get cssRules(): { cssText: string }[] {
-			StubCSSStyleSheet.reads++;
-			return (sheetRules.get(this) || []).map(cssText => ({ cssText }));
-		}
-	}
-	StubCSSStyleSheet.reads = 0;
-
-	globalThis.Element = StubElement as any;
-	globalThis.CSSStyleSheet = StubCSSStyleSheet as any;
-	globalThis.CustomEvent = class CustomEvent {
-		declare type: string;
-		declare detail: any;
-		declare bubbles: boolean;
-		constructor(type: string, init: any = {}) {
-			this.type = type;
-			this.detail = init.detail;
-			this.bubbles = Boolean(init.bubbles);
-		}
-	} as any;
-	globalThis.Event = class Event { declare type: string; constructor(type: string) { this.type = type; } } as any;
-	globalThis.UIEvent = globalThis.Event as any;
-	globalThis.screen = { width: 0, height: 0 } as any;
-	globalThis.MutationObserver = class MutationObserver { observe() { } } as any;
-	globalThis.fetch = () => Promise.reject(new Error("the hook test makes no request"));
-	globalThis.document = {
-		addEventListener(type, listener) {
-			documentListeners.set(type, listener);
+	class StubEvent { declare type: string; constructor(type: string) { this.type = type; } }
+	Object.assign(globalThis, {
+		Element: StubElement,
+		CSSStyleSheet: StubCSSStyleSheet,
+		CustomEvent: class CustomEvent {
+			declare type: string;
+			declare detail: unknown;
+			declare bubbles: boolean;
+			constructor(type: string, init: CustomEventInit = {}) {
+				this.type = type;
+				this.detail = init.detail;
+				this.bubbles = init.bubbles ?? false;
+			}
 		},
-		removeEventListener() { },
-		dispatchEvent() { return true; },
-		querySelectorAll: () => [],
-		documentElement: {},
-		fonts: { add() { }, delete() { }, clear() { }, forEach() { } }
-	} as any;
+		Event: StubEvent,
+		UIEvent: StubEvent,
+		screen: { width: 0, height: 0 },
+		MutationObserver: class MutationObserver { observe(): void { } },
+		fetch: () => Promise.reject(new Error("the hook test makes no request")),
+		document: {
+			addEventListener(type: string, listener: (event: Event) => void): void {
+				documentListeners.set(type, listener);
+			},
+			removeEventListener(): void { },
+			dispatchEvent(): boolean { return true; },
+			querySelectorAll: (): Element[] => [],
+			documentElement: {},
+			fonts: { add() { }, delete() { }, clear() { }, forEach() { } }
+		}
+	});
 }

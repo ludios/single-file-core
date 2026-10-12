@@ -1,4 +1,5 @@
 // Model-output: Claude Opus 5.5
+// Model-output: Claude Fable 5.1
 // Without browser.runtime (single-file-cli), or in the extension once sendMessage throws, the lazy
 // loader keeps its timers itself. Setting a timer of a type replaces the previous one, which is how
 // the wait is pushed back while images keep loading, but the loader stored the callback instead of
@@ -19,24 +20,26 @@
 
 // the loader reaches core/helper.ts, which pulls in the frame hooks, and those install themselves
 // against window and document as they are evaluated: the stubs go in before the import
-globalThis.window = globalThis as any;
-globalThis.document = Object.assign(new globalThis.EventTarget(), {
-	documentElement: { scrollHeight: 10000, scrollWidth: 500 },
-	body: { scrollHeight: 10000, scrollWidth: 500 }
-}) as any;
-globalThis.Document = class Document { } as any;
-Object.assign(globalThis, { innerHeight: 500, innerWidth: 500, scrollX: 0, scrollY: 0 });
-let observerCallback: (mutations: any[]) => Promise<void>;
-globalThis.MutationObserver = class MutationObserver {
-	constructor(callback: (mutations: any[]) => Promise<void>) {
-		observerCallback = callback;
-	}
-	observe() { }
-	disconnect() { }
-} as any;
+let observerCallback: (mutations: MutationRecord[]) => Promise<void>;
 // the loader reads browser.runtime.sendMessage on each call, so each case sets it
-const runtime: any = {};
-(globalThis as any).browser = { runtime };
+const runtime: { sendMessage?: () => Promise<unknown> } = {};
+Object.assign(globalThis, {
+	window: globalThis,
+	document: Object.assign(new globalThis.EventTarget(), {
+		documentElement: { scrollHeight: 10000, scrollWidth: 500 },
+		body: { scrollHeight: 10000, scrollWidth: 500 }
+	}),
+	Document: class Document { },
+	innerHeight: 500, innerWidth: 500, scrollX: 0, scrollY: 0,
+	MutationObserver: class MutationObserver {
+		constructor(callback: (mutations: MutationRecord[]) => Promise<void>) {
+			observerCallback = callback;
+		}
+		observe(): void { }
+		disconnect(): void { }
+	},
+	browser: { runtime }
+});
 const { process } = await import("../../processors/lazy/content/content-lazy-loader.ts");
 
 const LOAD_DEFERRED_CONTENT_END_EVENT = "single-file-load-deferred-content-end";
@@ -48,20 +51,23 @@ const IMAGE_COUNT = 5;
 const MAX_WAIT_IDLE_TIMES = 40;
 const DEADLINE_IDLE_TIME = 50;
 
+type TimerId = ReturnType<typeof setTimeout>;
 const nativeSetTimeout = globalThis.setTimeout, nativeClearTimeout = globalThis.clearTimeout;
-const pendingTimers = new Set();
-globalThis.setTimeout = ((callback: () => void, delay: number) => {
-	const timerId = nativeSetTimeout(() => {
+const pendingTimers = new Set<TimerId>();
+Object.assign(globalThis, {
+	setTimeout(callback: () => void, delay: number): TimerId {
+		const timerId = nativeSetTimeout(() => {
+			pendingTimers.delete(timerId);
+			callback();
+		}, delay);
+		pendingTimers.add(timerId);
+		return timerId;
+	},
+	clearTimeout(timerId: TimerId): void {
 		pendingTimers.delete(timerId);
-		callback();
-	}, delay);
-	pendingTimers.add(timerId);
-	return timerId;
-}) as any;
-globalThis.clearTimeout = ((timerId: any) => {
-	pendingTimers.delete(timerId);
-	nativeClearTimeout(timerId);
-}) as any;
+		nativeClearTimeout(timerId);
+	}
+});
 
 const CASES = [
 	{ name: "without browser.runtime", sendMessage: undefined },
@@ -120,7 +126,7 @@ Deno.exit(failed ? 1 : 0);
  * @returns the record of an attribute mutation, as the observer is called when the src of an
  *   image changes, which is what a lazy loader does when the image comes into view
  */
-function srcMutation(): any {
+function srcMutation(): MutationRecord {
 	const image = {
 		tagName: "IMG",
 		src: "https://example.com/image.png",
@@ -128,7 +134,7 @@ function srcMutation(): any {
 		setAttribute() { },
 		addEventListener() { }
 	};
-	return { type: "attributes", attributeName: "src", target: image };
+	return { type: "attributes", attributeName: "src", target: image } as unknown as MutationRecord;
 }
 
 function sleep(delay: number): Promise<void> {

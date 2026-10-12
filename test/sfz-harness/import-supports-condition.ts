@@ -6,7 +6,8 @@
 // this suite drives the archive class directly.
 import "./bare-globals.ts";
 import * as cssTree from "../../vendor/css-tree.js";
-import type { Util } from "../../core/util.ts";
+import type { FetchResponse, Util } from "../../core/util.ts";
+import type { Stylesheets } from "../../core/types.ts";
 
 const { getProcessorHelperClass } = await import("../../core/lib/processor-helper.ts");
 
@@ -21,7 +22,7 @@ const ProcessorHelper = getProcessorHelperClass(util as Util);
 
 // Keep the test independent of network access.
 class TestProcessorHelper extends ProcessorHelper {
-	async getStylesheetContent(resourceURL: string): Promise<any> {
+	async getStylesheetContent(resourceURL: string): Promise<FetchResponse<string>> {
 		return { data: "p { color: red }", resourceURL };
 	}
 }
@@ -44,12 +45,12 @@ console.log("OK");
 
 // Resolves a stylesheet holding one `@import` of IMPORT_URL with the given clauses after the url, and
 // returns the import's url node, which carries the metadata the cascade pass reads.
-async function importMetadata(clauses: string): Promise<any> {
-	const stylesheets = new Map();
+async function importMetadata(clauses: string): Promise<cssTree.Url | cssTree.StringNode> {
+	const stylesheets: Stylesheets = new Map();
 	const stylesheetInfo = { stylesheet: cssTree.parse("@import url(\"" + IMPORT_URL + "\")" + clauses + ";", { context: "stylesheet", parseCustomProperty: true }) };
 	const options = { updatedResources: {}, stylesheetReferrers: new Map() };
 	const resources = { fonts: new Map(), worklets: new Map(), stylesheets: new Map(), scripts: new Map(), images: new Map(), frames: new Map() };
-	await new TestProcessorHelper().resolveImportURLs(stylesheetInfo, "https://example.com/", options, { textContent: "" } as any, resources, stylesheets);
+	await new TestProcessorHelper().resolveImportURLs(stylesheetInfo, "https://example.com/", options, { textContent: "" } as HTMLStyleElement, resources, stylesheets);
 	const keys = Array.from(stylesheets.keys());
 	if (keys.length != 1) {
 		throw new Error("expected one import, got " + keys.length);

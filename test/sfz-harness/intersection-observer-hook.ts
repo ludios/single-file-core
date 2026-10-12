@@ -1,4 +1,5 @@
 // Model-output: Claude Opus 5.5
+// Model-output: Claude Fable 5.1
 /*
  * Copyright 2010-2026 Gildas Lormeau
  * contact : gildas.lormeau <at> gmail.com
@@ -52,7 +53,7 @@ const nativeMethods = ["observe", "unobserve", "disconnect"].map(methodName => N
 new Function(stripTypes(await Deno.readTextFile(HOOK_PATH)))();
 const IntersectionObserver = globalThis.IntersectionObserver;
 
-check("the hook replaces IntersectionObserver", IntersectionObserver !== NativeIntersectionObserver);
+check("the hook replaces IntersectionObserver", !Object.is(IntersectionObserver, NativeIntersectionObserver));
 check("the replaced IntersectionObserver still looks native",
 	IntersectionObserver.toString() === "function IntersectionObserver() { [native code] }" &&
 	IntersectionObserver.name === "IntersectionObserver" && IntersectionObserver.length === 1);
@@ -76,7 +77,7 @@ check("the replaced IntersectionObserver still looks native",
 	observer.observe(second);
 	observer.observe(first);
 	observer.observe(hidden);
-	check("the native observe() is still called", (observer as any).observed.size === 3);
+	check("the native observe() is still called", observedTargets(observer).size === 3);
 	loadDeferredContent();
 	check("the observer is called once with each target it observes", calls.length === 1 && sameTargets(calls[0].targets, [first, second]));
 	check("the observer is called as the page would be called", calls[0].self === observer && calls[0].observerArgument === observer);
@@ -103,7 +104,7 @@ check("the replaced IntersectionObserver still looks native",
 	observer.disconnect();
 	loadDeferredContent();
 	check("a disconnected observer is not called", calls.length === 0);
-	check("the native disconnect() is still called", (observer as any).observed.size === 0);
+	check("the native disconnect() is still called", observedTargets(observer).size === 0);
 }
 
 {
@@ -161,10 +162,10 @@ check("the replaced IntersectionObserver still looks native",
 // the observers are only called in the top window, so a frame does not record them
 {
 	const top = globalThis.top;
-	globalThis.top = {} as any;
-	globalThis.IntersectionObserver = NativeIntersectionObserver;
+	Object.assign(globalThis, { top: {} });
+	Object.assign(globalThis, { IntersectionObserver: NativeIntersectionObserver });
 	new Function(stripTypes(await Deno.readTextFile(HOOK_PATH)))();
-	check("the hook leaves IntersectionObserver alone in a frame", globalThis.IntersectionObserver === NativeIntersectionObserver);
+	check("the hook leaves IntersectionObserver alone in a frame", Object.is(globalThis.IntersectionObserver, NativeIntersectionObserver));
 	globalThis.top = top;
 }
 
@@ -176,8 +177,14 @@ function loadDeferredContent(): void {
 	globalThis.document.dispatchEvent(new globalThis.CustomEvent(LOAD_DEFERRED_CONTENT_END_EVENT));
 }
 
-function sameTargets(targets: any[], expectedTargets: any[]): boolean {
+function sameTargets(targets: unknown[], expectedTargets: unknown[]): boolean {
 	return targets.length === expectedTargets.length && targets.every((target, index) => target === expectedTargets[index]);
+}
+
+// the targets the stub holds for an observer, through the native methods the hook's replacements
+// still call
+function observedTargets(observer: IntersectionObserver): Set<Element> {
+	return (observer as unknown as InstanceType<typeof NativeIntersectionObserver>).observed;
 }
 
 function check(label: string, condition: unknown): void {
@@ -193,22 +200,22 @@ function StubElement(size = 10): void {
 	this.size = size;
 }
 
-function installStubs(): any {
+function installStubs() {
 	class StubIntersectionObserver {
-		declare observed: Set<any>;
+		declare observed: Set<Element>;
 		constructor(callback: IntersectionObserverCallback) {
 			if (typeof callback != "function") {
 				throw new TypeError("The callback provided as parameter 1 is not a function.");
 			}
 			this.observed = new Set();
 		}
-		observe(target: any): void {
+		observe(target: Element): void {
 			if (!(this instanceof StubIntersectionObserver)) {
 				throw new TypeError("Illegal invocation");
 			}
 			this.observed.add(target);
 		}
-		unobserve(target: any): void {
+		unobserve(target: Element): void {
 			this.observed.delete(target);
 		}
 		disconnect(): void {
@@ -216,10 +223,10 @@ function installStubs(): any {
 		}
 	}
 	class StubDocument {
-		declare listeners: Map<string, Set<(event: any) => void>>;
-		declare documentElement: any;
-		declare scrollingElement: any;
-		declare fonts: any;
+		declare listeners: Map<string, Set<(event: Event) => void>>;
+		declare documentElement: object;
+		declare scrollingElement: object;
+		declare fonts: object;
 		constructor() {
 			this.listeners = new Map();
 			this.documentElement = {};
@@ -229,22 +236,22 @@ function installStubs(): any {
 			});
 			this.fonts = { add() { }, delete() { return true; }, clear() { }, forEach() { } };
 		}
-		addEventListener(type: string, listener: (event: any) => void): void {
+		addEventListener(type: string, listener: (event: Event) => void): void {
 			if (!this.listeners.has(type)) {
 				this.listeners.set(type, new Set());
 			}
 			this.listeners.get(type).add(listener);
 		}
-		removeEventListener(type: string, listener: (event: any) => void): void {
+		removeEventListener(type: string, listener: (event: Event) => void): void {
 			if (this.listeners.has(type)) {
 				this.listeners.get(type).delete(listener);
 			}
 		}
-		dispatchEvent(event: any): boolean {
+		dispatchEvent(event: Event): boolean {
 			Array.from(this.listeners.get(event.type) || []).forEach(listener => listener(event));
 			return true;
 		}
-		querySelectorAll(): any[] {
+		querySelectorAll(): Element[] {
 			return [];
 		}
 	}
@@ -252,24 +259,27 @@ function installStubs(): any {
 	StubElement.prototype.getBoundingClientRect = function () {
 		return { top: 0, left: 0, width: this.size, height: this.size };
 	};
-	globalThis.Element = StubElement as any;
-	globalThis.Image = class Image { } as any;
-	globalThis.IntersectionObserver = StubIntersectionObserver as any;
-	globalThis.CSSStyleSheet = class CSSStyleSheet { } as any;
-	globalThis.CustomEvent = class CustomEvent {
-		declare type: string;
-		declare detail: any;
-		constructor(type: string, init: any = {}) {
-			this.type = type;
-			this.detail = init.detail;
-		}
-	} as any;
-	globalThis.Event = class Event { declare type: string; constructor(type: string) { this.type = type; } } as any;
-	globalThis.UIEvent = globalThis.Event as any;
-	globalThis.screen = { width: 0, height: 0 } as any;
-	globalThis.fetch = () => Promise.reject(new Error("the hook test makes no request"));
-	globalThis.window = globalThis as any;
-	globalThis.top = globalThis as any;
-	globalThis.document = new StubDocument() as any;
+	class StubEvent { declare type: string; constructor(type: string) { this.type = type; } }
+	Object.assign(globalThis, {
+		Element: StubElement,
+		Image: class Image { },
+		IntersectionObserver: StubIntersectionObserver,
+		CSSStyleSheet: class CSSStyleSheet { },
+		CustomEvent: class CustomEvent {
+			declare type: string;
+			declare detail: unknown;
+			constructor(type: string, init: CustomEventInit = {}) {
+				this.type = type;
+				this.detail = init.detail;
+			}
+		},
+		Event: StubEvent,
+		UIEvent: StubEvent,
+		screen: { width: 0, height: 0 },
+		fetch: () => Promise.reject(new Error("the hook test makes no request")),
+		window: globalThis,
+		top: globalThis,
+		document: new StubDocument()
+	});
 	return StubIntersectionObserver;
 }

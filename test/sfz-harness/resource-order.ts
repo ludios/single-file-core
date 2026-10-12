@@ -1,4 +1,5 @@
 // Model-output: Claude Opus 5.5
+// Model-output: Claude Fable 5.1
 // Two captures of an unchanged page produced archives with the same entries in a different order, so
 // an SFZ could never be hashed to answer "did this page change". The names were never the problem:
 // indexResource is assigned synchronously in BatchRequest.run before the first await, in the order the
@@ -18,32 +19,36 @@
 // its own name and sorting by that key would move it away from it. Hence the type test rather than an
 // unconditional sort.
 import "./bare-globals.ts";
-import * as cssTree from "../../vendor/css-tree.js";
+import type { Util } from "../../core/util.ts";
+import type { ArchiveFonts, ResourceLists, Resources } from "../../core/types.ts";
 
 const { getProcessorHelperClass } = await import("../../core/lib/processor-helper.ts");
 
-const util = {
+const util: Partial<Util> = {
 	getDoctypeString: () => "<!DOCTYPE html>"
 };
-const ProcessorHelper = (getProcessorHelperClass as any)(util, cssTree);
+const ProcessorHelper = getProcessorHelperClass(util as Util);
 const helper = new ProcessorHelper();
 
-const DOC = { head: { querySelector: () => null } };
+const DOC = { head: { querySelector: () => null } } as unknown as Document;
 
 let failed = false;
 
 // the keys are the indexResource values the fetches were registered under, the insertion order is the
 // order they came back in
-function resourceMap(entries: [number, string][]): Map<number, any> {
+function resourceMap(entries: [number, string][]): Map<number, { name: string }> {
 	return new Map(entries.map(([indexResource, name]) => [indexResource, { name, content: "" }]));
 }
 
-function emptyResources(): any {
+// the resource maps as getAdditionalPageData reads them, each entry holding the one field it reads
+type NamedResources = Record<keyof Resources, Map<unknown, { name: string }>>;
+
+function emptyResources(): NamedResources {
 	return { fonts: new Map(), worklets: new Map(), stylesheets: new Map(), scripts: new Map(), images: new Map(), frames: new Map() };
 }
 
-function namesOf(resources: any, content: string): any {
-	return helper.getAdditionalPageData(DOC, content, resources).resources;
+function namesOf(resources: NamedResources, content: string): ResourceLists {
+	return helper.getAdditionalPageData(DOC, content, resources as unknown as Resources<ArchiveFonts>).resources;
 }
 
 {

@@ -1,4 +1,5 @@
 // Model-output: Claude Opus 5.5
+// Model-output: Claude Fable 5.1
 import { process } from "../../processors/compression/compression.ts";
 import { configure, ZipWriter, BlobWriter, TextReader } from "../../vendor/zip/zip.js";
 
@@ -90,8 +91,8 @@ async function runProcess(pageData: any, options: any, lastModDate = FIXED_DATE)
 }
 
 function freezeDate(): () => void {
-	class FrozenDate extends (RealDate as any) {
-		constructor(...args: any[]) {
+	class FrozenDate extends RealDate {
+		constructor(...args: ConstructorParameters<typeof RealDate>) {
 			if (args.length) {
 				super(...args);
 			} else {
@@ -102,7 +103,7 @@ function freezeDate(): () => void {
 			return FIXED_TIME;
 		}
 	}
-	globalThis.Date = FrozenDate as any;
+	Object.assign(globalThis, { Date: FrozenDate });
 	return () => {
 		globalThis.Date = RealDate;
 	};

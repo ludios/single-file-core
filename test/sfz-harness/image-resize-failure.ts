@@ -1,4 +1,5 @@
 // Model-output: Claude Opus 5.5
+// Model-output: Claude Fable 5.1
 // resizeImage() falls back to a <canvas> and toBlob when OffscreenCanvas is missing or throws. When
 // the encoder fails, toBlob calls back with null, and the callback threw an Error. That throw runs in
 // the callback, which the browser calls later, not in the Promise executor, so it never rejected the
@@ -9,7 +10,7 @@
 // executor, where the throw rejects the promise, and the bug would not show.
 import "./bare-globals.ts";
 
-globalThis.Image = class Image {
+class StubImage {
 	declare naturalWidth: number;
 	declare naturalHeight: number;
 	declare onload: () => void;
@@ -18,17 +19,18 @@ globalThis.Image = class Image {
 		this.naturalHeight = 600;
 		void Promise.resolve().then(() => this.onload());
 	}
-} as any;
+}
 
-globalThis.OffscreenCanvas = class OffscreenCanvas {
+class StubOffscreenCanvas {
 	constructor() {
 		throw new Error("OffscreenCanvas is not available");
 	}
-} as any;
+}
+Object.assign(globalThis, { Image: StubImage, OffscreenCanvas: StubOffscreenCanvas });
 
 let encoderFails;
 
-const doc: any = {
+const doc = {
 	createElement() {
 		return {
 			getContext() {
@@ -39,7 +41,7 @@ const doc: any = {
 			}
 		};
 	}
-};
+} as unknown as Document;
 
 const { resizeImage } = await import("../../core/lib/processor-helper-common.ts");
 

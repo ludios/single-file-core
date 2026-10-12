@@ -1,4 +1,5 @@
 // Model-output: Claude Opus 5.5
+// Model-output: Claude Fable 5.1
 // The CSS-removal option runs every declaration through css-tree's lexer and drops the ones it
 // judges invalid. css-tree reports two different failures the same way — a real value mismatch
 // (SyntaxMatchError) and a property it simply has no entry for (SyntaxReferenceError) — so the
@@ -109,7 +110,7 @@ check("wrong value reports SyntaxMatchError", wrongValue.error && wrongValue.err
 // whole value, since a function name alone, `-webkit-linear-gradient`, is rejected by every browser.
 const CHROME_SUPPORTS = new Set(["display:-webkit-box", "display:-webkit-inline-box", "-webkit-box-orient:vertical", "background-image:-webkit-linear-gradient(red,blue)", "color:bl\\ue"]);
 const originalCSS = globalThis.CSS;
-globalThis.CSS = { supports: (property, value) => CHROME_SUPPORTS.has(property + ":" + value) } as any;
+Object.assign(globalThis, { CSS: { supports: (property: string, value: string) => CHROME_SUPPORTS.has(property + ":" + value) } });
 try {
 	// alive in this browser, and load-bearing
 	check("vendor value kept: display: -webkit-box", validity("display", "-webkit-box"), VALIDITY_VALID);

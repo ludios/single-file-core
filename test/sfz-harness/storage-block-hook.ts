@@ -1,4 +1,5 @@
 // Model-output: Claude Opus 5.5
+// Model-output: Claude Fable 5.1
 import { stripTypes } from "../../strip-types.js";
 
 // With loadDeferredContentBlockStorage, the page-world hook makes localStorage and indexedDB throw
@@ -42,7 +43,7 @@ Deno.exit(failed ? 1 : 0);
  * @param name the name of a storage on the window
  * @returns what the page gets when it reads the storage, or "blocked" when that throws
  */
-function read(name: string): any {
+function read(name: string): unknown {
 	try {
 		return globalThis[name];
 		// eslint-disable-next-line no-unused-vars
@@ -79,7 +80,9 @@ function setStorages(getStorage: (name: string) => object): Record<string, objec
 
 // what the hook touches while it installs itself
 function installStubs(): void {
-	globalThis.document = new globalThis.EventTarget() as any;
-	globalThis.CSSStyleSheet = class CSSStyleSheet { } as any;
-	globalThis.Element = class Element { } as any;
+	Object.assign(globalThis, {
+		document: new globalThis.EventTarget(),
+		CSSStyleSheet: class CSSStyleSheet { },
+		Element: class Element { }
+	});
 }

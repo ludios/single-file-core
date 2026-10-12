@@ -1,4 +1,5 @@
 // Model-output: Claude Opus 5.5
+// Model-output: Claude Fable 5.1
 /*
  * Copyright 2010-2026 Gildas Lormeau
  * contact : gildas.lormeau <at> gmail.com
@@ -23,6 +24,7 @@
  */
 
 import { stripTypes } from "../../strip-types.js";
+import type { FontFaceData } from "../../core/types.ts";
 
 // A face a page script creates with `new FontFace(family, source, descriptors)` is saved by
 // insertFonts as an @font-face rule written from what the page-world hook reports. The hook used to
@@ -56,7 +58,7 @@ let failures = 0, base64Encodings = 0;
 installStubs();
 const NativeFontFace = globalThis.FontFace;
 new Function(stripTypes(await Deno.readTextFile(HOOK_PATH)))();
-const { getFontsData, getWorkletsData } = await import(HOOKS_FRAMES_PATH as any);
+const { getFontsData, getWorkletsData } = await import(HOOKS_FRAMES_PATH.href);
 
 check("the hook replaces FontFace", globalThis.FontFace !== NativeFontFace);
 check("the replaced FontFace still looks native",
@@ -140,13 +142,15 @@ check("no face is reported before one is created", getFontsData().length === 0);
 		}
 		return results;
 	};
-	(Array.prototype as any).toJSON = function () { return "[" + this.join(",") + "]"; };
+	// the page's toJSON garbles an array of objects, which is what the hook's answer has to survive
+	// eslint-disable-next-line typescript/no-base-to-string
+	Object.assign(Array.prototype, { toJSON(this: unknown[]) { return "[" + this.join(",") + "]"; } });
 	const fontsData = getFontsData();
 	Array.from = from;
 	if (descriptor) {
 		Object.defineProperty(Array.prototype, "toJSON", descriptor);
 	} else {
-		delete (Array.prototype as any).toJSON;
+		Reflect.deleteProperty(Array.prototype, "toJSON");
 	}
 	check("the faces are reported when the page replaces Array.from and defines Array.prototype.toJSON",
 		Array.isArray(fontsData) && fontsData.some(fontData => fontData["font-family"] === "\"Goudy Bookletter 1911\""));
@@ -175,7 +179,7 @@ check("a document without the page-world hook reports no face", getFontsData(new
 
 {
 	check("no worklet is reported before one is added", getWorkletsData().length === 0);
-	(globalThis.CSS as any).paintWorklet.addModule("worklet.js", { credentials: "include" });
+	void (globalThis.CSS as unknown as { paintWorklet: Worklet }).paintWorklet.addModule("worklet.js", { credentials: "include" });
 	const worklets = getWorkletsData();
 	check("a worklet is reported with its resolved URL and its options",
 		worklets.length === 1 && worklets[0].moduleURL === "https://example.com/dir/worklet.js" && worklets[0].options.credentials === "include");
@@ -184,7 +188,7 @@ check("a document without the page-world hook reports no face", getFontsData(new
 console.log(failures ? `\n${failures} check(s) FAILED` : "\nall checks passed");
 Deno.exit(failures ? 1 : 0);
 
-function getFontData(family: string): any {
+function getFontData(family: string): FontFaceData {
 	return getFontsData().find(fontData => fontData["font-family"] === family);
 }
 
@@ -216,7 +220,7 @@ function installStubs(): void {
 		declare descentOverride: string;
 		declare lineGapOverride: string;
 		declare sizeAdjust: string;
-		constructor(family: string, source: any, descriptors: any = {}) {
+		constructor(family: string, source: unknown, descriptors: FontFaceDescriptors & { sizeAdjust?: string } = {}) {
 			const parsed = Object.values(descriptors).every(value => value !== "invalid");
 			this.family = parsed ? "\"" + family.replace(/\\/g, "\\\\").replace(/"/g, "\\\"") + "\"" : "";
 			this.style = parsed ? descriptors.style || "normal" : "";
@@ -233,59 +237,62 @@ function installStubs(): void {
 		}
 	}
 	class StubDocument {
-		declare listeners: Map<string, Set<(event: any) => void>>;
+		declare listeners: Map<string, Set<(event: Event) => void>>;
 		declare baseURI: string;
-		declare documentElement: any;
-		declare fonts: any;
+		declare documentElement: object;
+		declare fonts: object;
 		constructor() {
 			this.listeners = new Map();
 			this.baseURI = "https://example.com/dir/page.html";
 			this.documentElement = {};
 			this.fonts = { add() { }, delete() { return true; }, clear() { }, forEach() { } };
 		}
-		addEventListener(type: string, listener: (event: any) => void): void {
+		addEventListener(type: string, listener: (event: Event) => void): void {
 			if (!this.listeners.has(type)) {
 				this.listeners.set(type, new Set());
 			}
 			this.listeners.get(type).add(listener);
 		}
-		removeEventListener(type: string, listener: (event: any) => void): void {
+		removeEventListener(type: string, listener: (event: Event) => void): void {
 			if (this.listeners.has(type)) {
 				this.listeners.get(type).delete(listener);
 			}
 		}
-		dispatchEvent(event: any): boolean {
+		dispatchEvent(event: Event): boolean {
 			[...(this.listeners.get(event.type) || [])].forEach(listener => listener(event));
 			return true;
 		}
-		querySelectorAll(): any[] {
+		querySelectorAll(): Element[] {
 			return [];
 		}
 	}
 	function StubElement(): void { }
 	StubElement.prototype.attachShadow = function () { return {}; };
-	globalThis.FontFace = StubFontFace as any;
-	globalThis.Element = StubElement as any;
-	globalThis.CSSStyleSheet = class CSSStyleSheet { } as any;
-	globalThis.CSS = { paintWorklet: { addModule() { return Promise.resolve(); } } } as any;
-	globalThis.CustomEvent = class CustomEvent {
-		declare type: string;
-		declare detail: any;
-		constructor(type: string, init: any = {}) {
-			this.type = type;
-			this.detail = init.detail;
-		}
-	} as any;
-	globalThis.Event = class Event { declare type: string; constructor(type: string) { this.type = type; } } as any;
-	globalThis.UIEvent = globalThis.Event as any;
-	globalThis.screen = { width: 0, height: 0 } as any;
-	globalThis.fetch = () => Promise.reject(new Error("the hook test makes no request"));
+	class StubEvent { declare type: string; constructor(type: string) { this.type = type; } }
 	const btoa = globalThis.btoa;
-	globalThis.btoa = data => {
-		base64Encodings++;
-		return btoa(data);
-	};
-	globalThis.window = globalThis as any;
-	globalThis.Document = StubDocument as any;
-	globalThis.document = new StubDocument() as any;
+	Object.assign(globalThis, {
+		FontFace: StubFontFace,
+		Element: StubElement,
+		CSSStyleSheet: class CSSStyleSheet { },
+		CSS: { paintWorklet: { addModule(): Promise<void> { return Promise.resolve(); } } },
+		CustomEvent: class CustomEvent {
+			declare type: string;
+			declare detail: unknown;
+			constructor(type: string, init: CustomEventInit = {}) {
+				this.type = type;
+				this.detail = init.detail;
+			}
+		},
+		Event: StubEvent,
+		UIEvent: StubEvent,
+		screen: { width: 0, height: 0 },
+		fetch: () => Promise.reject(new Error("the hook test makes no request")),
+		btoa(data: string): string {
+			base64Encodings++;
+			return btoa(data);
+		},
+		window: globalThis,
+		Document: StubDocument,
+		document: new StubDocument()
+	});
 }

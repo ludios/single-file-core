@@ -1,4 +1,5 @@
 // Model-output: Claude Opus 5.5
+// Model-output: Claude Fable 5.1
 // resizeImage() re-encodes a resized image with OffscreenCanvas.convertToBlob, or with a <canvas>
 // and toBlob when OffscreenCanvas is missing or throws (Firefox, #1831). Neither call passed a
 // quality, and the two APIs do not share a default: in Chromium 151, convertToBlob without a quality
@@ -10,11 +11,14 @@
 // There is no canvas in Deno, so this checks the value handed to the encoder on both paths rather
 // than the bytes it would produce.
 import "./bare-globals.ts";
+import type { CaptureOptions } from "../../core/types.ts";
 
-const calls = [];
+// one call of an encoder: the path taken and what it was asked for
+interface EncoderCall { path: string; type: string; quality: number; hasQuality: boolean; width: number }
+const calls: EncoderCall[] = [];
 let offscreenCanvasAvailable = true;
 
-globalThis.Image = class Image {
+class StubImage {
 	declare naturalWidth: number;
 	declare naturalHeight: number;
 	declare onload: () => void;
@@ -23,9 +27,9 @@ globalThis.Image = class Image {
 		this.naturalHeight = 600;
 		void Promise.resolve().then(() => this.onload());
 	}
-} as any;
+}
 
-globalThis.OffscreenCanvas = class OffscreenCanvas {
+class StubOffscreenCanvas {
 	declare width: number;
 	declare height: number;
 	constructor(width: number, height: number) {
@@ -42,21 +46,22 @@ globalThis.OffscreenCanvas = class OffscreenCanvas {
 		calls.push({ path: "convertToBlob", type: options.type, quality: options.quality, hasQuality: "quality" in options, width: this.width });
 		return Promise.resolve(new Blob(["resized"], { type: options.type }));
 	}
-} as any;
+}
+Object.assign(globalThis, { Image: StubImage, OffscreenCanvas: StubOffscreenCanvas });
 
-const doc: any = {
+const doc = {
 	createElement() {
 		return {
 			getContext() {
 				return { drawImage() { } };
 			},
-			toBlob(callback: BlobCallback, type: string, ...rest: any[]): void {
+			toBlob(callback: BlobCallback, type: string, ...rest: number[]): void {
 				calls.push({ path: "toBlob", type, quality: rest[0], hasQuality: rest.length > 0, width: this.width });
 				callback(new Blob(["resized"], { type }));
 			}
 		};
 	}
-};
+} as unknown as Document;
 
 const { resizeImage } = await import("../../core/lib/processor-helper-common.ts");
 
@@ -65,7 +70,7 @@ const WEBP_DATA_URI = "data:image/webp;base64,UklGRgAAAABXRUJQVlA4IA==";
 
 let failed = false;
 
-async function lastCall(dataURI: string, options: any): Promise<{ call: any, result: string }> {
+async function lastCall(dataURI: string, options: Pick<CaptureOptions, "imageReductionFactor" | "imageQuality">): Promise<{ call: EncoderCall, result: string }> {
 	calls.length = 0;
 	const result = await resizeImage(doc, dataURI, options);
 	return { call: calls[calls.length - 1], result };
