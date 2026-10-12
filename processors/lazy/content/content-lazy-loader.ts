@@ -40,7 +40,9 @@ const STYLESHEET_TAG_NAMES = ["STYLE", "LINK"];
 const browser = globalThis.browser;
 const document = globalThis.document;
 const MutationObserver = globalThis.MutationObserver;
+// the timers the background keeps for this frame, and the ones kept here when it cannot be reached
 const timeouts = new Map();
+const regularTimeouts = new Map();
 
 let idleTimeoutCalls;
 
@@ -182,6 +184,7 @@ async function lazyLoadEnd(observer: MutationObserver, options: any, resolve: ()
 	await clearAsyncTimeout("idleTimeout");
 	hooksFrames.loadDeferredContentEnd(options);
 	await setAsyncTimeout("endTimeout", async () => {
+		await clearAsyncTimeout("loadTimeout");
 		await clearAsyncTimeout("maxTimeout");
 		resolve();
 	}, options.loadDeferredContentMaxIdleTime / 2);
@@ -207,11 +210,8 @@ async function setAsyncTimeout(type: string, callback: () => unknown, delay: num
 }
 
 function setRegularTimeout(type: string, callback: () => unknown, delay: number): void {
-	const timeoutId = timeouts.get(type);
-	if (timeoutId) {
-		globalThis.clearTimeout(timeoutId);
-	}
-	timeouts.set(type, globalThis.setTimeout(callback, delay));
+	clearRegularTimeout(type);
+	regularTimeouts.set(type, globalThis.setTimeout(callback, delay));
 }
 
 async function clearAsyncTimeout(type: string): Promise<void> {
@@ -228,8 +228,8 @@ async function clearAsyncTimeout(type: string): Promise<void> {
 }
 
 function clearRegularTimeout(type: string): void {
-	const previousTimeoutId = timeouts.get(type);
-	timeouts.delete(type);
+	const previousTimeoutId = regularTimeouts.get(type);
+	regularTimeouts.delete(type);
 	if (previousTimeoutId) {
 		globalThis.clearTimeout(previousTimeoutId);
 	}

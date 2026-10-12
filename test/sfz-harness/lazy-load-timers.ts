@@ -1,10 +1,13 @@
 // Model-output: Claude Opus 5.5
-// Without browser.runtime (single-file-cli, or the extension once sendMessage throws), the lazy
+// Without browser.runtime (single-file-cli), or in the extension once sendMessage throws, the lazy
 // loader keeps its timers itself. Setting a timer of a type replaces the previous one, which is how
 // the wait is pushed back while images keep loading, but the loader stored the callback instead of
-// the id setTimeout returns, so clearTimeout cancelled nothing. Every image left a timer behind: the
-// wait ended one idle period after the first image rather than the last, and loadDeferredContentEnd
-// was dispatched again for each image, possibly after the capture had started.
+// the id setTimeout returns, so clearTimeout cancelled nothing. When sendMessage threw, the id was
+// lost anyway, because the timers of the background shared the map. Every image left a timer
+// behind: the wait ended one idle period after the first image rather than the last, and
+// loadDeferredContentEnd was dispatched again for each image, possibly after the capture had
+// started. An image that finished loading between the end of the wait and its last half period
+// also set a timer the end did not clear, which ended the wait a second time.
 //
 // The stubs are what process() touches: a page taller than the window, and a MutationObserver the
 // suite calls itself, with the mutation an image whose src changes produces. setTimeout is wrapped
@@ -27,11 +30,15 @@ globalThis.MutationObserver = class MutationObserver {
 	observe() { }
 	disconnect() { }
 } as any;
+// the loader reads browser.runtime.sendMessage on each call, so each case sets it
+const runtime: any = {};
+(globalThis as any).browser = { runtime };
 const { process } = await import("../../processors/lazy/content/content-lazy-loader.ts");
 
 const LOAD_DEFERRED_CONTENT_END_EVENT = "single-file-load-deferred-content-end";
-// the idle time is long enough for the gaps between images to stay under it on a loaded machine
-const IDLE_TIME = 100;
+const IMAGE_LOADED_EVENT = "single-file-image-loaded";
+// the idle time leaves a margin of 120 ms over the gaps between images for a loaded machine
+const IDLE_TIME = 200;
 const IMAGE_COUNT = 5;
 
 const nativeSetTimeout = globalThis.setTimeout, nativeClearTimeout = globalThis.clearTimeout;
@@ -49,22 +56,35 @@ globalThis.clearTimeout = ((timerId: any) => {
 	nativeClearTimeout(timerId);
 }) as any;
 
+const CASES = [
+	{ name: "without browser.runtime", sendMessage: undefined },
+	{ name: "when sendMessage throws", sendMessage: () => Promise.reject(new Error("the background cannot be reached")) }
+];
+
 let failed = false;
 
-{
+for (const { name, sendMessage } of CASES) {
+	runtime.sendMessage = sendMessage;
 	const endTimes = [];
-	globalThis.document.addEventListener(LOAD_DEFERRED_CONTENT_END_EVENT, () => endTimes.push(performance.now()));
+	const onEnd = () => {
+		endTimes.push(performance.now());
+		// an image the page created finishes loading just after the end
+		nativeSetTimeout(() => globalThis.document.dispatchEvent(new globalThis.CustomEvent(IMAGE_LOADED_EVENT, { detail: "https://example.com/late.png" })), IDLE_TIME * 0.1);
+	};
+	globalThis.document.addEventListener(LOAD_DEFERRED_CONTENT_END_EVENT, onEnd);
 	const loading = process({ loadDeferredContentMaxIdleTime: IDLE_TIME });
 	let lastImageTime;
 	for (let imageIndex = 0; imageIndex < IMAGE_COUNT; imageIndex++) {
-		await new Promise(resolve => nativeSetTimeout(resolve, IDLE_TIME * 0.4));
+		await sleep(IDLE_TIME * 0.4);
 		await observerCallback([srcMutation()]);
 		lastImageTime = performance.now();
 	}
 	await loading;
-	check("the wait ends one idle period after the last image", endTimes[0] - lastImageTime >= IDLE_TIME * 0.9, true);
-	check("loadDeferredContentEnd is dispatched once", endTimes.length, 1);
-	check("no timer of the loader outlives the wait", pendingTimers.size, 0);
+	check(`${name}, the wait ends one idle period after the last image`, endTimes[0] - lastImageTime >= IDLE_TIME * 0.9, true);
+	check(`${name}, no timer of the loader outlives the wait`, pendingTimers.size, 0);
+	await sleep(IDLE_TIME * 1.5);
+	check(`${name}, loadDeferredContentEnd is dispatched once`, endTimes.length, 1);
+	globalThis.document.removeEventListener(LOAD_DEFERRED_CONTENT_END_EVENT, onEnd);
 }
 
 console.log(failed ? "\nsome checks FAILED" : "\nall checks passed");
@@ -83,6 +103,10 @@ function srcMutation(): any {
 		addEventListener() { }
 	};
 	return { type: "attributes", attributeName: "src", target: image };
+}
+
+function sleep(delay: number): Promise<void> {
+	return new Promise(resolve => nativeSetTimeout(resolve, delay));
 }
 
 function check(label: string, actual: any, expected: any): void {
