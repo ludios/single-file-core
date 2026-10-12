@@ -375,6 +375,17 @@ design-gpt-6.1-sol.md (brief: design-brief.md). Where the two disagreed, the cho
 - **The infobar has its own option type** (session 5): `InfobarOptions` is CaptureOptions with
   `saveDate: Date | string`, since displayIcon feeds appendInfobar the data read back from a saved
   page's comment, whose date is text, with the display settings added; `InfobarData` is that data.
+- **A stage's sequential tasks are typed synchronous** (session 5, after the reviews):
+  `SyncProcessorAction` is the subset of `ProcessorAction` whose methods return no promise, STAGES
+  declares `sequential: Task<SyncProcessorAction>[]`, and executeTask has an overload for it. With
+  the return type no longer `any`, the un-awaited sequential call tripped no-floating-promises; a
+  `void` would have hidden an async method slipping into a sequential list, the type rejects it.
+- **A shadow root's adopted stylesheets are `unknown[]`** (session 5, after the reviews): the hook
+  stores the raw argument of replace()/replaceSync(), so the entries are what the page passed;
+  appendAdoptedStylesheets maps them through String(), as the browser converts the argument (null
+  becomes "null", which join() used to drop), and removeDarkReaderStylesheets is generic over the
+  entry type, so its typeof guard means something for the shadow roots and nothing for the
+  document's own, which getStylesheetsContent serializes.
 
 ## Found on the way
 
@@ -460,6 +471,19 @@ design-gpt-6.1-sol.md (brief: design-brief.md). Where the two disagreed, the cho
   whose unicode-range is invalid (f2527eb).
 - Session 5: `(mutation.target as any).src` in the lazy loader reads the resolved `src` of whatever
   element's attribute changed, so its target is `Element & { src?: string }`, not an image.
+- Session 5, from the reviews (both Claudes, each by running it): extractMaxLength in
+  template-formatter.ts compared the length suffix's unit to "char" while the parser's lengthUnit is
+  "ch", so `{page-title}[4ch]` truncated by bytes since upstream added it. Fixed: `unit == "ch"`,
+  with `LengthData.unit: "ch" | null`, which makes the old comparison a type error; two checks in
+  test/sfz-harness/filename-max-length.ts. Worth reporting upstream.
+- Session 5, from the reviews: testUnicodeRange's `!start` guard was true for a range from U+0000,
+  so Google Fonts' latin subset always passed the page-wide test (pre-existing, as `!range[0]`);
+  and the function repeated parseUnicodeRanges token for token. Now it calls parseUnicodeRanges and
+  treats a rejected token as covering everything; a face from U+0000 is tested like any other, two
+  checks in test/sfz-harness/css-fonts-minifier.ts. testDrawnUnicodeRange and
+  testReachableUnicodeRange still narrow a face with a rejected token to its valid tokens, where the
+  browser would drop the descriptor and apply the face everywhere: the two tests disagree on a
+  malformed descriptor (claude-fable-5-1), left as is.
 - gpt-5.6-sol: compression.process's ArchivePageData leaves `resources` and `doctype` optional, so a
   typed caller passing only `content` compiles and then crashes at `Object.keys(pageData.resources)`
   or writes `undefined<html`. The optionality is PageData's, whose inline mode produces neither (its
@@ -702,4 +726,28 @@ design-gpt-6.1-sol.md (brief: design-brief.md). Where the two disagreed, the cho
     LengthData in template-formatter, testUnicodeRange's bounds, the matchingSelectors expando
     removed (global-todo ticked).
   - Sources 87 -> 39, all remaining ones in the stay categories (Inventory). No astra pass: the new
-    comments are few and short. Reviews: see below once in.
+    comments are few and short.
+  - Reviews of ace89c4..83d36e5 in ai-code-reviews/2026-10-12-any-types-7/, run from a worktree with
+    node_modules linked in. All five: typing executeTask's return made the un-awaited sequential
+    call a no-floating-promises error, so `pnpm lint` failed at 83d36e5 (this session had run the
+    full lint only after its second commit: run it after every commit). Both Claudes: the `[Nch]`
+    unit bug, the U+0000 guard, core/infobar.ts's missing header, the editor helper's appendInfobar
+    still taking CaptureOptions, the lazy loader's unguarded `src` write, the dead charset
+    parameters, removeDarkReaderStylesheets's type against its comment. claude-opus-5-5 also: the
+    archive processAttribute resizing a failed fetch's undefined content into "undefined",
+    testUnicodeRange duplicating parseUnicodeRanges, the seven display options copied in three
+    displayIcons, BatchRequest<TContent> being a claim nothing checks (method bivariance lets each
+    helper narrow it), getClass's one-element tuple, compressJSONLD's cast against the serializer's
+    getAttribute. claude-fable-5-1 also: the inline binary data URI dropping the response charset,
+    hasNamespaceName's Boolean() now a lint warning, serializeTextNode testing SCRIPT twice.
+  - Fixed in the follow-up commit (not re-reviewed, as AGENTS.md says): the sequential task types,
+    `unit == "ch"`, testUnicodeRange over parseUnicodeRanges, the headers and the editor helper's
+    InfobarOptions, `unknown[]` for the shadow roots' adopted sheets with the String() map and the
+    generic filter, `!= null` in hasNamespaceName, one SCRIPT test in serializeTextNode,
+    getAttribute("type") in compressJSONLD; the checks above. Passed to global-todo.md: the resize
+    of undefined content, the lazy loader's "undefined" marker, the charset that never reaches a
+    script's fetch (Bugs), the dead charset parameters (Leftovers). Not acted on: the displayIcon
+    copies (an opportunity: one helper in core/infobar.ts taking the saved page's data and the
+    capture options, used by both displayIcons and the editor), getClass's tuple (keeps upstream's
+    `[util] = args` line), BatchRequest's type parameter (same shape as Resources<TFonts>; a cast per
+    helper would say less).
