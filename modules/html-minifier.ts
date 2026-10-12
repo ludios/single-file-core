@@ -71,25 +71,6 @@ const booleanAttributes = [
 
 const noWhitespaceCollapseElements = ["SCRIPT", "STYLE", "PRE", "TEXTAREA"];
 
-// Source: https://www.w3.org/TR/html4/sgml/dtd.html#events (Generic Attributes)
-const safeToRemoveAttrs = [
-	"id",
-	"class",
-	"style",
-	"lang",
-	"dir",
-	"onclick",
-	"ondblclick",
-	"onmousedown",
-	"onmouseup",
-	"onmouseover",
-	"onmousemove",
-	"onmouseout",
-	"onkeypress",
-	"onkeydown",
-	"onkeyup"
-];
-
 const redundantAttributes = {
 	"FORM": {
 		"method": "get"
@@ -116,7 +97,6 @@ const redundantAttributes = {
 const REGEXP_WHITESPACE = /[ \t\f\r]+/g;
 const REGEXP_WHITESPACE_COLLAPSE = /[ \t\f\r]{2,}|[\t\f\r]/g;
 const REGEXP_NEWLINE = /\n{2,}/g;
-const REGEXP_ENDS_WHITESPACE = /^\s+$/;
 const NodeFilter_SHOW_ALL = 4294967295;
 const Node_ELEMENT_NODE = 1;
 const Node_TEXT_NODE = 3;
@@ -127,7 +107,6 @@ const modules = [
 	mergeTextNodes,
 	collapseWhitespace,
 	removeComments,
-	removeEmptyAttributes,
 	removeRedundantAttributes,
 	compressJSONLD
 ];
@@ -210,19 +189,6 @@ function noWhitespaceCollapse(element: Element): boolean {
 function removeComments(node: any): boolean {
 	if (node.nodeType == Node_COMMENT_NODE && getTagName(node.parentElement) != "HTML") {
 		return !node.textContent.toLowerCase().trim().startsWith("[if");
-	}
-}
-
-function removeEmptyAttributes(node: any): void {
-	if (node.nodeType == Node_ELEMENT_NODE) {
-		Array.from(node.attributes).forEach((attribute: Attr) => {
-			if (safeToRemoveAttrs.includes(attribute.name.toLowerCase())) {
-				const attributeValue = node.getAttribute(attribute.name);
-				if (attributeValue == "" || (attributeValue || "").match(REGEXP_ENDS_WHITESPACE)) {
-					node.removeAttribute(attribute.name);
-				}
-			}
-		});
 	}
 }
 

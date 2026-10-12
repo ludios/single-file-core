@@ -6,7 +6,6 @@
 import { runCases, page } from "./common.ts";
 import type { Case } from "./common.ts";
 
-const EMPTY_ATTRIBUTE = "the HTML minifier removes the empty attribute, and the selector no longer matches";
 const NESTED_IMPLICIT_SCOPE = "Chrome 155 scopes a prelude-less @scope nested in a style rule to the stylesheet's parent element, whatever the parent rule matches, and the pass removes its rules";
 const NESTED_SCOPE = "the rules of a @scope nested in a style rule are removed";
 const SCOPED_ANCESTOR = "in a @scope, a rule nested in a scoped rule that puts an ancestor before &, `b{.c &{}}`, is removed when the ancestor is outside the scope root, which Chrome lets it be";
@@ -26,7 +25,7 @@ const cases: Case[] = [
 	{ name: "escaped letter in a color keyword", html: page(":root{border:bl\\ue}", "") },
 	{ name: "escaped hex digit in a color keyword", html: page("p{color:r\\65 d}", "<p>t</p>") },
 	{ name: "class added to a hidden element", html: page("* [class]:where(:not(.a)) + .c#i0{font-size:20px}", "<a hidden=\"\"></a><span class=\"c a d\" id=\"i0\"></span>"), known: "the capture adds class=\"sf-hidden\" to a hidden element, so a [class] selector starts matching it" },
-	{ name: "empty class removed by the minifier", html: page("[class]{color:red}", "<p class=\"\">t</p>"), known: EMPTY_ATTRIBUTE },
+	{ name: "empty class matched by [class]", html: page("[class]{color:red}", "<p class=\"\">t</p>") },
 	{ name: "prelude-less @scope nested in a rule matching nothing", html: "<!DOCTYPE html><html><head></head><body><style>.none{@scope{&:not(.d){border-left-color:red !important}}}</style>t</body></html>", known: NESTED_IMPLICIT_SCOPE },
 	{ name: "prelude-less @scope nested in a rule matching the parent", html: "<!DOCTYPE html><html><head></head><body><style>body{@scope{&{color:red}}}</style>t</body></html>", known: NESTED_IMPLICIT_SCOPE },
 	{ name: "prelude-less @scope at the top of a body stylesheet", html: "<!DOCTYPE html><html><head></head><body><div><style>@scope{&{color:red}p{color:blue}}</style><p>t</p></div><p>u</p></body></html>" },
@@ -53,7 +52,9 @@ const cases: Case[] = [
 	{ name: "import after a layer statement between imports", html: page("@import \"f0.css\";", "<em class=\"a b\">t</em>"), files: { "f0.css": "@import url(f2.css);@layer a;@import url(f1.css);", "f1.css": ".b.a{background-color:blue}", "f2.css": "" } },
 	{ name: "hidden element matching :has() before a sibling combinator", html: page(":has(.c) ~ *{display:block !important}", "<div hidden=\"\"><p class=\"b c\"></p></div><b></b>"), known: "removeHiddenElements removes a hidden element that matches the :has() left of a ~ combinator, so the sibling after it no longer matches" },
 	{ name: "imports three levels deep with layers", html: page("@import url(f0.css);", "<p>t</p>"), files: { "f0.css": "@import url(f1.css) layer(a);", "f1.css": "@layer c, a;@import \"f2.css\" layer(b.c) screen;", "f2.css": "@import \"f4.css\" layer(a.b);", "f4.css": "*{margin-left:auto}" } },
-	{ name: "print style in the body keeps its sibling position", html: page("body > :first-child{color:red}", "<style media=\"print\"></style><p>t</p>"), known: "a body style whose media never matches the screen is removed with the alternative medias, so the elements after it move up one sibling position" }
+	{ name: "print style in the body keeps its sibling position", html: page("body > :first-child{color:red}", "<style media=\"print\"></style><p>t</p>"), known: "a body style whose media never matches the screen is removed with the alternative medias, so the elements after it move up one sibling position" },
+	{ name: "::before nested in a list led by & under a pseudo-element parent", html: page(".c,::marker{&.b,.a{&::before{content:\"x\"}}}", "<p class=\"c\"><a class=\"a\">t</a></p>"), known: "under a parent list holding a pseudo-element, Chrome 155 computes but does not draw the ::before of a rule nested in a list led by a compound on &, `&.b,.a`; the pass removes `&.b` as matching nothing, and the ::before appears" },
+	{ name: ":has() of a hidden element's descendant", html: page(":root :has(.c){margin:1px 2px 3px 4px}", "<b hidden=\"\"><a class=\"c d\"></a></b>"), known: "a hidden element is saved as an empty shell, so a :has() that matched one of its descendants no longer does" }
 ];
 
 await runCases(cases);

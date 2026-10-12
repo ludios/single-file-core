@@ -80,7 +80,6 @@ const KNOWN_FAILURES: Record<string, string> = {
 	"css/css-shadow/part/complex-non-matching.html": "a shadow root's content is reparsed as a document, which drops the whitespace before its first element; inside a pre that whitespace is a line",
 	"css/css-shadow/slot-non-html-display-value.html": NAMESPACE_LOST,
 	"css/selectors/attribute-selectors/attribute-case/value-case-sensitivity-svg.html": NAMESPACE_LOST,
-	"css/selectors/attribute-selectors/style-attribute-selector.html": "the style attribute is rewritten, so an attribute selector on its text stops matching",
 	"css/selectors/dir-style-04.html": "the trailing space of a span's text is collapsed by the HTML minifier, which moves the next span by a hundredth of a pixel",
 	"css/selectors/nth-of-type-namespace.html": NAMESPACE_LOST,
 	"css/selectors/selectors-case-sensitive-001.html": "a type selector written as an escaped non-ASCII code point is lowercased with Unicode rules, so the Kelvin sign becomes k and the rule no longer matches"

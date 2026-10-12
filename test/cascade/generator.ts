@@ -100,8 +100,8 @@ const MAX_DEPTH = 3;
 // out of the random pages until the fix lands so that a failure here is news. Turn one on once
 // its case passes, or to measure how often the pages hit it.
 const KNOWN_BUGS = {
-	// the HTML minifier removes an empty class, id, style, lang or dir, which selectors can see
-	emptyAttributes: false,
+	// the HTML minifier removed an empty class, id, style, lang or dir, which selectors can see
+	emptyAttributes: true,
 	// a backslash before a letter that is not a hex digit, `bl\ue`, was read as an invalid escape
 	letterEscapes: true,
 	// hidden="until-found" was saved as hidden

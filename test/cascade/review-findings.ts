@@ -1,17 +1,18 @@
 // Model-output: Claude Fable 5.1
+// Model-output: Claude Opus 5.5
 // The cascade findings of the September 2026 review in ../SingleFile/ai-code-reviews/astra/, each
 // as the page it was demonstrated on and as the variants its regression-coverage note asks for:
 // F01 scope specificity and proximity, F02 layer order, F03 revert-layer, F04 invalid declarations
 // with valid fallbacks, F05 the qualifiers of an inlined @import, and F21 the empty attributes the
-// HTML minifier removes. No case says which color is right: the browser that loads the page says,
+// HTML minifier removed. No case says which color is right: the browser that loads the page says,
 // and the saved page has to agree with it.
 import { runCases, page } from "./common.ts";
+import { DEFAULT_OPTIONS } from "./harness.ts";
 import type { Case } from "./common.ts";
 
 const NESTED = "<div class=\"outer\"><div class=\"mid\"><div class=\"inner\"><p>t</p></div></div></div>";
 
 // the findings still open, each listed in ai-code-reviews/global-todo.md
-const EMPTY_ATTRIBUTE = "the HTML minifier removes an empty class, id, style, lang or dir, which selectors can see (F21)";
 
 const scope: Case[] = [
 	{ name: "F01 scoped (0,0,1) loses to unscoped (0,1,0)", html: page(".x{color:blue}@scope(body){p{color:red}}", "<p class=\"x\">t</p>") },
@@ -138,22 +139,23 @@ const imports: Case[] = [
 ];
 
 const emptyAttributes: Case[] = [
-	{ name: "F21 empty class matched by [class]", html: page("[class]{color:red}", "<p class=\"\">t</p>"), known: EMPTY_ATTRIBUTE },
+	{ name: "F21 empty class matched by [class]", html: page("[class]{color:red}", "<p class=\"\">t</p>") },
 	{ name: "F21 empty class excluded by :not([class])", html: page("p:not([class]){color:blue}p{color:red}", "<p class=\"\">t</p>") },
-	{ name: "F21 empty id matched by [id]", html: page("[id]{color:red}", "<p id=\"\">t</p>"), known: EMPTY_ATTRIBUTE },
-	{ name: "F21 empty id matched by [id=\"\"]", html: page("[id=\"\"]{color:red}", "<p id=\"\">t</p>"), known: EMPTY_ATTRIBUTE },
-	{ name: "F21 empty lang stops :lang inheritance", html: page(":lang(en){color:red}", "<div lang=\"en\"><p lang=\"\">t</p><p>u</p></div>"), known: EMPTY_ATTRIBUTE },
-	{ name: "F21 empty lang matched by [lang=\"\"]", html: page("[lang=\"\"]{color:red}", "<div lang=\"en\"><p lang=\"\">t</p></div>"), known: EMPTY_ATTRIBUTE },
+	{ name: "F21 empty id matched by [id]", html: page("[id]{color:red}", "<p id=\"\">t</p>") },
+	{ name: "F21 empty id matched by [id=\"\"]", html: page("[id=\"\"]{color:red}", "<p id=\"\">t</p>") },
+	{ name: "F21 empty lang stops :lang inheritance", html: page(":lang(en){color:red}", "<div lang=\"en\"><p lang=\"\">t</p><p>u</p></div>") },
+	{ name: "F21 empty lang matched by [lang=\"\"]", html: page("[lang=\"\"]{color:red}", "<div lang=\"en\"><p lang=\"\">t</p></div>") },
 	{ name: "F21 empty title matched by [title]", html: page("[title]{color:red}", "<p title=\"\">t</p>") },
-	{ name: "F21 empty style matched by [style]", html: page("[style]{color:red}", "<p style=\"\">t</p>"), known: EMPTY_ATTRIBUTE },
+	{ name: "F21 empty style matched by [style]", html: page("[style]{color:red}", "<p style=\"\">t</p>") },
+	{ name: "F21 empty onclick matched by [onclick] when scripts are kept", html: page("[onclick]{color:red}", "<p onclick=\"\">t</p>"), options: { ...DEFAULT_OPTIONS, blockScripts: false } },
 	{ name: "F21 empty data attribute matched", html: page("[data-x]{color:red}", "<p data-x=\"\">t</p>") },
 	{ name: "F21 empty alt matched on an image", html: page("img[alt]{outline:2px solid red}img{width:10px;height:10px}", "<img alt=\"\">") },
 	{ name: "F21 empty value matched on an input", html: page("input[value]{color:red}", "<input value=\"\">") },
 	{ name: "F21 empty href matched on a link", html: page("a[href]{color:red}", "<a href=\"\">t</a>") },
 	{ name: "F21 empty hidden attribute hides", html: page("p{color:red}", "<p hidden=\"\">h</p><p>t</p>") },
 	{ name: "F21 empty disabled attribute disables", html: page("input:disabled{color:red}", "<input disabled=\"\" value=\"t\">") },
-	{ name: "F21 empty class and a sibling selector", html: page("[class] + p{color:red}", "<p class=\"\">t</p><p>u</p>"), known: EMPTY_ATTRIBUTE },
-	{ name: "F21 empty attribute in :has", html: page("div:has([class]){color:red}", "<div><p class=\"\">t</p></div>"), known: EMPTY_ATTRIBUTE },
+	{ name: "F21 empty class and a sibling selector", html: page("[class] + p{color:red}", "<p class=\"\">t</p><p>u</p>") },
+	{ name: "F21 empty attribute in :has", html: page("div:has([class]){color:red}", "<div><p class=\"\">t</p></div>") },
 	{ name: "F21 empty for attribute", html: page("label[for]{color:red}", "<label for=\"\">t</label>") },
 	{ name: "F21 empty name attribute", html: page("input[name]{color:red}", "<input name=\"\" value=\"t\">") }
 ];
