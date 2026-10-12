@@ -175,11 +175,25 @@ export interface CanvasInfo {
 	blank?: boolean;
 }
 
-// Displayed image source and size, including dimensions from the selected <source>, if any.
+// Displayed image source and size, and the image removeAlternativeImages keeps.
 export interface ImageInfo {
 	currentSrc: string;
-	sourceSize?: { width: string; height: string };
+	kept?: KeptImage;
 	size?: { pxWidth: number; pxHeight: number };
+	// the data-src preProcessPage promoted to src of an image a lazy loader never loaded
+	src?: string;
+}
+
+// The one image removeAlternativeImages leaves an img: of the source set the browser displayed
+// the img from, the candidate with the largest descriptor, its URL resolved, with the sizes a
+// width descriptor is read against, and the width and height of the <source> the set came from.
+export interface KeptImage {
+	url: string;
+	w?: number;
+	d?: number;
+	sizes?: string;
+	width?: string;
+	height?: string;
 }
 
 // Video state used to generate a poster of the current frame.

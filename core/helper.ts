@@ -28,7 +28,8 @@ import * as cssUnescape from "./../vendor/css-unescape.js";
 import * as srcsetParser from "./../vendor/html-srcset-parser.js";
 import * as sha from "./lib/sha.ts";
 import type { CssNode, List, Url } from "./../vendor/css-tree.js";
-import type { CanvasInfo, DocData, FontFaceData, ImageInfo, ManifestData, ManifestTiming, ShadowRootInfo, StylesheetInfo, StylesheetKey, Stylesheets, UsedFont, UsedFontCharactersData, VideoInfo, WorkletData } from "./types.ts";
+import type { SrcsetCandidate } from "./../vendor/html-srcset-parser.js";
+import type { CanvasInfo, DocData, FontFaceData, ImageInfo, KeptImage, ManifestData, ManifestTiming, ShadowRootInfo, StylesheetInfo, StylesheetKey, Stylesheets, UsedFont, UsedFontCharactersData, VideoInfo, WorkletData } from "./types.ts";
 import * as hooksFrames from "./../processors/hooks/content/content-hooks-frames.ts";
 import * as infobar from "./infobar.ts";
 import {
@@ -992,8 +993,8 @@ function getResourcesInfo(win: Window, doc: Document, element: any, options: any
 				EMPTY_RESOURCE :
 				(options.loadDeferredContent && element.getAttribute(LAZY_SRC_ATTRIBUTE_NAME)) || element.currentSrc
 		};
-		if (!elementHidden && element.parentElement && element.parentElement.tagName.toUpperCase() == "PICTURE") {
-			imageData.sourceSize = getSourceSize(win, element.parentElement, imageData.currentSrc);
+		if (!elementHidden) {
+			imageData.kept = getKeptImage(win, element, imageData.currentSrc);
 		}
 		data.images.push(imageData);
 		element.setAttribute(IMAGE_ATTRIBUTE_NAME, data.images.length - 1);
@@ -1355,32 +1356,60 @@ function isCSSStyleElement(styleElement: Element): boolean {
 	return !type || type.toLowerCase() == "text/css";
 }
 
-function getSourceSize(win: Window, pictureElement: HTMLElement, currentSrc: string): { width: string, height: string } {
-	if (currentSrc) {
-		const baseURI = pictureElement.ownerDocument.baseURI;
-		const sourceElement = Array.from(pictureElement.querySelectorAll(":scope > source")).find(sourceElement => {
-			const media = sourceElement.getAttribute("media");
-			return (!media || win.matchMedia(media).matches) && getSrcsetURLs(sourceElement.getAttribute("srcset"), baseURI).includes(currentSrc);
-		});
-		if (sourceElement && (sourceElement.hasAttribute("width") || sourceElement.hasAttribute("height"))) {
-			return {
-				width: sourceElement.getAttribute("width"),
-				height: sourceElement.getAttribute("height")
-			};
+// The image removeAlternativeImages keeps for an img, out of the source set the browser displayed
+// currentSrc from: the first <source> of the picture whose media matches and whose srcset lists
+// it, else the img's own srcset and src when one of them is it. Nothing when the browser displayed
+// the img from elsewhere, such as a src a script set, or when it has no srcset to choose from.
+function getKeptImage(win: Window, imageElement: HTMLImageElement, currentSrc: string): KeptImage {
+	const baseURI = imageElement.ownerDocument.baseURI;
+	const pictureElement = imageElement.parentElement;
+	const sourceElements = pictureElement && pictureElement.tagName.toUpperCase() == "PICTURE" ? Array.from(pictureElement.querySelectorAll(":scope > source")) : [];
+	const sourceSets = sourceElements
+		.filter(sourceElement => !sourceElement.getAttribute("media") || win.matchMedia(sourceElement.getAttribute("media")).matches)
+		.map(element => ({ element, candidates: getSrcsetCandidates(element.getAttribute("srcset"), baseURI) }));
+	if (imageElement.hasAttribute("srcset")) {
+		const candidates = getSrcsetCandidates(imageElement.getAttribute("srcset"), baseURI);
+		const src = resolveURL(imageElement.getAttribute("src"), baseURI);
+		if (src) {
+			candidates.push({ url: src, d: 1 });
 		}
+		sourceSets.push({ element: imageElement, candidates });
+	}
+	const sourceSet = sourceSets.find(({ candidates }) => candidates.some(candidate => candidate.url == currentSrc));
+	if (sourceSet) {
+		const largest = largestCandidate(sourceSet.candidates);
+		const kept: KeptImage = { url: largest.url, w: largest.w, d: largest.d };
+		if (largest.w) {
+			kept.sizes = sourceSet.element.getAttribute("sizes");
+		}
+		if (sourceSet.element != imageElement) {
+			kept.width = sourceSet.element.getAttribute("width");
+			kept.height = sourceSet.element.getAttribute("height");
+		}
+		return kept;
 	}
 }
 
-function getSrcsetURLs(srcset: string, baseURI: string): string[] {
-	const urls = [];
+// The candidate of a source set with the most pixels: the largest width descriptor when any
+// candidate has one, else the largest density, a candidate without a descriptor being 1x. The
+// first of equals, which is the one the browser keeps.
+function largestCandidate(candidates: SrcsetCandidate[]): SrcsetCandidate {
+	const measure = candidates.some(candidate => candidate.w) ?
+		(candidate: SrcsetCandidate) => candidate.w || 0 :
+		(candidate: SrcsetCandidate) => candidate.d == null ? 1 : candidate.d;
+	return candidates.reduce((largest, candidate) => measure(candidate) > measure(largest) ? candidate : largest);
+}
+
+// The candidates of a srcset with their URLs resolved against the document, without those whose
+// URL does not resolve; none for a srcset that does not parse.
+function getSrcsetCandidates(srcset: string, baseURI: string): SrcsetCandidate[] {
+	const candidates = [];
 	if (srcset) {
 		try {
 			srcsetParser.process(srcset).forEach(candidate => {
-				try {
-					urls.push(new URL(candidate.url, baseURI).href);
-					// eslint-disable-next-line no-unused-vars
-				} catch (error) {
-					// ignored
+				const url = resolveURL(candidate.url, baseURI);
+				if (url) {
+					candidates.push({ ...candidate, url });
 				}
 			});
 			// eslint-disable-next-line no-unused-vars
@@ -1388,7 +1417,19 @@ function getSrcsetURLs(srcset: string, baseURI: string): string[] {
 			// ignored
 		}
 	}
-	return urls;
+	return candidates;
+}
+
+// The absolute form of a URL, or nothing when it does not resolve or is absent.
+function resolveURL(url: string, baseURI: string): string {
+	if (url) {
+		try {
+			return new URL(url, baseURI).href;
+			// eslint-disable-next-line no-unused-vars
+		} catch (error) {
+			// ignored
+		}
+	}
 }
 
 function getSize(win: Window, imageElement: HTMLImageElement, computedStyle?: CSSStyleDeclaration): { pxWidth: number, pxHeight: number } {

@@ -206,11 +206,11 @@ function getInstance(utilOptions?: any) {
 		minifyMedias(stylesheets: Map<any, any>, options: any): any {
 			return modules.mediasAltMinifier.process(stylesheets, options);
 		},
-		removeAlternativeImages(doc: Document): void {
-			return modules.imagesAltMinifier.process(doc);
-		},
 		parseSrcset(srcset: string): SrcsetCandidate[] {
 			return vendor.srcsetParser.process(srcset);
+		},
+		serializeSrcset(srcset: SrcsetCandidate[]): string {
+			return vendor.srcsetParser.serialize(srcset);
 		},
 		preProcessDoc(doc: Document, win: Window & typeof globalThis, options: any): DocData {
 			return helper.preProcessDoc(doc, win, options);

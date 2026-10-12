@@ -27,7 +27,7 @@ import {
 	getProcessorHelperClass,
 	cssTree
 } from "./processor-helper.ts";
-import type { FrameData, Manifest, ManifestData, ManifestEntry, ManifestFrame, PageData, Resources, Stylesheets } from "./types.ts";
+import type { FrameData, ImageInfo, Manifest, ManifestData, ManifestEntry, ManifestFrame, PageData, Resources, Stylesheets } from "./types.ts";
 import type { ProcessorHelperCommon } from "./lib/processor-helper-common.ts";
 import type { Util } from "./util.ts";
 
@@ -117,6 +117,7 @@ const FINALIZE_STAGE = 4;
 const STAGES = [{
 	sequential: [
 		{ action: "preProcessPage" },
+		{ option: "removeAlternativeImages", action: "removeAlternativeImages" },
 		{ option: "loadDeferredContentKeepZoomLevel", action: "resetZoomLevel" },
 		{ action: "replaceStyleContents" },
 		{ action: "replaceInvalidElements" },
@@ -160,7 +161,6 @@ const STAGES = [{
 	]
 }, {
 	sequential: [
-		{ option: "removeAlternativeImages", action: "removeAlternativeImages" },
 		{ action: "groupDuplicateFonts" },
 		{ action: "groupDuplicateImages" }
 	],
@@ -771,33 +771,23 @@ class Processor {
 		});
 		if (this.options.images && !this.options.saveRawPage) {
 			this.doc.querySelectorAll<HTMLImageElement>("img[" + util.IMAGE_ATTRIBUTE_NAME + "]").forEach(imgElement => {
-				const attributeValue = imgElement.getAttribute(util.IMAGE_ATTRIBUTE_NAME);
-				if (attributeValue) {
-					const imageData = this.options.images[Number(attributeValue)];
-					if (imageData) {
-						if (this.options.removeHiddenElements && (
-							(imageData.size && !imageData.size.pxWidth && !imageData.size.pxHeight) ||
-							imgElement.getAttribute(util.HIDDEN_CONTENT_ATTRIBUTE_NAME) == "")
-						) {
-							imgElement.setAttribute("src", util.EMPTY_RESOURCE);
-						} else {
-							if (imageData.currentSrc) {
-								imgElement.dataset.singleFileOriginURL = imgElement.getAttribute("src");
-								imgElement.setAttribute("src", imageData.currentSrc);
-								if (imageData.sourceSize && this.options.removeAlternativeImages) {
-									["width", "height"].forEach(attributeName => {
-										if (imageData.sourceSize[attributeName] != null) {
-											imgElement.setAttribute(attributeName, imageData.sourceSize[attributeName]);
-										}
-									});
-								}
-							}
-							if (this.options.loadDeferredContent) {
-								if ((!imgElement.getAttribute("src") || imgElement.getAttribute("src") == util.EMPTY_RESOURCE) && imgElement.getAttribute("data-src")) {
-									imageData.src = imgElement.dataset.src;
-									imgElement.setAttribute("src", imgElement.dataset.src);
-									imgElement.removeAttribute("data-src");
-								}
+				const imageData = this.getImageData(imgElement);
+				if (imageData) {
+					if (this.options.removeHiddenElements && (
+						(imageData.size && !imageData.size.pxWidth && !imageData.size.pxHeight) ||
+						imgElement.getAttribute(util.HIDDEN_CONTENT_ATTRIBUTE_NAME) == "")
+					) {
+						imgElement.setAttribute("src", util.EMPTY_RESOURCE);
+					} else {
+						if (imageData.currentSrc) {
+							imgElement.dataset.singleFileOriginURL = imgElement.getAttribute("src");
+							imgElement.setAttribute("src", imageData.currentSrc);
+						}
+						if (this.options.loadDeferredContent) {
+							if ((!imgElement.getAttribute("src") || imgElement.getAttribute("src") == util.EMPTY_RESOURCE) && imgElement.getAttribute("data-src")) {
+								imageData.src = imgElement.dataset.src;
+								imgElement.setAttribute("src", imgElement.dataset.src);
+								imgElement.removeAttribute("data-src");
 							}
 						}
 					}
@@ -1760,8 +1750,43 @@ class Processor {
 		}
 	}
 
+	// Leaves each img one image, the candidate preProcessDoc chose out of the source set the browser
+	// displayed it from, and drops the <source> elements and the other candidates before the
+	// resources are fetched. A candidate with a descriptor is written as the only entry of the
+	// srcset, with no src, since that is what makes the browser size it as the live page did on
+	// every screen: beside a src, a 1x screen would show a 2x image at twice its size. A candidate
+	// without one, or at 1x, is the src. An img the browser displayed from elsewhere, or that
+	// preProcessPage blanked, keeps its src alone.
 	removeAlternativeImages(): void {
-		util.removeAlternativeImages(this.doc);
+		this.doc.querySelectorAll("picture > source").forEach(sourceElement => sourceElement.remove());
+		this.doc.querySelectorAll("img").forEach(imgElement => {
+			const imageData = this.getImageData(imgElement);
+			const kept = imageData && imageData.kept;
+			imgElement.removeAttribute("srcset");
+			imgElement.removeAttribute("sizes");
+			if (kept && imgElement.getAttribute("src") != util.EMPTY_RESOURCE) {
+				["sizes", "width", "height"].forEach(attributeName => {
+					if (kept[attributeName] != null) {
+						imgElement.setAttribute(attributeName, kept[attributeName]);
+					}
+				});
+				if (kept.w || (kept.d != null && kept.d != 1)) {
+					imgElement.removeAttribute("src");
+					delete imgElement.dataset.singleFileOriginURL;
+					imgElement.setAttribute("srcset", util.serializeSrcset([kept]));
+				} else {
+					imgElement.setAttribute("src", kept.url);
+				}
+			}
+		});
+	}
+
+	// The data preProcessDoc recorded for an img, by the index it marked the img with.
+	getImageData(imgElement: Element): ImageInfo {
+		const index = imgElement.getAttribute(util.IMAGE_ATTRIBUTE_NAME);
+		if (index && this.options.images) {
+			return this.options.images[Number(index)];
+		}
 	}
 
 	groupDuplicateFonts(): void {

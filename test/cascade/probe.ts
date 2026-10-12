@@ -26,7 +26,7 @@ export type { Entry, Detail };
 
 function installCascadeProbe(): void {
 	const ATTRIBUTE = "data-cascade";
-	const SKIPPED_TAGS = new Set(["SCRIPT", "STYLE", "LINK", "META", "TITLE", "TEMPLATE", "BASE", "HEAD", "NOSCRIPT"]);
+	const SKIPPED_TAGS = new Set(["SCRIPT", "STYLE", "LINK", "META", "TITLE", "TEMPLATE", "BASE", "HEAD", "NOSCRIPT", "SOURCE"]);
 	// pseudo-elements the browser computes styles for, each with the test that says it exists, given
 	// the pseudo-element's own computed style and its element
 	const PSEUDO_ELEMENTS: [string, (style: CSSStyleDeclaration, element: Element) => boolean][] = [

@@ -424,7 +424,16 @@ const domChanges: Case[] = [
 	{ name: "DM-dir dir=auto from content", html: page("p{color:red}p:dir(rtl){color:green}", "<p id=\"t\" dir=\"auto\">שלום</p>") },
 	{ name: "DM-defined an undefined custom element", html: page("x-foo{color:green}x-foo:not(:defined){color:red}", "<x-foo id=\"t\">t</x-foo>"), known: "the capture rewrites :defined as always true, since no custom element can be defined in a saved page without scripts (SingleFile#1206); an element that was undefined when saved changes with it" },
 	{ name: "DM-checked follows the property", html: page("input{outline:2px solid red}input:checked{outline:2px solid green}", "<input id=\"t\" type=\"checkbox\"><script>document.getElementById(\"t\").checked = true</script>") },
-	{ name: "DM-value-property an input value set by script", html: page("input{color:red}input:placeholder-shown{color:green}", "<input id=\"t\" placeholder=\"p\" value=\"v\"><script>document.getElementById(\"t\").value = \"\"</script>") }
+	{ name: "DM-value-property an input value set by script", html: page("input{color:red}input:placeholder-shown{color:green}", "<input id=\"t\" placeholder=\"p\" value=\"v\"><script>document.getElementById(\"t\").value = \"\"</script>") },
+	// the one image removeAlternativeImages keeps is the largest candidate, which the 1x screen of the harness did not display, written so that the browser sizes it as it sized the displayed one
+	{ name: "DM-kept-image the 2x candidate kept for a 1x screen", html: page("img{display:block}", "<img id=\"t\" src=\"a.svg\" srcset=\"b.svg 2x\">"), files: { "a.svg": svg(40, 20), "b.svg": svg(80, 40) } },
+	{ name: "DM-kept-image the largest width candidate keeps its sizes", html: page("img{display:block}", "<img id=\"t\" srcset=\"a.svg 400w, b.svg 800w\" sizes=\"100px\">"), files: { "a.svg": svg(400, 200), "b.svg": svg(800, 400) } },
+	{ name: "DM-kept-image the source of a picture sizes the img", html: page("img{display:block}", "<picture><source srcset=\"b.svg 2x\" width=\"60\" height=\"30\"><img id=\"t\" src=\"a.svg\"></picture>"), files: { "a.svg": svg(40, 20), "b.svg": svg(80, 40) } }
 ].map(withAllPasses);
+
+// an SVG image of the given pixel size
+function svg(width: number, height: number): string {
+	return "<svg xmlns='http://www.w3.org/2000/svg' width='" + width + "' height='" + height + "'><rect width='" + width + "' height='" + height + "' fill='green'/></svg>";
+}
 
 await runCases([...specificity, ...validity, ...pseudoElements, ...shadow, ...nesting, ...layers, ...keywords, ...scope, ...importance, ...declarations, ...shorthands, ...atRules, ...stylesheets, ...quirks, ...domChanges]);
