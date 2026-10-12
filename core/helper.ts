@@ -180,6 +180,7 @@ export {
 	getFontWeight,
 	getFontStretch,
 	getStylesheetsInCascadeOrder,
+	isCSSStyleElement,
 	normalizeFontFamily,
 	getShadowRoot,
 	appendInfobar,
@@ -1296,6 +1297,13 @@ function getStylesheetsData(doc: Document, markedElements: Element[]): string[] 
 		});
 		return contents;
 	}
+}
+
+// whether the browser makes a stylesheet of a style element: only when its type is absent, empty or
+// text/css in any case, while one of text/less, or of text/css with a parameter, holds data for scripts
+function isCSSStyleElement(styleElement: Element): boolean {
+	const type = styleElement.getAttribute("type");
+	return !type || type.toLowerCase() == "text/css";
 }
 
 function getSourceSize(win: Window, pictureElement: HTMLElement, currentSrc: string): { width: string, height: string } {

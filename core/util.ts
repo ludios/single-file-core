@@ -223,6 +223,9 @@ function getInstance(utilOptions?: any) {
 		removeQuotes(string: string): string {
 			return helper.removeQuotes(string);
 		},
+		isCSSStyleElement(styleElement: Element): boolean {
+			return helper.isCSSStyleElement(styleElement);
+		},
 		appendInfobar(doc: Document, options: any): void {
 			return helper.appendInfobar(doc, options);
 		},

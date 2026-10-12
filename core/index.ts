@@ -1449,7 +1449,7 @@ class Processor {
 		this.options.inlineStylesheetsRefs = new Map();
 		this.doc.querySelectorAll("style").forEach(styleElement => {
 			const content = styleElement.textContent;
-			if (content) {
+			if (content && util.isCSSStyleElement(styleElement)) {
 				if (!styleElementGroups.has(content)) {
 					styleElementGroups.set(content, []);
 				}
@@ -1470,7 +1470,9 @@ class Processor {
 			});
 			indexContent++;
 		});
-		await Promise.all(Array.from(this.doc.querySelectorAll<HTMLStyleElement | HTMLLinkElement>("style, link[rel*=stylesheet]:not([disabled])")).map(async element => {
+		const stylesheetElements = Array.from(this.doc.querySelectorAll<HTMLStyleElement | HTMLLinkElement>("style, link[rel*=stylesheet]:not([disabled])"))
+			.filter(element => element.tagName.toUpperCase() == "LINK" || util.isCSSStyleElement(element));
+		await Promise.all(stylesheetElements.map(async element => {
 			const options = Object.assign({}, this.options, { charset: this.charset });
 			let mediaText;
 			if (element.media) {

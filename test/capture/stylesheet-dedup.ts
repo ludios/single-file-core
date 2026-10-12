@@ -168,6 +168,23 @@ let failed = false;
 	check("and drops the rule between them too", plain.includes("rgb(9,9,9)"), false);
 }
 
+// A <style> whose type is not text/css is not a stylesheet but data for a script of the page, such
+// as less.js. Grouped with a stylesheet of the same text, it became a link to the shared file, and
+// taken as css it was parsed, ranked and regenerated. It is now left as the page has it, by both
+// helpers: here it shares its text with a stylesheet, which keeps it inline, having no duplicate.
+// The type is matched without regard to case, so the stylesheet typed in capitals is still one.
+{
+	const less = "@c: rgb(1, 2, 3); p { color: @c }";
+	const page = html("<p>body</p>", style(SHARED, "type=\"TEXT/CSS\"") + style(SHARED, "type=\"text/less\"") + style(less, "type=\"text/less\""));
+	const { content, resources } = await captureArchive(serve(page), { url: PAGE_URL, content: page });
+	check("a text/less style is not grouped with a stylesheet", resources.stylesheets.length, 0);
+	check("and stays a style element with its text", content.includes("type=\"text/less\">" + SHARED + "</style>"), true);
+	check("as does one css cannot parse", content.includes(">" + less + "</style>"), true);
+	const inline = await capture(serve(page), { url: PAGE_URL, content: page, removeUnusedStyles: true });
+	check("the self-contained page keeps both as they were", [SHARED, less].every(text => inline.includes(">" + text + "</style>")), true);
+	check("and minifies the stylesheet typed in capitals", inline.includes(">p{color:rgb(1,2,3)}</style>"), true);
+}
+
 // The exception: the layer order is set by the FIRST occurrence of each layer name, so a repeated
 // block that declares layers keeps its first copy as master, or the minifier would order the layers
 // from the last copy. Here the block puts b before a and the sheet between the copies writes into a,
