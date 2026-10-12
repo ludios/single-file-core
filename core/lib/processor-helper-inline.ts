@@ -143,7 +143,7 @@ function getProcessorHelperClass(utilInstance: Util) {
 		}
 
 		replaceStylesheets(doc: Document, stylesheets: Stylesheets, options: any): void {
-			const styleElements = Array.from(doc.querySelectorAll("style")).filter(util.isCSSStyleElement);
+			const styleElements = Array.from(doc.querySelectorAll("style")).filter(element => util.isCSSStyleElement(element));
 			styleElements.forEach(element => {
 				const stylesheetInfo = stylesheets.get(element);
 				if (stylesheetInfo && !options.inlineStylesheetsRefs.has(element)) {

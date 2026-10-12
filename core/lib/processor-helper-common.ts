@@ -439,6 +439,9 @@ abstract class ProcessorHelperCommon {
 		cssTree.walk(stylesheet, {
 			visit: "Raw",
 			enter(node, item, list) {
+				if (node.type != "Raw") {
+					return;
+				}
 				const declaration = this.declaration;
 				if (declaration && declaration.value == node && declaration.property.startsWith(CUSTOM_PROPERTY_PREFIX)) {
 					const value = REGEXP_URL_FUNCTION_START.test(node.value) && parseValue(node.value);
@@ -503,7 +506,7 @@ abstract class ProcessorHelperCommon {
 		cssTree.walk(stylesheet, {
 			visit: "Atrule",
 			enter: (node, item, list) => {
-				const name = decodeName(node.name);
+				const name = node.type == "Atrule" && decodeName(node.name);
 				if ((name == "import" || name == "namespace") && !honoredRules.has(node)) {
 					list.remove(item);
 				}
