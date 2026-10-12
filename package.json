@@ -15,6 +15,8 @@
 	],
 	"scripts": {
 		"test": "deno run --allow-read --allow-run test/run.js",
+		"check": "tsc",
+		"lint": "oxlint",
 		"bump-patch": "npm version patch --no-git-tag-version && npm run bump-commit",
 		"bump-minor": "npm version minor --no-git-tag-version && npm run bump-commit",
 		"bump-major": "npm version major --no-git-tag-version && npm run bump-commit",
@@ -29,8 +31,10 @@
 	},
 	"homepage": "https://github.com/gildas-lormeau/single-file-core#readme",
 	"devDependencies": {
-		"@eslint/js": "^9.39.5",
-		"eslint": "^10.9.1",
-		"happy-dom": "^20.14.5"
+		"@types/deno": "^2.7.0",
+		"happy-dom": "^20.14.5",
+		"oxlint": "^1.87.0",
+		"oxlint-tsgolint": "^7.0.2004",
+		"typescript": "^7.0.2"
 	}
 }

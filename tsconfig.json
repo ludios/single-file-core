@@ -1,0 +1,26 @@
+// Model-output: Claude Opus 5.5
+{
+	"$schema": "https://json.schemastore.org/tsconfig",
+	"include": ["*.js", "core", "modules", "processors", "test/run.js", "test/capture", "test/sfz-harness"],
+	"compilerOptions": {
+		"module": "preserve",
+		"target": "esnext",
+		"lib": ["esnext", "dom"],
+		"types": ["deno"],
+
+		"noEmit": true,
+		"skipLibCheck": true,
+		"allowJs": true,
+		"checkJs": false,
+
+		"allowImportingTsExtensions": true,
+		"noUncheckedSideEffectImports": true,
+		"verbatimModuleSyntax": true,
+		"isolatedModules": true,
+		"erasableSyntaxOnly": true,
+
+		// Weak on purpose: the code was written without types, and these are being added a little
+		// at a time, mostly on function parameters and return values.
+		"strict": false
+	}
+}
