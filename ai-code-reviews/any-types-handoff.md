@@ -412,6 +412,14 @@ design-gpt-6.1-sol.md (brief: design-brief.md). Where the two disagreed, the cho
   stays as it was.
 - test/cascade/wpt-corpus.ts failed lang-003.html once more in a full run and passed alone.
 
+- gpt-5.6-sol: compression.process's ArchivePageData leaves `resources` and `doctype` optional, so a
+  typed caller passing only `content` compiles and then crashes at `Object.keys(pageData.resources)`
+  or writes `undefined<html`. The optionality is PageData's, whose inline mode produces neither (its
+  getAdditionalPageData returns `{}`), and process is only reached in the archive mode, where both
+  are set. A stricter input needs PageData split by mode, since the Processor's return type does not
+  know the helper; a cast at single-file.ts's one call would not even be allowed directly, the two
+  types not overlapping enough. Left as is.
+
 ## Decided by the user
 
 - af3ca54 stays: a script whose `async` was on in the original page is saved with `async`. The
@@ -421,6 +429,11 @@ design-gpt-6.1-sol.md (brief: design-brief.md). Where the two disagreed, the cho
   affects only captures with blockScripts off, and in those only external scripts another script
   inserted (the force-async flag) without the plain attribute. test/capture/async-scripts.ts pins
   it. Worth reporting upstream as a one-line fix, so the fork and upstream converge.
+
+- Open: `{options-text}` and `{options-json}` in a template serialize the capture's `password` into
+  the saved page's infobar or its filename (claude-fable-5-1 on 30e3827). The template strip list
+  now omits the bookkeeping fields but leaves the settings, the password among them, as upstream
+  does; omitting it changes what the template shows, so it is yours to decide.
 
 ## Working with the other models
 
@@ -610,5 +623,16 @@ design-gpt-6.1-sol.md (brief: design-brief.md). Where the two disagreed, the cho
     option-wiring and zip64 suites adapted. ../SingleFile's build.sh still builds.
   - Sources 227 -> 88, `options: any` 132 -> 1 (the generated parser); the 88 are listed under
     Inventory by kind, for stage 5.
-  - Reviews of 6c7a6ee..(the handoff commit) in ai-code-reviews/2026-10-12-any-types-6/; the range
-    also holds the other sessions' commits.
+  - Reviews of 6c7a6ee..6f2513a in ai-code-reviews/2026-10-12-any-types-6/ (the range also holds the
+    other sessions' commits). On this work: getPageData's public types (the deprecated names, a
+    Window), ReferrerPolicy at the fetch boundary, blockAudios and blockModels read as "block" + the
+    resource type + "s", the manifest and archive name lists untyped, the template strip list letting
+    the bookkeeping and the password through, two model headers (fixed in 911a0ed); the fetch
+    adapters' response shape and the compression options' embedded bytes (fixed in 021bfa2:
+    ResourceResponse needs only `headers.get` and an awaitable buffer, which is what fetchContent
+    uses, and CompressionOptions declares the plain arrays the extension's messages make of the image
+    and PDF, buildArchive turning the image into bytes once, unconditionally, so that TypeScript
+    follows). Not acted on: a stricter input for compression.process (Found on the way); a shared
+    copy-and-omit helper for the two strip lists. The findings on the other sessions' cascade work
+    were theirs; 4eb47f6 took them.
+  - 911a0ed and 021bfa2 answer the reviews and were not sent through another round.
