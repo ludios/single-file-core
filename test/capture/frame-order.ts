@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 // A frame used to be named from `resources.frames.size` at the moment its own capture FINISHED, and
 // processFrames runs the frames under Promise.all, so the frame that finished first took frames/0/.
 // That name goes into the iframe's src in index.html, so it is a difference in what the capture
@@ -69,7 +70,7 @@ if (failed) {
 	Deno.exit(1);
 }
 
-function capture(firstImageURL, secondImageURL) {
+function capture(firstImageURL: string, secondImageURL: string): Promise<any> {
 	const firstPage = html("<h1>" + FIRST_MARKER + "</h1><img src=\"" + firstImageURL + "\">", "<title>" + FIRST_TITLE + "</title>");
 	const secondPage = html("<h1>" + SECOND_MARKER + "</h1><img src=\"" + secondImageURL + "\">");
 	const resources = {
@@ -83,21 +84,21 @@ function capture(firstImageURL, secondImageURL) {
 	return captureArchive(resources, { url: HOST_URL, content: HOST_PAGE, frames });
 }
 
-function nameHolding(resources, marker) {
+function nameHolding(resources: any, marker: string): string {
 	const frame = resources.frames.find(resource => resource.content.includes(marker));
 	return frame ? frame.name : null;
 }
 
-function titleHolding(resources, marker) {
+function titleHolding(resources: any, marker: string): string {
 	const frame = resources.frames.find(resource => resource.content.includes(marker));
 	return frame ? frame.title : null;
 }
 
-function frameReferences(content) {
+function frameReferences(content: string): string[] {
 	return (content.match(/frames\/\d+\/index\.html/g) || []);
 }
 
-function check(label, actual, expected) {
+function check(label: string, actual: any, expected: any): void {
 	const pass = JSON.stringify(actual) == JSON.stringify(expected);
 	console.log((pass ? "PASS " : "FAIL ") + label + ": " + JSON.stringify(actual));
 	if (!pass) {

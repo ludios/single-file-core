@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 // Specificity as computed for removeUnusedStyles, against the 43 selector examples of MDN's
 // Specificity guide (https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Cascade/Specificity, read
 // 2026-10-04) and against Selectors 4 and CSS Scoping for the cases the guide does not show. Three of
@@ -47,12 +48,12 @@ if (failed) {
 }
 console.log("OK");
 
-function getSpecificity(selector) {
+function getSpecificity(selector: string): string {
 	const { a, b, c } = computeMaxSpecificity(cssTree.parse(selector, { context: "selector" }));
 	return a + "-" + b + "-" + c;
 }
 
-function check(label, actual, expected) {
+function check(label: string, actual: any, expected: any): void {
 	const pass = actual == expected;
 	console.log((pass ? "PASS " : "FAIL ") + label + ": " + actual);
 	if (!pass) {

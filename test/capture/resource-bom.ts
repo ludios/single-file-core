@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 import "./dom.ts";
 
 // A text resource used to lose every U+FEFF it held, not only the byte-order mark at its start:
@@ -37,7 +38,7 @@ if (failed) {
 }
 console.log("OK");
 
-function check(label, actual, expected) {
+function check(label: string, actual: any, expected: any): void {
 	const pass = JSON.stringify(actual) == JSON.stringify(expected);
 	console.log((pass ? "PASS " : "FAIL ") + label + ": " + JSON.stringify(actual));
 	if (!pass) {

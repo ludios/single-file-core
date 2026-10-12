@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 import "./dom.ts";
 
 // imageReductionFactor must not resize the image of a `background` attribute (body, table, cells).
@@ -11,21 +12,25 @@ import "./dom.ts";
 // fixed natural size and encode every image as the bytes "resized", so a resized image is told
 // apart from the fetched one by its content.
 globalThis.Image = class Image {
-	set src(value) {
+	declare naturalWidth: number;
+	declare naturalHeight: number;
+	declare onload: () => void;
+
+	set src(value: string) {
 		this.naturalWidth = 200;
 		this.naturalHeight = 200;
 		Promise.resolve().then(() => this.onload());
 	}
-};
+} as any;
 
 globalThis.OffscreenCanvas = class OffscreenCanvas {
-	getContext() {
+	getContext(): { drawImage(): void } {
 		return { drawImage() { } };
 	}
-	convertToBlob(options) {
+	convertToBlob(options: { type?: string }): Promise<Blob> {
 		return Promise.resolve(new globalThis.Blob(["resized"], { type: options.type }));
 	}
-};
+} as any;
 
 const { capture, captureArchive, html } = await import("./common.ts");
 
@@ -65,13 +70,13 @@ if (failed) {
 }
 console.log("OK");
 
-function attribute(content, id, name) {
+function attribute(content: string, id: string, name: string): string {
 	const match = content.match(new RegExp("<[a-z]+ [^>]*id=\"?" + id + "\"?[^>]*>"));
 	const valueMatch = match && match[0].match(new RegExp(" " + name + "=\"?([^\" >]*)"));
 	return valueMatch && valueMatch[1];
 }
 
-function check(label, actual, expected) {
+function check(label: string, actual: any, expected: any): void {
 	const ok = actual === expected;
 	console.log(`${ok ? "PASS" : "FAIL"} ${label}: ${actual}${ok ? "" : " (expected " + expected + ")"}`);
 	failed ||= !ok;

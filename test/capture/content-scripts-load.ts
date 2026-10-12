@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 // single-file-frames.ts is loaded in every frame of every page, and single-file-bootstrap.ts in every
 // top window, long before anything is saved and on pages that never are. They used to observe the
 // document as soon as they were evaluated, three observers per bundle, so that the listeners a call
@@ -15,16 +16,16 @@ let failures = 0, mutationObservers = 0;
 const addedListeners = new Map();
 
 const window = new Window();
-globalThis.document = window.document;
+globalThis.document = window.document as any;
 globalThis.MutationObserver = class {
 	constructor() {
 		mutationObservers++;
 	}
-	observe() { }
-	disconnect() { }
-};
+	observe(): void { }
+	disconnect(): void { }
+} as any;
 const { addEventListener } = globalThis;
-globalThis.addEventListener = (type, listener, options) => {
+globalThis.addEventListener = (type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void => {
 	addedListeners.set(type, (addedListeners.get(type) || 0) + 1);
 	return addEventListener(type, listener, options);
 };
@@ -37,7 +38,7 @@ check("loading the bootstrap script creates no MutationObserver", mutationObserv
 {
 	const messageListeners = addedListeners.get("message");
 	const userScriptListeners = addedListeners.get(USER_SCRIPT_INIT_EVENT);
-	globalThis.document.dispatchEvent(new window.CustomEvent(DOCUMENT_OPEN_EVENT));
+	globalThis.document.dispatchEvent(new window.CustomEvent(DOCUMENT_OPEN_EVENT) as any);
 	check("the frame listener is not added back while the call that reopens the document runs", addedListeners.get("message") === messageListeners);
 	await new Promise(resolve => setTimeout(resolve, 0));
 	check("the frame listener is added back once the document is reopened", addedListeners.get("message") === messageListeners + 1);
@@ -47,7 +48,7 @@ check("loading the bootstrap script creates no MutationObserver", mutationObserv
 console.log(failures ? `\n${failures} check(s) FAILED` : "\nall checks passed");
 Deno.exit(failures ? 1 : 0);
 
-function check(label, condition) {
+function check(label: string, condition: boolean): void {
 	if (!condition) {
 		failures++;
 	}

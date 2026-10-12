@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 // Modules read globals when they are evaluated, so every one of them has to exist before core is
 // imported: core/util.ts captures DOMParser, and processors/hooks/content/content-hooks-frames.ts
 // captures Document, which it checks before asking the page world for the fonts and the worklets it
@@ -16,15 +17,15 @@ import { Window } from "npm:happy-dom@20.14.5";
 
 const window = new Window();
 
-globalThis.DOMParser = window.DOMParser;
-globalThis.Document = window.Document;
-globalThis.Element = window.Element;
-globalThis.window = globalThis;
+globalThis.DOMParser = window.DOMParser as any;
+globalThis.Document = window.Document as any;
+globalThis.Element = window.Element as any;
+globalThis.window = globalThis as any;
 
 // core/infobar.ts resets the host element by enumerating its computed style, so a capture that
 // includes the infobar throws without this. The element it enumerates belongs to a document parsed
 // by the DOMParser above, not to this window, and happy-dom answers for it all the same.
-globalThis.getComputedStyle = element => window.getComputedStyle(element);
+globalThis.getComputedStyle = element => window.getComputedStyle(element as any) as any;
 
 // happy-dom has a real MutationObserver, and that is the reason not to use it: the lazy loader
 // observes the document while it loads deferred content, which has nothing to do here, and the stub
@@ -48,6 +49,6 @@ const REFERRER_POLICIES = ["no-referrer", "no-referrer-when-downgrade", "same-or
 });
 
 globalThis.MutationObserver = class {
-	observe() { }
-	disconnect() { }
-};
+	observe(): void { }
+	disconnect(): void { }
+} as any;

@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 // CSS Fonts 4 renamed font-stretch to font-width and kept the old name as an alias. Measured on
 // 2026-10-04 with css-corpus/tmp-aster/fontface/font-width-probe.mjs: WebKit 26.5 reads the
 // `font-width` descriptor of @font-face, Chromium 151 and Firefox 153 drop it, Chromium ships it in
@@ -34,19 +35,19 @@ if (failed) {
 }
 console.log("OK");
 
-async function getKeptFaces(descriptors, drawnStretch) {
+async function getKeptFaces(descriptors: string[], drawnStretch: string): Promise<number[]> {
 	const keptFaces = await captureFaces(descriptors, drawnStretch, { removeUnusedFonts: true });
 	return descriptors
 		.map((descriptor, index) => keptFaces.some(face => face.includes(descriptor + ";")) ? index : -1)
 		.filter(index => index != -1);
 }
 
-async function captureFaces(descriptors, drawnStretch, { removeUnusedFonts = false, removeAlternativeFonts = false, sameSource = false }) {
+async function captureFaces(descriptors: string[], drawnStretch: string, { removeUnusedFonts = false, removeAlternativeFonts = false, sameSource = false }: { removeUnusedFonts?: boolean, removeAlternativeFonts?: boolean, sameSource?: boolean }): Promise<string[]> {
 	const style = descriptors.map((descriptor, index) =>
 		"@font-face{font-family:\"S\";" + (descriptor ? descriptor + ";" : "") + "src:url(" + FONT_URLS[sameSource ? 0 : index] + ") format(\"woff2\")}").join("") +
 		"p{font-family:\"S\"}";
 	const page = html("<p>AB</p>", "<style>" + style + "</style>");
-	const pageResources = new Map([[PAGE_URL, { body: page, contentType: "text/html" }]]);
+	const pageResources = new Map<string, any>([[PAGE_URL, { body: page, contentType: "text/html" }]]);
 	FONT_URLS.forEach((url, index) => pageResources.set(url, { body: new Uint8Array(512).fill(65 + index), contentType: "font/woff2" }));
 	const content = await capture(pageResources, {
 		url: PAGE_URL,
@@ -58,7 +59,7 @@ async function captureFaces(descriptors, drawnStretch, { removeUnusedFonts = fal
 	return Array.from(content.matchAll(/@font-face\s*\{[^}]*\}/g)).map(match => match[0]);
 }
 
-function check(label, actual, expected) {
+function check(label: string, actual: any, expected: any): void {
 	const pass = JSON.stringify(actual) == JSON.stringify(expected);
 	console.log((pass ? "PASS " : "FAIL ") + label + ": " + JSON.stringify(actual));
 	if (!pass) {

@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 // Some of the images in a saved page are not the page's, they are SingleFile's own: a video poster
 // drawn from a frame onto a canvas, the icon it puts beside a blocked video, the bitmap it takes of
 // a `<canvas>`. All three are produced as data: URIs because that is the only carrier a plain HTML
@@ -82,30 +83,30 @@ if (failed) {
 }
 console.log("OK");
 
-function archive(body, options) {
+function archive(body: string, options: any): Promise<any> {
 	const page = html(body);
 	return captureArchive({ [PAGE_URL]: { body: page } }, { url: PAGE_URL, content: page, ...options });
 }
 
-function posters(content) {
+function posters(content: string): string[] {
 	return Array.from(content.matchAll(/poster="([^"]*)"/g)).map(match => match[1]);
 }
 
 // the data: URIs that carry a resource, not the "data:" tokens of the content security policy
-function countResourceDataURIs(content) {
+function countResourceDataURIs(content: string): number {
 	return (content.match(/data:[a-z]+\/[a-z+-]+[;,]/g) || []).length;
 }
 
-function byteLength(images, name) {
+function byteLength(images: any[], name: string): number {
 	const resource = images.find(image => image.name == name);
 	return resource ? resource.content.length : -1;
 }
 
-function decodedLength(dataURI) {
+function decodedLength(dataURI: string): number {
 	return atob(dataURI.slice(dataURI.indexOf(",") + 1)).length;
 }
 
-function check(label, actual, expected) {
+function check(label: string, actual: any, expected: any): void {
 	const ok = actual === expected;
 	console.log(`${ok ? "PASS" : "FAIL"} ${label}: ${JSON.stringify(actual)}${ok ? "" : " (expected " + JSON.stringify(expected) + ")"}`);
 	failed ||= !ok;

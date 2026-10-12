@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 // An @import'ed stylesheet used to be inserted into the stylesheets map AFTER its own fetch, and the
 // imports of one sheet are resolved under Promise.all, so the map held them in completion order.
 // replaceStylesheets names archive entries stylesheet_<n>.css by walking that map, and the name goes
@@ -60,31 +61,31 @@ if (failed) {
 	Deno.exit(1);
 }
 
-async function capture(page, sheets, slowURL) {
-	const resources = { [PAGE_URL]: { body: page } };
+async function capture(page: string, sheets: Record<string, string>, slowURL: string): Promise<{ content: string, files: Map<string, string> }> {
+	const resources: Record<string, any> = { [PAGE_URL]: { body: page } };
 	Object.keys(sheets).forEach(url => {
 		resources[url] = { body: sheets[url], contentType: "text/css", delay: url == slowURL ? DELAY : 0 };
 	});
 	const pageData = await captureArchive(resources, { url: PAGE_URL, content: page, compressContent: true });
-	const files = new Map(pageData.resources.stylesheets.map(resource => [resource.name, resource.content.trim()]));
+	const files = new Map<string, string>(pageData.resources.stylesheets.map(resource => [resource.name, resource.content.trim()]));
 	return { content: pageData.content, files };
 }
 
 // what the page's own import list resolves to, in the order the page declares it
-function resolveImports({ content, files }) {
+function resolveImports({ content, files }: { content: string, files: Map<string, string> }): string[] {
 	return importNames(content).map(name => files.get(name));
 }
 
-function nestedContent({ files }) {
+function nestedContent({ files }: { files: Map<string, string> }): string {
 	const parent = [...files.values()].find(sheet => sheet.includes("@import"));
 	return parent ? files.get(importNames(parent)[0]) : null;
 }
 
-function importNames(content) {
+function importNames(content: string): string[] {
 	return [...content.matchAll(/@import url\(([^)]*)\)/g)].map(match => match[1].replace(/^["']|["']$/g, ""));
 }
 
-function check(label, actual, expected) {
+function check(label: string, actual: any, expected: any): void {
 	const pass = JSON.stringify(actual) == JSON.stringify(expected);
 	console.log((pass ? "PASS " : "FAIL ") + label + ": " + JSON.stringify(actual));
 	if (!pass) {

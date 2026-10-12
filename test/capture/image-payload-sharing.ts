@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 // The archive-side sibling of font-payload-sharing.ts for the resources an attribute or a url()
 // points at. BatchRequest dedups by URL, so two images that serve the same bytes from two URLs were
 // stored twice: a wiki background served identical bytes for scale-to-width-down/1500 and /2048 and
@@ -70,11 +71,11 @@ if (failed) {
 	Deno.exit(1);
 }
 
-function img(url) {
+function img(url: string): string {
 	return "<img src=\"" + url + "\">";
 }
 
-async function capture(body, secondImageBytes, head = "", extraResources = {}, options = {}) {
+async function capture(body: string, secondImageBytes: Uint8Array, head = "", extraResources: Record<string, any> = {}, options: any = {}): Promise<any> {
 	const page = html(body, head);
 	const resources = {
 		[PAGE_URL]: { body: page },
@@ -85,11 +86,11 @@ async function capture(body, secondImageBytes, head = "", extraResources = {}, o
 	return captureArchive(resources, { url: PAGE_URL, content: page, ...options });
 }
 
-function countMatches(content, pattern) {
+function countMatches(content: string, pattern: RegExp): number {
 	return (content.match(pattern) || []).length;
 }
 
-function check(label, actual, expected) {
+function check(label: string, actual: any, expected: any): void {
 	const pass = JSON.stringify(actual) == JSON.stringify(expected);
 	console.log((pass ? "PASS " : "FAIL ") + label + ": " + JSON.stringify(actual));
 	if (!pass) {

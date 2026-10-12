@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 import { capture, html } from "./common.ts";
 
 const PAGE_URL = "https://example.com/page.html";
@@ -20,7 +21,7 @@ let failed = false;
 // the literal header "Accept: undefined". It now falls back to "*/*", what a browser sends for a
 // request it knows nothing about.
 {
-	const accepts = {};
+	const accepts: Record<string, string> = {};
 	const record = name => ({ onRequest: fetchOptions => accepts[name] = fetchOptions.headers.accept });
 	const page = html("<object data=\"doc.pdf\" type=\"application/pdf\"></object><video src=\"clip.mp4\"><track src=\"captions.vtt\"></video><img src=\"image.png\">");
 	await capture({
@@ -40,7 +41,7 @@ if (failed) {
 }
 console.log("OK");
 
-function check(label, actual, expected) {
+function check(label: string, actual: any, expected: any): void {
 	const ok = actual === expected;
 	console.log(`${ok ? "PASS" : "FAIL"} ${label}: ${actual}${ok ? "" : " (expected " + expected + ")"}`);
 	failed ||= !ok;

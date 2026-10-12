@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 // Removing an element from the body shifts the position of every later sibling, so :nth-child(),
 // :first-child, :last-child, :only-child, :empty, `+` and `~` matched other elements in the save and
 // the 2026 Baseline functions sibling-index() and sibling-count() computed other values. Measured on
@@ -42,7 +43,7 @@ if (failed) {
 }
 console.log("OK");
 
-async function save({ compressHTML }) {
+async function save({ compressHTML }: { compressHTML: boolean }): Promise<Document> {
 	const page = html(BODY, HEAD);
 	const content = await capture({ [PAGE_URL]: { body: page } }, {
 		url: PAGE_URL,
@@ -54,7 +55,7 @@ async function save({ compressHTML }) {
 	return new globalThis.DOMParser().parseFromString(content, "text/html");
 }
 
-function describeChildren(doc, id) {
+function describeChildren(doc: Document, id: string): string[] {
 	const element = doc.getElementById(id);
 	return element ? Array.from(element.children).map(child => {
 		const tagName = child.localName;
@@ -65,7 +66,7 @@ function describeChildren(doc, id) {
 	}) : null;
 }
 
-function check(label, actual, expected) {
+function check(label: string, actual: any, expected: any): void {
 	const pass = JSON.stringify(actual) == JSON.stringify(expected);
 	console.log((pass ? "PASS " : "FAIL ") + label + ": " + JSON.stringify(actual));
 	if (!pass) {

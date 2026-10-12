@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 // The serializer escapes the text of `<style>` and `<script>` so that it cannot close its own
 // element. Only `</` can do that, but `/>` was escaped as well, into `\/>`, and that escape is not
 // idempotent: the escaped text is what the next capture of the saved page reads, and it came out one
@@ -59,32 +60,32 @@ if (failed) {
 }
 console.log("OK");
 
-async function captureBody(body, head) {
+async function captureBody(body: string, head: string): Promise<string> {
 	const page = html(body, head);
 	return capture({ [PAGE_URL]: { body: page } }, { url: PAGE_URL, content: page });
 }
 
-function styleContent(content) {
+function styleContent(content: string): string {
 	return Array.from(content.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi)).map(match => match[1]).filter(text => !text.includes(".sf-hidden")).join("");
 }
 
-function scriptContent(content) {
+function scriptContent(content: string): string {
 	return Array.from(content.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/gi)).map(match => match[1]).join("");
 }
 
-function headOf(content) {
+function headOf(content: string): string {
 	const start = content.search(/<meta charset/);
 	const end = content.search(/<\/head>|<body/);
 	return content.slice(start, end);
 }
 
-function bodyOf(content) {
+function bodyOf(content: string): string {
 	const start = content.indexOf(">", content.indexOf("<body")) + 1;
 	const end = content.indexOf("</body>", start);
 	return content.slice(start, end == -1 ? undefined : end);
 }
 
-function check(label, actual, expected) {
+function check(label: string, actual: any, expected: any): void {
 	const ok = actual === expected;
 	console.log(`${ok ? "PASS" : "FAIL"} ${label}: ${JSON.stringify(actual)}${ok ? "" : " (expected " + JSON.stringify(expected) + ")"}`);
 	failed ||= !ok;

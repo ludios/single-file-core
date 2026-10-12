@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 // `resetReferrerMeta` writes `<meta name=referrer content=no-referrer>` so a saved page sends no
 // referrer. It used to remove the page's own and append the new one at the end of the head, at the
 // start of the capture, so its place depended on what core appends LATER. The `.sf-hidden` style is
@@ -34,21 +35,21 @@ if (failed) {
 }
 console.log("OK");
 
-async function captureHead(head) {
+async function captureHead(head: string): Promise<string> {
 	const page = html("<div>x</div>", head);
 	return capture({ [PAGE_URL]: { body: page } }, { url: PAGE_URL, content: page });
 }
 
-function headOf(content) {
+function headOf(content: string): string {
 	const start = content.search(/<meta charset/);
 	return content.slice(start, content.search(/<\/head>|<body|<div>/));
 }
 
-function countReferrerMetas(content) {
+function countReferrerMetas(content: string): number {
 	return (content.match(/<meta name="?referrer/g) || []).length;
 }
 
-function check(label, actual, expected) {
+function check(label: string, actual: any, expected: any): void {
 	const ok = actual === expected;
 	console.log(`${ok ? "PASS" : "FAIL"} ${label}: ${JSON.stringify(actual)}${ok ? "" : " (expected " + JSON.stringify(expected) + ")"}`);
 	failed ||= !ok;

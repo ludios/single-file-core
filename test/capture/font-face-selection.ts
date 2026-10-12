@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 // removeUnusedFonts keeps the faces a browser would pick for each style the page drew. It used to
 // filter the faces by style first and then search the weights, so a face only reachable through a
 // style fallback was never picked: text at 75% normal whose only condensed face is italic lost every
@@ -63,13 +64,13 @@ if (failed) {
 	Deno.exit(1);
 }
 
-async function run(faces, usedFonts, { markup = "AB", usedFontsCharacters } = {}) {
+async function run(faces: string[], usedFonts: string[][], { markup = "AB", usedFontsCharacters }: { markup?: string, usedFontsCharacters?: any[] } = {}): Promise<number[]> {
 	const fontURLs = faces.map((descriptors, index) => "https://example.com/" + index + ".woff2");
 	const style = faces.map((descriptors, index) =>
 		"@font-face{font-family:\"S\";src:url(" + fontURLs[index] + ") format(\"woff2\");" + descriptors + "}").join("") +
 		"p{font-family:\"S\",sans-serif}";
 	const page = html("<p>" + markup + "</p>", "<style>" + style + "</style>");
-	const pageResources = new Map([[PAGE_URL, { body: page, contentType: "text/html" }]]);
+	const pageResources = new Map<string, any>([[PAGE_URL, { body: page, contentType: "text/html" }]]);
 	fontURLs.forEach((url, index) => pageResources.set(url, { body: new Uint8Array(512).fill(65 + index), contentType: FONT_CONTENT_TYPE }));
 	const content = await capture(pageResources, { url: PAGE_URL, content: page, removeUnusedFonts: true, usedFonts, usedFontsCharacters });
 	const keptFaces = Array.from(content.matchAll(/@font-face\s*\{[^}]*\}/g)).map(match => match[0]);
@@ -79,7 +80,7 @@ async function run(faces, usedFonts, { markup = "AB", usedFontsCharacters } = {}
 		.filter(index => index != -1);
 }
 
-function check(label, actual, expected) {
+function check(label: string, actual: any, expected: any): void {
 	const pass = JSON.stringify(actual) == JSON.stringify(expected);
 	console.log((pass ? "PASS " : "FAIL ") + label + ": " + JSON.stringify(actual));
 	if (!pass) {

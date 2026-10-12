@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 import { capture, captureArchive, html } from "./common.ts";
 
 // The browser computes the Referer of a request from the referrerpolicy attribute of the element that
@@ -15,7 +16,7 @@ const PAGE_URL = "https://example.com/page.html";
 let failed = false;
 
 {
-	const policies = {};
+	const policies: Record<string, string[]> = {};
 	const record = name => ({ onRequest: fetchOptions => (policies[name] ||= []).push(fetchOptions.referrerPolicy === undefined ? "none" : String(fetchOptions.referrerPolicy)) });
 	const page = html(
 		"<img src=\"no-referrer.png\" referrerpolicy=\"no-referrer\">" +
@@ -74,7 +75,7 @@ let failed = false;
 
 // the archive side goes through its own helper
 {
-	const policies = {};
+	const policies: Record<string, string[]> = {};
 	const record = name => ({ onRequest: fetchOptions => (policies[name] ||= []).push(fetchOptions.referrerPolicy === undefined ? "none" : String(fetchOptions.referrerPolicy)) });
 	const page = html("<img src=\"no-referrer.png\" referrerpolicy=\"no-referrer\"><img srcset=\"srcset.png\" referrerpolicy=\"origin\">", "<link rel=stylesheet href=\"style.css\" referrerpolicy=\"no-referrer\">");
 	await captureArchive({
@@ -94,7 +95,7 @@ if (failed) {
 }
 console.log("OK");
 
-function check(label, actual, expected) {
+function check(label: string, actual: any, expected: any): void {
 	const ok = actual === expected;
 	console.log(`${ok ? "PASS" : "FAIL"} ${label}: ${actual}${ok ? "" : " (expected " + expected + ")"}`);
 	failed ||= !ok;

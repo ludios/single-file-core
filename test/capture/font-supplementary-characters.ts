@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 // removeUnusedFonts tests each unicode-range against the characters of the page. They were read with
 // charCodeAt, which gives the first UTF-16 code unit, so a character above U+FFFF was seen as its high
 // surrogate: 😀 became U+D83D, a face declaring unicode-range:U+1F600 matched nothing on the page and
@@ -36,13 +37,13 @@ if (failed) {
 	Deno.exit(1);
 }
 
-async function run(faces, text) {
+async function run(faces: string[], text: string): Promise<number[]> {
 	const fontURLs = faces.map((descriptors, index) => "https://example.com/" + index + ".woff2");
 	const style = faces.map((descriptors, index) =>
 		"@font-face{font-family:\"S\";src:url(" + fontURLs[index] + ") format(\"woff2\");" + descriptors + "}").join("") +
 		"p{font-family:\"S\",sans-serif}";
 	const page = html("<p>" + text + "</p>", "<style>" + style + "</style>");
-	const pageResources = new Map([[PAGE_URL, { body: page, contentType: "text/html" }]]);
+	const pageResources = new Map<string, any>([[PAGE_URL, { body: page, contentType: "text/html" }]]);
 	fontURLs.forEach((url, index) => pageResources.set(url, { body: new Uint8Array(512).fill(65 + index), contentType: FONT_CONTENT_TYPE }));
 	const content = await capture(pageResources, { url: PAGE_URL, content: page, removeUnusedFonts: true, usedFonts: USED_FONTS });
 	const keptSources = Array.from(content.matchAll(/@font-face\s*\{[^}]*\}/g)).map(match => match[0]);
@@ -51,7 +52,7 @@ async function run(faces, text) {
 		.filter(index => index != -1);
 }
 
-function check(label, actual, expected) {
+function check(label: string, actual: any, expected: any): void {
 	const pass = JSON.stringify(actual) == JSON.stringify(expected);
 	console.log((pass ? "PASS " : "FAIL ") + label + ": " + JSON.stringify(actual));
 	if (!pass) {

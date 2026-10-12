@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 import { capture, captureArchive, html } from "./common.ts";
 
 const PAGE_URL = "https://example.com/page.html";
@@ -81,7 +82,7 @@ if (failed) {
 console.log("OK");
 
 // the local file header of a zip whose first entry is `filename`, which is all the sniffing reads
-function zip(filename) {
+function zip(filename: string): Uint8Array {
 	const name = new globalThis.TextEncoder().encode(filename);
 	const header = new Uint8Array(30 + name.length);
 	header.set([80, 75, 3, 4]);
@@ -90,7 +91,7 @@ function zip(filename) {
 	return header;
 }
 
-function check(label, actual, expected) {
+function check(label: string, actual: any, expected: any): void {
 	const ok = actual === expected;
 	console.log(`${ok ? "PASS" : "FAIL"} ${label}: ${actual}${ok ? "" : " (expected " + expected + ")"}`);
 	failed ||= !ok;

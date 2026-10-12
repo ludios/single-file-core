@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 import { capture, helper, html } from "./common.ts";
 import { Window } from "npm:happy-dom@20.14.5";
 
@@ -54,8 +55,8 @@ let failed = false;
 {
 	const window = new Window({ url: PAGE_URL });
 	const document = window.document;
-	globalThis.HTMLElement = window.HTMLElement;
-	globalThis.SVGElement = window.SVGElement;
+	globalThis.HTMLElement = window.HTMLElement as any;
+	globalThis.SVGElement = window.SVGElement as any;
 	document.body.innerHTML = `
 		<picture id="matched"><source srcset="phone.png 1x, phone@2x.png 2x" media="(max-width: 600px)" width="300" height="150"><source srcset="large.png 1x, large@2x.png 2x" media="(min-width: 800px)" width="200" height="100"><img src="small.png" width="100" height="50"></picture>
 		<picture id="unsized"><source srcset="large.png" media="(min-width: 800px)"><img src="small.png" width="100" height="50"></picture>
@@ -67,17 +68,17 @@ let failed = false;
 	setCurrentSrc("unsized", "https://example.com/large.png");
 	setCurrentSrc("fallback", "https://example.com/small.png");
 	setCurrentSrc("relative", "https://example.com/images/large.png");
-	const data = helper.preProcessDoc(document, window, {});
+	const data = helper.preProcessDoc(document as any, window, {});
 	check("the matched source is found from currentSrc, skipping the one whose media does not match", JSON.stringify(sourceSize(data, "matched")), JSON.stringify({ width: "200", height: "100" }));
 	check("a matched source without width or height gives nothing", sourceSize(data, "unsized"), undefined);
 	check("the fallback src of the img matches no source", sourceSize(data, "fallback"), undefined);
 	check("a relative srcset URL is resolved against the document before matching", JSON.stringify(sourceSize(data, "relative")), JSON.stringify({ width: "200", height: "100" }));
 
-	function setCurrentSrc(id, currentSrc) {
+	function setCurrentSrc(id: string, currentSrc: string): void {
 		Object.defineProperty(document.getElementById(id).querySelector("img"), "currentSrc", { value: currentSrc });
 	}
 
-	function sourceSize(data, id) {
+	function sourceSize(data: any, id: string): any {
 		return data.images[Number(document.getElementById(id).querySelector("img").getAttribute(IMAGE_ATTRIBUTE_NAME))].sourceSize;
 	}
 }
@@ -97,7 +98,7 @@ if (failed) {
 }
 console.log("OK");
 
-function pageResources(requested) {
+function pageResources(requested: string[]): Record<string, any> {
 	const image = name => ({ body: "PNG " + name, contentType: "image/png", onRequest: () => requested.push(name) });
 	return {
 		[PAGE_URL]: { body: PAGE },
@@ -107,7 +108,7 @@ function pageResources(requested) {
 	};
 }
 
-function check(label, actual, expected) {
+function check(label: string, actual: any, expected: any): void {
 	const ok = actual === expected;
 	console.log(`${ok ? "PASS" : "FAIL"} ${label}: ${actual}${ok ? "" : " (expected " + expected + ")"}`);
 	failed ||= !ok;

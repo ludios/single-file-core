@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 import "./dom.ts";
 import { Window } from "npm:happy-dom@20.14.5";
 
@@ -18,8 +19,8 @@ const window = new Window();
 const document = window.document;
 // getElementsInfo falls back to globalThis.HTMLElement and globalThis.SVGElement after the window's
 // own, and reads them unguarded; a browser always has both, Deno has neither
-globalThis.HTMLElement = window.HTMLElement;
-globalThis.SVGElement = window.SVGElement;
+globalThis.HTMLElement = window.HTMLElement as any;
+globalThis.SVGElement = window.SVGElement as any;
 document.body.innerHTML = `
 	<button popovertarget="invoked-popover">Toggle</button>
 	<div id="invoked-popover" popover style="display:none"><p id="invoked-popover-content">kept</p></div>
@@ -35,7 +36,7 @@ document.body.innerHTML = `
 	<div style="display:none"><p id="plain-hidden-content">removed</p></div>
 `;
 
-helper.preProcessDoc(document, window, { removeHiddenElements: true });
+helper.preProcessDoc(document as any, window, { removeHiddenElements: true });
 
 check("a popover with a popovertarget button is not marked hidden", marked("invoked-popover", HIDDEN), false);
 check("its content is not marked removed", marked("invoked-popover-content", REMOVED), false);
@@ -57,11 +58,11 @@ if (failed) {
 }
 console.log("OK");
 
-function marked(id, attributeName) {
+function marked(id: string, attributeName: string): boolean {
 	return document.getElementById(id).hasAttribute(attributeName);
 }
 
-function check(label, actual, expected) {
+function check(label: string, actual: any, expected: any): void {
 	const ok = actual === expected;
 	console.log(`${ok ? "PASS" : "FAIL"} ${label}: ${actual}${ok ? "" : " (expected " + expected + ")"}`);
 	failed ||= !ok;

@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 import { capture, html } from "./common.ts";
 import * as cssTree from "../../vendor/css-tree.js";
 
@@ -239,25 +240,25 @@ if (failed) {
 }
 console.log("OK");
 
-function installBrowser() {
+function installBrowser(): string[] {
 	const queries = [];
 	globalThis.CSS = {
-		supports(property, value) {
+		supports(property: string, value?: string): boolean {
 			if (value === undefined) {
 				return true;
 			}
 			queries.push(property + ":" + value);
 			return BROWSER_SUPPORTS.has(property + ":" + value);
 		}
-	};
+	} as any;
 	return queries;
 }
 
-function uninstallBrowser() {
+function uninstallBrowser(): void {
 	delete globalThis.CSS;
 }
 
-function check(label, actual, expected) {
+function check(label: string, actual: any, expected: any): void {
 	const ok = actual === expected;
 	console.log(`${ok ? "PASS" : "FAIL"} ${label}: ${actual}${ok ? "" : " (expected " + expected + ")"}`);
 	failed ||= !ok;

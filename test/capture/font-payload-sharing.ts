@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 // Two @font-face rules naming two URLs that serve the same bytes cost one copy in a plain capture
 // and two in an archive, and the asymmetry was an accident of what the rules end up pointing at.
 // removeAlternativeFonts drops a rule whose font key and src both repeat an earlier one. Inline, the
@@ -95,11 +96,11 @@ if (failed) {
 	Deno.exit(1);
 }
 
-function fontFace(family, url) {
+function fontFace(family: string, url: string): string {
 	return "@font-face{font-family:\"" + family + "\";font-style:normal;font-weight:400;src:url(" + url + ") format(\"woff2\")}";
 }
 
-async function capture(faces, secondFontBytes, usedFonts = [["shared", "400", "normal", "normal"]], options = {}) {
+async function capture(faces: string, secondFontBytes: Uint8Array, usedFonts = [["shared", "400", "normal", "normal"]], options: any = {}): Promise<any> {
 	const page = html("<p>Aa</p>", "<style>" + faces + "p{font-family:\"Shared\",\"First\",\"Second\"}</style>");
 	const pageResources = new Map([
 		[PAGE_URL, { body: page, contentType: "text/html" }],
@@ -111,11 +112,11 @@ async function capture(faces, secondFontBytes, usedFonts = [["shared", "400", "n
 	return captureArchive(pageResources, { url: PAGE_URL, content: page, usedFonts, removeAlternativeFonts: true, ...options });
 }
 
-function countMatches(content, pattern) {
+function countMatches(content: string, pattern: RegExp): number {
 	return (content.match(pattern) || []).length;
 }
 
-function check(label, actual, expected) {
+function check(label: string, actual: any, expected: any): void {
 	const pass = JSON.stringify(actual) == JSON.stringify(expected);
 	console.log((pass ? "PASS " : "FAIL ") + label + ": " + JSON.stringify(actual));
 	if (!pass) {

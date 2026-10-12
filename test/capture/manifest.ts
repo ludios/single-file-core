@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 /* global TextEncoder, crypto */
 
 import "./dom.ts";
@@ -99,15 +100,15 @@ if (failed) {
 }
 console.log("OK");
 
-function isIsoDate(value) {
-	return typeof value == "string" && !isNaN(new Date(value)) && new Date(value).toISOString() == value;
+function isIsoDate(value: any): boolean {
+	return typeof value == "string" && !isNaN(new Date(value) as any) && new Date(value).toISOString() == value;
 }
 
-async function sha256(bytes) {
+async function sha256(bytes: BufferSource): Promise<string> {
 	return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))).map(value => value.toString(16).padStart(2, "0")).join("");
 }
 
-function check(label, actual, expected) {
+function check(label: string, actual: any, expected: any): void {
 	const pass = JSON.stringify(actual) == JSON.stringify(expected);
 	console.log((pass ? "PASS " : "FAIL ") + label + ": " + JSON.stringify(actual));
 	if (!pass) {

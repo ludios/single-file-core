@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 // A page script can build a DOM the HTML parser cannot reproduce — `para.appendChild(div)` puts a
 // block inside a paragraph, and the Times consent dialog does exactly that. SingleFile carries such a
 // nesting with `data-sf-nesting-track-id` attributes and an injected script that moves the elements
@@ -130,7 +131,7 @@ let failed = false;
 	check("the processor merges the copies", bodyContent(content), `<a id="outer" href="#outer" ${TRACK}="1.1"><div id="block" ${TRACK}="1.1.1">` +
 		"x <a id=\"inner\" href=\"#inner\">inner</a> y</div></a>");
 	const block = loadSavedPage(textAroundInnerLink).querySelector("#outer > #block");
-	check("the load-time script unwraps a copy inside the original", JSON.stringify(block && Array.from(block.childNodes).map(node => node.nodeType == 1 ? node.localName + "#" + node.id : node.data)), JSON.stringify(["x ", "a#inner", " y"]));
+	check("the load-time script unwraps a copy inside the original", JSON.stringify(block && Array.from(block.childNodes).map((node: any) => node.nodeType == 1 ? node.localName + "#" + node.id : node.data)), JSON.stringify(["x ", "a#inner", " y"]));
 }
 {
 	const twoBlocks = `<a id="outer" href="#outer" ${TRACK}="1.1"></a><div id="first" ${TRACK}="1.1.1"><a id="outer" href="#outer" ${TRACK}="1.1"></a>` +
@@ -185,11 +186,11 @@ let failed = false;
 	doc.getElementById("wrap").append(cell, "b");
 	helper.markInvalidNesting(doc);
 	helper.markInvalidNesting(doc);
-	const markers = Array.from(cell.childNodes).filter(node => node.nodeType == 8).map(node => node.data.split(" ").slice(0, 2).join(" "));
+	const markers = Array.from(cell.childNodes).filter(node => node.nodeType == 8).map(node => (node as Comment).data.split(" ").slice(0, 2).join(" "));
 	check("a dropped element gets one pair of markers, however often it is marked", JSON.stringify(markers), JSON.stringify([helper.NESTING_START_MARKER + "1.1.1", helper.NESTING_END_MARKER.trim() + " 1.1.1"]));
 	const loaded = loadSavedPage(helper.serialize(doc));
 	const wrap = loaded.getElementById("wrap");
-	check("and a load of the serialized page re-creates it", JSON.stringify(Array.from(wrap.childNodes).map(node => node.nodeType == 1 ? node.localName + "#" + node.id + ":" + node.textContent : node.data)), JSON.stringify(["a", "td#cell:cell", "b"]));
+	check("and a load of the serialized page re-creates it", JSON.stringify(Array.from(wrap.childNodes).map((node: any) => node.nodeType == 1 ? node.localName + "#" + node.id + ":" + node.textContent : node.data)), JSON.stringify(["a", "td#cell:cell", "b"]));
 	helper.removeNestingMarkers(doc);
 	check("and removing the markers restores the live element", JSON.stringify(Array.from(cell.childNodes).map(node => node.nodeType)), "[3]");
 }
@@ -233,36 +234,36 @@ if (failed) {
 }
 console.log("OK");
 
-async function captureBody(body, head, options) {
+async function captureBody(body: string, head?: string, options?: any): Promise<string> {
 	const page = html(body, head);
 	return capture({ [PAGE_URL]: { body: page } }, { url: PAGE_URL, content: page, ...options });
 }
 
-async function captureShadowRoot(mode, shadowContent) {
+async function captureShadowRoot(mode: string, shadowContent: string): Promise<string> {
 	const page = html(`<div id="host" ${helper.SHADOW_ROOT_ATTRIBUTE_NAME}="0"></div>`);
 	return capture({ [PAGE_URL]: { body: page } }, { url: PAGE_URL, content: page, shadowRoots: [{ mode, content: shadowContent }] });
 }
 
-function startMarker(id, tag, attributes) {
+function startMarker(id: string, tag: string, attributes: string[][]): string {
 	return `<!--${helper.NESTING_START_MARKER}${id} ${encodeURIComponent(JSON.stringify({ tag, attributes }))}-->`;
 }
 
-function endMarker(id) {
+function endMarker(id: string): string {
 	return `<!--${helper.NESTING_END_MARKER}${id}-->`;
 }
 
 // the saved page as a browser would run it: parsed, then the embedded script, from its source text
-function loadSavedPage(content) {
+function loadSavedPage(content: string): Document {
 	const doc = new globalThis.DOMParser().parseFromString(content.replace(/<script>[\s\S]*?<\/script>/g, ""), "text/html");
 	new Function("document", `(${helper.fixInvalidNesting.toString().replace(/\s+/g, " ")})(document, "${TRACK}");`)(doc);
 	return doc;
 }
 
-function countLeftovers(doc) {
+function countLeftovers(doc: Document): number {
 	let count = doc.querySelectorAll(`[${TRACK}]`).length;
 	const walker = doc.createTreeWalker(doc.body, 128);
 	while (walker.nextNode()) {
-		if (walker.currentNode.data.startsWith(TRACK)) {
+		if ((walker.currentNode as Comment).data.startsWith(TRACK)) {
 			count++;
 		}
 	}
@@ -270,18 +271,18 @@ function countLeftovers(doc) {
 }
 
 // the saved body, without the repair script core appends to it
-function bodyContent(content) {
+function bodyContent(content: string): string {
 	const start = content.indexOf(">", content.indexOf("<body")) + 1;
 	const scriptIndex = content.indexOf("<script", start);
 	const end = scriptIndex == -1 ? content.indexOf("</body>", start) : scriptIndex;
 	return content.slice(start, end).trim();
 }
 
-function countEmptyParagraphs(content) {
+function countEmptyParagraphs(content: string): number {
 	return (content.match(/<p><\/p>/g) || []).length;
 }
 
-function check(label, actual, expected) {
+function check(label: string, actual: any, expected: any): void {
 	const ok = actual === expected;
 	console.log(`${ok ? "PASS" : "FAIL"} ${label}: ${JSON.stringify(actual)}${ok ? "" : " (expected " + JSON.stringify(expected) + ")"}`);
 	failed ||= !ok;

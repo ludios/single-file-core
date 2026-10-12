@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 // The inline helper replaces an `@import` with the imported sheet as text, so every condition the
 // import carried has to be written back around that text. `core/lib/processor-helper-inline.ts`
 // looked for a `LayerList` node to find the layer, and css-tree gives none for an `@import`: a named
@@ -69,7 +70,7 @@ if (failed) {
 }
 console.log("OK");
 
-async function inline(prelude) {
+async function inline(prelude: string): Promise<string> {
 	const head = "<style>@import url(\"" + IMPORT_URL + "\")" + prelude + ";</style>";
 	const page = html("<p>body</p>", head);
 	const content = await capture({
@@ -79,7 +80,7 @@ async function inline(prelude) {
 	return (content.match(/<style>([\s\S]*?)<\/style>/) || [])[1];
 }
 
-function check(label, actual, expected) {
+function check(label: string, actual: any, expected: any): void {
 	const ok = actual === expected;
 	console.log(`${ok ? "PASS" : "FAIL"} ${label}: ${actual}${ok ? "" : " (expected " + expected + ")"}`);
 	failed ||= !ok;

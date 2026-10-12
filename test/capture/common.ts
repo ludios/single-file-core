@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 import "./dom.ts";
 
 // the namespace rather than a destructured SingleFile: single-file.ts declares it with `let` and
@@ -53,7 +54,9 @@ export {
 	WIN_ID_ATTRIBUTE_NAME
 };
 
-async function capture(pageResources, options) {
+type PageResources = Map<string, any> | Record<string, any>;
+
+async function capture(pageResources: PageResources, options: any): Promise<string> {
 	const pageData = await capturePageData(pageResources, options);
 	return pageData.content;
 }
@@ -61,7 +64,7 @@ async function capture(pageResources, options) {
 // The same run as capture(), returning everything getPageData() produced next to the page: the
 // manifest, the hash of --add-proof, the links. Goes through single-file.ts, so what is computed
 // after the processor, such as the output section of the manifest, is there too.
-async function capturePageData(pageResources, options) {
+async function capturePageData(pageResources: PageResources, options: any): Promise<any> {
 	resources = pageResources instanceof Map ? pageResources : new Map(Object.entries(pageResources));
 	return getPageData({ ...EMPTY_DOC_DATA, ...options }, initOptions, null, null);
 }
@@ -72,7 +75,7 @@ async function capturePageData(pageResources, options) {
 // short of single-file.ts, which compresses pageData and then deletes pageData.resources — the very
 // map these tests need to read. Returns the whole pageData: .content is the page, .resources holds
 // the separate files the archive would carry.
-async function captureArchive(pageResources, options) {
+async function captureArchive(pageResources: PageResources, options: any): Promise<any> {
 	resources = pageResources instanceof Map ? pageResources : new Map(Object.entries(pageResources));
 	const processor = new singleFile.SingleFile(helper.normalizeOptions({ ...EMPTY_DOC_DATA, ...options, compressContent: true }));
 	await processor.run();
@@ -82,7 +85,7 @@ async function captureArchive(pageResources, options) {
 // capture() resolves to the saved page, which is all a suite needs until it wants to act on the
 // capture while it runs. cancel() lives on the SingleFile instance, so a suite testing it drives the
 // class the way captureArchive does and calls run() itself.
-function createProcessor(pageResources, options) {
+function createProcessor(pageResources: PageResources, options: any): any {
 	resources = pageResources instanceof Map ? pageResources : new Map(Object.entries(pageResources));
 	return new singleFile.SingleFile(helper.normalizeOptions({ ...EMPTY_DOC_DATA, ...options }));
 }
@@ -92,7 +95,7 @@ function createProcessor(pageResources, options) {
 // the pages and their files, never a data: URL, so those go to the real fetch rather than to a 404.
 // A resource declaring `onRequest` is handed the options core passed to the fetch, which is how a
 // suite reads the headers of a request.
-function fetchResource(url, fetchOptions) {
+function fetchResource(url: string, fetchOptions?: any): Promise<Response> {
 	if (fetchOptions && fetchOptions.referrerPolicy !== undefined && !REFERRER_POLICIES.includes(fetchOptions.referrerPolicy)) {
 		return Promise.reject(new TypeError("The provided value '" + fetchOptions.referrerPolicy + "' is not a valid enum value of type ReferrerPolicy."));
 	}
@@ -119,12 +122,12 @@ function fetchResource(url, fetchOptions) {
 
 // A frame whose content was captured by the content script arrives as frame data keyed by the window
 // id its element carries. Outside raw mode this is the only way a frame is ever filled.
-function frameData(windowId, baseURI, content) {
+function frameData(windowId: string, baseURI: string, content: string): any {
 	return { ...EMPTY_DOC_DATA, windowId, baseURI, content, scrollPosition: { x: 0, y: 0 } };
 }
 
 // buildTrackIdMap walks the tree child by child, so a fixture with 100k siblings overflows the
 // stack. Size a fixture with long text in few elements, never with many elements.
-function html(body, head = "") {
+function html(body: string, head = ""): string {
 	return "<!DOCTYPE html><html><head>" + head + "</head><body>" + body + "</body></html>";
 }

@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 import { helper } from "./common.ts";
 
 // The loadDeferredImages* options were renamed to loadDeferredContent* because they never applied to
@@ -43,7 +44,7 @@ let failed = false;
 // getPageData is handed the caller's own object, so filling the new names in place would edit an
 // object the caller still holds and may reuse for a second capture.
 {
-	const options = { loadDeferredImages: true };
+	const options: any = { loadDeferredImages: true };
 	const normalized = helper.normalizeOptions(options);
 	check("the caller's object is not mutated", options.loadDeferredContent, undefined);
 	check("a copy is returned instead", normalized.loadDeferredContent, true);
@@ -64,7 +65,7 @@ if (failed) {
 }
 console.log("OK");
 
-function check(label, actual, expected) {
+function check(label: string, actual: any, expected: any): void {
 	const ok = actual === expected;
 	console.log(`${ok ? "PASS" : "FAIL"} ${label}: ${actual}${ok ? "" : " (expected " + expected + ")"}`);
 	failed ||= !ok;

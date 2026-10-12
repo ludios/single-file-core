@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 // A self-contained file has no indirection for a font payload: var() is not substituted in an
 // @font-face descriptor — measured, the whole rule is dropped and the text falls back — so two rules
 // that name the same bytes at two weights each carry a full base64 copy. An archive shares one entry
@@ -129,12 +130,12 @@ if (failed) {
 	Deno.exit(1);
 }
 
-function face(weight, url, extra = "") {
+function face(weight: number, url: string, extra = ""): string {
 	return "@font-face{font-family:\"Merged\";font-style:normal;" + extra +
 		"font-weight:" + weight + ";src:url(" + url + ") format(\"woff2\")}";
 }
 
-async function run(faces, secondFontBytes, usedFonts, thirdFontBytes = OTHER_FONT_BYTES) {
+async function run(faces: string, secondFontBytes: Uint8Array, usedFonts: string[][], thirdFontBytes = OTHER_FONT_BYTES): Promise<string> {
 	const page = html("<p>Aa</p>", "<style>" + faces + "p{font-family:\"Merged\"}</style>");
 	const pageResources = new Map([
 		[PAGE_URL, { body: page, contentType: "text/html" }],
@@ -145,7 +146,7 @@ async function run(faces, secondFontBytes, usedFonts, thirdFontBytes = OTHER_FON
 	return capture(pageResources, { url: PAGE_URL, content: page, usedFonts, removeAlternativeFonts: true });
 }
 
-async function runSheets(sheets) {
+async function runSheets(sheets: string[][]): Promise<Record<string, number>> {
 	const styles = sheets.map(([name, media, faces]) =>
 		"<style" + (media ? " media=\"" + media + "\"" : "") + ">" + faces + "." + name + "{font-family:\"Merged\"}</style>").join("");
 	const page = html("<p class=\"" + sheets.map(([name]) => name).join(" ") + "\">Aa</p>", styles);
@@ -154,7 +155,7 @@ async function runSheets(sheets) {
 		[FONT_A_URL, { body: FONT_BYTES, contentType: FONT_CONTENT_TYPE }]
 	]);
 	const content = await capture(pageResources, { url: PAGE_URL, content: page, usedFonts: [["merged", "500", "normal", "normal"]], removeAlternativeFonts: true });
-	const faces = {};
+	const faces: Record<string, number> = {};
 	for (const [, css] of content.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)) {
 		const name = sheets.map(([name]) => name).find(name => css.includes("." + name + "{"));
 		if (name) {
@@ -164,11 +165,11 @@ async function runSheets(sheets) {
 	return faces;
 }
 
-function countMatches(content, pattern) {
+function countMatches(content: string, pattern: RegExp): number {
 	return (content.match(pattern) || []).length;
 }
 
-function check(label, actual, expected) {
+function check(label: string, actual: any, expected: any): void {
 	const pass = JSON.stringify(actual) == JSON.stringify(expected);
 	console.log((pass ? "PASS " : "FAIL ") + label + ": " + JSON.stringify(actual));
 	if (!pass) {

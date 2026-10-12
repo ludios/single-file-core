@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 import { capture, html } from "./common.ts";
 
 const PAGE_URL = "https://example.com/page.html";
@@ -59,22 +60,22 @@ if (failed) {
 }
 console.log("OK");
 
-function installParser(supports) {
+function installParser(supports: (query: string) => boolean): string[] {
 	const queries = [];
 	globalThis.CSS = {
-		supports(query) {
+		supports(query: string): boolean {
 			queries.push(query);
 			return supports(query);
 		}
-	};
+	} as any;
 	return queries;
 }
 
-function uninstallParser() {
+function uninstallParser(): void {
 	delete globalThis.CSS;
 }
 
-function check(label, actual, expected) {
+function check(label: string, actual: any, expected: any): void {
 	const ok = actual === expected;
 	console.log(`${ok ? "PASS" : "FAIL"} ${label}: ${actual}${ok ? "" : " (expected " + expected + ")"}`);
 	failed ||= !ok;

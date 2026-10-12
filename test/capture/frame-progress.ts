@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 // The `max` reported in RESOURCES_INITIALIZED used to leave out every resource inside a frame.
 // resolveFrameURLs handed the PARENT's batch request to initializeProcessor, whose last line read
 // `batchRequest.getMaxResources()` from it: the parent's count at a moment in stage 0 when nothing
@@ -84,7 +85,7 @@ if (failed) {
 	Deno.exit(1);
 }
 
-async function captureWith(hostPage, extraResources, frames) {
+async function captureWith(hostPage: string, extraResources: Record<string, any>, frames: any[]): Promise<{ max: number, loaded: number }> {
 	const resources = { [HOST_URL]: { body: hostPage }, ...extraResources };
 	let max = -1;
 	let loaded = 0;
@@ -104,7 +105,7 @@ async function captureWith(hostPage, extraResources, frames) {
 	return { max, loaded };
 }
 
-function images(...names) {
+function images(...names: string[]): { tags: string, resources: Record<string, any> } {
 	const urls = names.map(name => "https://example.com/" + name + ".png");
 	return {
 		tags: urls.map(url => "<img src=\"" + url + "\">").join(""),
@@ -112,11 +113,11 @@ function images(...names) {
 	};
 }
 
-function iframe(url, windowId) {
+function iframe(url: string, windowId: string): string {
 	return "<iframe src=\"" + url + "\" " + WIN_ID_ATTRIBUTE_NAME + "=\"" + windowId + "\"></iframe>";
 }
 
-function check(label, actual, expected) {
+function check(label: string, actual: any, expected: any): void {
 	const ok = actual === expected;
 	console.log(`${ok ? "PASS" : "FAIL"} ${label}: ${actual}${ok ? "" : " (expected " + expected + ")"}`);
 	failed ||= !ok;

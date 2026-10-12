@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 // removeUnusedFonts maps every weight the page draws with to the face the browser would pick, then
 // keeps only the faces something landed on. A weight inside a face's declared range was tried last,
 // after the nearest-weight searches of CSS Fonts 4 §5.2, and those always found something when the
@@ -63,11 +64,11 @@ if (failed) {
 	Deno.exit(1);
 }
 
-function face(weight, url) {
+function face(weight: string, url: string): string {
 	return "@font-face{font-family:\"Inter\";src:url(" + url + ") format(\"woff2\");font-weight:" + weight + "}";
 }
 
-async function run(faces, usedWeights) {
+async function run(faces: string, usedWeights: string[]): Promise<string> {
 	const page = html("<p>Aa</p>", "<style>" + faces + "p{font-family:\"Inter\",sans-serif}</style>");
 	const pageResources = new Map([
 		[PAGE_URL, { body: page, contentType: "text/html" }],
@@ -78,11 +79,11 @@ async function run(faces, usedWeights) {
 	return capture(pageResources, { url: PAGE_URL, content: page, removeUnusedFonts: true, usedFonts });
 }
 
-function countMatches(content, pattern) {
+function countMatches(content: string, pattern: RegExp): number {
 	return (content.match(pattern) || []).length;
 }
 
-function check(label, actual, expected) {
+function check(label: string, actual: any, expected: any): void {
 	const pass = JSON.stringify(actual) == JSON.stringify(expected);
 	console.log((pass ? "PASS " : "FAIL ") + label + ": " + JSON.stringify(actual));
 	if (!pass) {

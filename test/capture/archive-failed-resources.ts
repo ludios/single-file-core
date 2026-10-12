@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 // In archive mode a font, a CSS image or a srcset candidate whose fetch failed was still registered
 // as a resource with no content, and the writer turned that into an empty file in the archive, named
 // in manifest.json and referenced by the stylesheet or the srcset. An <img> attribute in the same
@@ -60,33 +61,33 @@ if (failed) {
 	Deno.exit(1);
 }
 
-function captureFont(font, options = {}) {
+function captureFont(font: any, options: any = {}): Promise<any> {
 	const page = html("<p style=\"font-family:F\">x</p>", "<style>@font-face{font-family:F;src:url(" + FONT_URL + ")}</style>");
 	return captureArchive({ [PAGE_URL]: { body: page }, [FONT_URL]: font }, { url: PAGE_URL, content: page, removeUnusedFonts: false, ...options });
 }
 
-function captureBackground(image) {
+function captureBackground(image: any): Promise<any> {
 	const page = html("<p class=\"x\">x</p>", "<style>.x{background:url(" + IMAGE_URL + ")}</style>");
 	return captureArchive({ [PAGE_URL]: { body: page }, [IMAGE_URL]: image }, { url: PAGE_URL, content: page });
 }
 
-function captureSrcset(image) {
+function captureSrcset(image: any): Promise<any> {
 	const page = html("<img src=\"data:,\" srcset=\"" + SRCSET_URL + " 2x\">");
 	return captureArchive({ [PAGE_URL]: { body: page }, [SRCSET_URL]: image }, { url: PAGE_URL, content: page });
 }
 
 // the @font-face lands in the page or in a stylesheet file, depending on how the capture laid it out
-function fontFace(content, resources) {
+function fontFace(content: string, resources: any): string {
 	const text = content + resources.stylesheets.map(resource => resource.content).join("");
 	return (text.match(/@font-face[^}]*\}/) || [""])[0];
 }
 
-function fontSource(content, resources) {
+function fontSource(content: string, resources: any): string {
 	const match = fontFace(content, resources).match(/url\(("?)([^)"]*)\1\)/);
 	return match ? match[2] : null;
 }
 
-function check(label, actual, expected) {
+function check(label: string, actual: any, expected: any): void {
 	const pass = JSON.stringify(actual) == JSON.stringify(expected);
 	console.log((pass ? "PASS " : "FAIL ") + label + ": " + JSON.stringify(actual));
 	if (!pass) {

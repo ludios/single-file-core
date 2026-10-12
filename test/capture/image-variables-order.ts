@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 import "./dom.ts";
 
 // Grouped duplicate images are written as `--sf-img-N` variables in one `:root` rule, and the
@@ -39,7 +40,7 @@ if (failed) {
 }
 console.log("OK");
 
-function check(label, actual, expected) {
+function check(label: string, actual: any, expected: any): void {
 	const pass = JSON.stringify(actual) == JSON.stringify(expected);
 	console.log((pass ? "PASS " : "FAIL ") + label + ": " + JSON.stringify(actual));
 	if (!pass) {

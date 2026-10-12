@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 import { capture, html } from "./common.ts";
 
 // The batch fetch layer is armed in two steps that nothing joined up. Runner.initialize starts the
@@ -111,10 +112,10 @@ console.log("OK");
 
 // A hang is the failure under test, so the capture races a timer and a timeout is reported as a
 // failed check rather than left to stop the runner.
-async function captureWith(onprogress) {
+async function captureWith(onprogress: (event: any) => Promise<void>): Promise<{ content: string }> {
 	const content = await Promise.race([
 		capture(resources, { url: PAGE_URL, onprogress: onprogress || undefined }),
-		new Promise(resolve => setTimeout(() => resolve(null), TIMEOUT))
+		new Promise<string>(resolve => setTimeout(() => resolve(null), TIMEOUT))
 	]);
 	if (content === null) {
 		console.log("FAIL capture hung, no result after " + TIMEOUT + " ms");
@@ -123,14 +124,14 @@ async function captureWith(onprogress) {
 	return { content };
 }
 
-function embedded(content) {
+function embedded(content: string): number {
 	if (!content) {
 		return -1;
 	}
 	return ["FONTDATA", "BGDATA", "PHOTODATA"].filter(payload => content.includes(btoa(payload))).length;
 }
 
-function check(label, actual, expected) {
+function check(label: string, actual: any, expected: any): void {
 	const ok = actual === expected;
 	console.log(`${ok ? "PASS" : "FAIL"} ${label}: ${actual}${ok ? "" : " (expected " + expected + ")"}`);
 	failed ||= !ok;

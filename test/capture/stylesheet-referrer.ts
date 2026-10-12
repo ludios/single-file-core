@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 import { capture, captureArchive, html } from "./common.ts";
 
 // A browser requests what a stylesheet references with that stylesheet as the referrer, under the
@@ -24,8 +25,8 @@ const page = html(
 	"<p class=\"sheet child inline inline-child\" style=\"background-image:url(https://img.example.org/attr.png)\">x</p>",
 	"<link rel=stylesheet href=\"" + SHEET_URL + "\">" +
 	"<style>@import url(" + INLINE_CHILD_URL + ");.inline{background-image:url(https://img.example.org/inline.png)}</style>");
-const requests = {};
-const record = name => ({ onRequest: fetchOptions => requests[name] = (fetchOptions.stylesheetURL || "none") + " " + (fetchOptions.stylesheetReferrerPolicy || "none") });
+const requests: Record<string, string> = {};
+const record = (name: string): { onRequest: (fetchOptions: any) => void } => ({ onRequest: fetchOptions => requests[name] = (fetchOptions.stylesheetURL || "none") + " " + (fetchOptions.stylesheetReferrerPolicy || "none") });
 const resources = {
 	[PAGE_URL]: { body: page },
 	[SHEET_URL]: {
@@ -44,7 +45,7 @@ const resources = {
 	"https://img.example.org/attr.png": { body: "PNG", contentType: "image/png", ...record("attrImage") }
 };
 
-for (const [label, run] of [["", options => capture(resources, options)], ["archive: ", options => captureArchive(resources, options)]]) {
+for (const [label, run] of [["", options => capture(resources, options)], ["archive: ", options => captureArchive(resources, options)]] as const) {
 	for (const name of Object.keys(requests)) {
 		delete requests[name];
 	}
@@ -66,7 +67,7 @@ if (failed) {
 }
 console.log("OK");
 
-function check(label, actual, expected) {
+function check(label: string, actual: any, expected: any): void {
 	const ok = actual === expected;
 	console.log(`${ok ? "PASS" : "FAIL"} ${label}: ${actual}${ok ? "" : " (expected " + expected + ")"}`);
 	failed ||= !ok;

@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 import { capture, frameData, html, WIN_ID_ATTRIBUTE_NAME } from "./common.ts";
 
 const PAGE_URL = "https://example.com/big.html";
@@ -72,7 +73,7 @@ if (failed) {
 }
 console.log("OK");
 
-function check(label, actual, expected) {
+function check(label: string, actual: any, expected: any): void {
 	const ok = actual === expected;
 	console.log(`${ok ? "PASS" : "FAIL"} ${label}: ${actual}${ok ? "" : " (expected " + expected + ")"}`);
 	failed ||= !ok;

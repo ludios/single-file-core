@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 // Two ways removeUnusedFonts misread the stylesheet text it checks the rendered fonts against.
 //
 // The content and quotes of pseudo-elements count as drawn text, and they were read lowercased, so
@@ -51,7 +52,7 @@ if (failed) {
 }
 console.log("OK");
 
-async function countKeptFaces(unicodeRange, style, markup = "") {
+async function countKeptFaces(unicodeRange: string, style: string, markup = ""): Promise<number> {
 	const face = "@font-face{font-family:\"T\";src:url(" + FONT_URL + ") format(\"woff2\")" + (unicodeRange ? ";unicode-range:" + unicodeRange : "") + "}";
 	const page = html("<div class=\"a\"><p>hello world" + markup + "</p></div>", "<style>" + face + style + "</style>");
 	const pageResources = new Map([
@@ -62,7 +63,7 @@ async function countKeptFaces(unicodeRange, style, markup = "") {
 	return Array.from(content.matchAll(/@font-face\s*\{/g)).length;
 }
 
-function countKeptFacesInDocument(style) {
+function countKeptFacesInDocument(style: string): number {
 	const css = "@font-face{font-family:\"T\";src:url(" + FONT_URL + ") format(\"woff2\")}" + style;
 	const doc = new globalThis.DOMParser().parseFromString(html("<div class=\"a\"><p>hello world</p></div>", "<style>" + css + "</style>"), "text/html");
 	const stylesheet = cssTree.parse(css);
@@ -70,7 +71,7 @@ function countKeptFacesInDocument(style) {
 	return Array.from(cssTree.generate(stylesheet).matchAll(/@font-face\s*\{/g)).length;
 }
 
-function check(label, actual, expected) {
+function check(label: string, actual: any, expected: any): void {
 	const pass = JSON.stringify(actual) == JSON.stringify(expected);
 	console.log((pass ? "PASS " : "FAIL ") + label + ": " + JSON.stringify(actual));
 	if (!pass) {

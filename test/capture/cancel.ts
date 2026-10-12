@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 import { createProcessor, html } from "./common.ts";
 
 // Runner.initialize creates pendingPromises for the REPLACE_DATA stage and Runner.run only awaits it
@@ -77,10 +78,10 @@ if (failed) {
 }
 console.log("OK");
 
-async function captureAndCancel(when) {
+async function captureAndCancel(when: string): Promise<{ outcome: string, reason?: any, unhandledCount: number }> {
 	unhandled = 0;
 	let processor;
-	const options = { url: PAGE_URL };
+	const options: any = { url: PAGE_URL };
 	if (when == "resource-loaded") {
 		options.onprogress = event => {
 			if (event.type == event.RESOURCE_LOADED) {
@@ -100,7 +101,7 @@ async function captureAndCancel(when) {
 	return { ...result, unhandledCount: unhandled };
 }
 
-function check(label, actual, expected) {
+function check(label: string, actual: any, expected: any): void {
 	const ok = actual === expected;
 	console.log(`${ok ? "PASS" : "FAIL"} ${label}: ${actual}${ok ? "" : " (expected " + expected + ")"}`);
 	failed ||= !ok;

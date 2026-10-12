@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 // The passes that walk stylesheet rules used to descend into @media, @supports, @layer and
 // @container only, each with its own copy of that list, and never into a rule nested in a style rule.
 // What they skipped they treated as absent: removeUnusedFonts dropped every face of a family named
@@ -118,22 +119,22 @@ if (failed) {
 }
 console.log("OK");
 
-async function checkFont(label, nestedStyle, flatStyle) {
+async function checkFont(label: string, nestedStyle: string, flatStyle: string): Promise<void> {
 	check(label + " (flat control)", countFaces(await captureFonts(flatStyle, USED_FONTS)), 1);
 	check(label, countFaces(await captureFonts(nestedStyle, USED_FONTS)), 1);
 }
 
-async function checkImage(label, nestedStyle, flatStyle) {
+async function checkImage(label: string, nestedStyle: string, flatStyle: string): Promise<void> {
 	check(label + " (flat control)", testImageEmbedded(await captureImages(flatStyle)), true);
 	check(label, testImageEmbedded(await captureImages(nestedStyle)), true);
 }
 
-async function checkPrintMedia(label, nestedStyle, flatStyle) {
+async function checkPrintMedia(label: string, nestedStyle: string, flatStyle: string): Promise<void> {
 	check(label + " (flat control)", (await captureMedias(flatStyle)).includes("color:red"), false);
 	check(label, (await captureMedias(nestedStyle)).includes("color:red"), false);
 }
 
-async function captureFonts(style, usedFonts) {
+async function captureFonts(style: string, usedFonts: string[][]): Promise<string> {
 	const page = getPage(style);
 	const pageResources = new Map([
 		[PAGE_URL, { body: page, contentType: "text/html" }],
@@ -142,7 +143,7 @@ async function captureFonts(style, usedFonts) {
 	return capture(pageResources, { url: PAGE_URL, content: page, removeUnusedFonts: true, usedFonts });
 }
 
-async function captureFontFile(style) {
+async function captureFontFile(style: string): Promise<string> {
 	const page = getPage(style);
 	const pageResources = new Map([
 		[PAGE_URL, { body: page, contentType: "text/html" }],
@@ -151,7 +152,7 @@ async function captureFontFile(style) {
 	return capture(pageResources, { url: PAGE_URL, content: page });
 }
 
-async function captureImages(style) {
+async function captureImages(style: string): Promise<string> {
 	const page = getPage(style);
 	const pageResources = new Map([
 		[PAGE_URL, { body: page, contentType: "text/html" }],
@@ -160,24 +161,24 @@ async function captureImages(style) {
 	return capture(pageResources, { url: PAGE_URL, content: page });
 }
 
-async function captureMedias(style) {
+async function captureMedias(style: string): Promise<string> {
 	const page = getPage(style);
 	return capture({ [PAGE_URL]: { body: page } }, { url: PAGE_URL, content: page, removeAlternativeMedias: true });
 }
 
-function getPage(style) {
+function getPage(style: string): string {
 	return html("<div class=\"a\"><p>hello world</p></div><div class=\"b\"></div>", "<style>" + style + "</style>");
 }
 
-function countFaces(content) {
+function countFaces(content: string): number {
 	return Array.from(content.matchAll(/@font-face\s*\{/g)).length;
 }
 
-function testImageEmbedded(content) {
+function testImageEmbedded(content: string): boolean {
 	return !content.includes(IMAGE_URL) && content.includes("data:image/png");
 }
 
-function check(label, actual, expected) {
+function check(label: string, actual: any, expected: any): void {
 	const pass = JSON.stringify(actual) == JSON.stringify(expected);
 	console.log((pass ? "PASS " : "FAIL ") + label + ": " + JSON.stringify(actual));
 	if (!pass) {

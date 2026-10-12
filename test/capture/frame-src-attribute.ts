@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 // A frame's content moves into a `srcdoc` attribute when the page is saved as one file, and the
 // `src` it was loaded from was removed with it. That is a visible difference, because a page can
 // style its frames by that attribute: web.dev ships `iframe:not([src]) { display: none }`, which
@@ -62,7 +63,7 @@ if (failed) {
 }
 console.log("OK");
 
-async function captureWithFrame(frameMarkup) {
+async function captureWithFrame(frameMarkup: string): Promise<string> {
 	const page = html(frameMarkup);
 	return capture({ [HOST_URL]: { body: page }, [FRAME_URL]: { body: FRAME_PAGE } },
 		{ url: HOST_URL, content: page, frames: [frameData("0.1", FRAME_URL, FRAME_PAGE)] });
@@ -71,7 +72,7 @@ async function captureWithFrame(frameMarkup) {
 // The srcdoc value holds a whole document, `>` included, so an attribute regex over the tag has to
 // stop before it. happy-dom serializes an empty attribute bare, `<iframe src …>`, where a browser
 // writes `src=""`; the two parse identically, and both were measured in the three engines.
-function hasSrcAttribute(content) {
+function hasSrcAttribute(content: string): boolean {
 	const start = content.indexOf("<iframe");
 	if (start == -1) {
 		return false;
@@ -81,7 +82,7 @@ function hasSrcAttribute(content) {
 	return /\ssrc(=|\s|$)/.test(content.slice(start, end));
 }
 
-function check(label, actual, expected) {
+function check(label: string, actual: any, expected: any): void {
 	const ok = actual === expected;
 	console.log(`${ok ? "PASS" : "FAIL"} ${label}: ${actual}${ok ? "" : " (expected " + expected + ")"}`);
 	failed ||= !ok;

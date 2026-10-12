@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 import "./dom.ts";
 
 // core/util.ts captures globalThis.DOMParser when it loads, and no DOM available under Deno parses
@@ -16,11 +17,13 @@ const XML_DOCUMENTS = new Map();
 const NativeDOMParser = globalThis.DOMParser;
 
 class StubXMLDocument {
-	constructor(values) {
+	declare values: Record<string, string>;
+
+	constructor(values: Record<string, string>) {
 		this.values = values;
 	}
 	// undefined means the element is absent, null means it is present with no RDF:resource attribute
-	querySelector(selector) {
+	querySelector(selector: string): { getAttributeNS: () => string } {
 		const localName = selector.split(">").pop().trim();
 		const value = this.values[localName];
 		return value === undefined ? null : { getAttributeNS: () => value };
@@ -28,13 +31,13 @@ class StubXMLDocument {
 }
 
 globalThis.DOMParser = class {
-	parseFromString(content, mimeType) {
+	parseFromString(content: string, mimeType: DOMParserSupportedType): Document | StubXMLDocument {
 		if (mimeType == "text/xml") {
 			return new StubXMLDocument(XML_DOCUMENTS.get(content) || {});
 		}
 		return new NativeDOMParser().parseFromString(content, mimeType);
 	}
-};
+} as any;
 
 const { capture, frameData, html, WIN_ID_ATTRIBUTE_NAME } = await import("./common.ts");
 
@@ -63,28 +66,30 @@ const OPTIONS_BLOCK = /<script[^>]*\bdata-single-file-options\b[^>]*>([^<]*)<\/s
 
 let fixtureIndex = 0;
 
-function rdf(values) {
+function rdf(values: Record<string, string>): string {
 	const content = "<?xml version=\"1.0\"?><!-- fixture " + (fixtureIndex++) + " -->";
 	XML_DOCUMENTS.set(content, values);
 	return content;
 }
 
-class CountingResources extends Map {
-	constructor(entries) {
+class CountingResources extends Map<string, any> {
+	declare counts: Map<string, number>;
+
+	constructor(entries: [string, any][]) {
 		super(entries);
 		this.counts = new Map();
 	}
-	get(key) {
+	get(key: string): any {
 		this.counts.set(key, (this.counts.get(key) || 0) + 1);
 		return super.get(key);
 	}
-	countOf(key) {
+	countOf(key: string): number {
 		return this.counts.get(key) || 0;
 	}
 }
 
-function resources(rdfContent) {
-	const entries = [
+function resources(rdfContent?: string): CountingResources {
+	const entries: [string, any][] = [
 		[PAGE_URL, { body: PAGE }],
 		[FRAME_URL, { body: FRAME_PAGE }]
 	];
@@ -94,12 +99,12 @@ function resources(rdfContent) {
 	return new CountingResources(entries);
 }
 
-function commentURL(content) {
+function commentURL(content: string): string {
 	const match = content.match(/ url: ([^\n]*)/);
 	return match && match[1].trim();
 }
 
-function embeddedOptions(content) {
+function embeddedOptions(content: string): any {
 	const match = content.match(OPTIONS_BLOCK);
 	return match && JSON.parse(match[1]);
 }
@@ -205,7 +210,7 @@ if (failed) {
 }
 console.log("OK");
 
-function check(label, actual, expected) {
+function check(label: string, actual: any, expected: any): void {
 	const ok = actual === expected;
 	console.log(`${ok ? "PASS" : "FAIL"} ${label}: ${actual}${ok ? "" : " (expected " + expected + ")"}`);
 	failed ||= !ok;

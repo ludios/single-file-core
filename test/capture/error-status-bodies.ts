@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 // A browser renders an <img>, a CSS background and a frame document from the body of a response
 // whatever its status: measured in Chrome, every 4xx and 5xx code with a body is decoded, and only
 // 304 (no body) shows nothing. Google's favicon service relies on it, answering 404 with a generic
@@ -73,38 +74,38 @@ if (failed) {
 	Deno.exit(1);
 }
 
-function captureImage(image) {
+function captureImage(image: any): Promise<any> {
 	const page = html("<img src=\"" + IMAGE_URL + "\">");
 	return captureArchive({ [PAGE_URL]: { body: page }, [IMAGE_URL]: image }, { url: PAGE_URL, content: page });
 }
 
-function captureInlineImage(image) {
+function captureInlineImage(image: any): Promise<string> {
 	const page = html("<img src=\"" + IMAGE_URL + "\">");
 	return capture({ [PAGE_URL]: { body: page }, [IMAGE_URL]: image }, { url: PAGE_URL, content: page });
 }
 
-function captureFont(font) {
+function captureFont(font: any): Promise<any> {
 	const page = html("<p style=\"font-family:F\">x</p>", "<style>@font-face{font-family:F;src:url(" + FONT_URL + ")}</style>");
 	return captureArchive({ [PAGE_URL]: { body: page }, [FONT_URL]: font }, { url: PAGE_URL, content: page, removeUnusedFonts: false });
 }
 
-function captureSheet(sheet) {
+function captureSheet(sheet: any): Promise<string> {
 	const page = html("<p class=\"x\">x</p>", "<link rel=\"stylesheet\" href=\"" + SHEET_URL + "\">");
 	return capture({ [PAGE_URL]: { body: page }, [SHEET_URL]: sheet }, { url: PAGE_URL, content: page });
 }
 
-function captureRawHost(frame) {
+function captureRawHost(frame: any): Promise<string> {
 	const host = html("<iframe src=\"" + FRAME_URL + "\"></iframe>");
 	return capture({ [HOST_URL]: { body: host }, [FRAME_URL]: frame }, { url: HOST_URL, saveRawPage: true });
 }
 
 // A failed fetch can still leave a named entry with no content, so the count that matters is the
 // number of entries carrying bytes.
-function stored(entries) {
+function stored(entries: any[]): number {
 	return entries.filter(entry => entry.content && entry.content.length).length;
 }
 
-function check(label, actual, expected) {
+function check(label: string, actual: any, expected: any): void {
 	const pass = JSON.stringify(actual) == JSON.stringify(expected);
 	console.log((pass ? "PASS " : "FAIL ") + label + ": " + JSON.stringify(actual));
 	if (!pass) {

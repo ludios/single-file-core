@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 // core/lib/processor-helper.ts `replaceStylesheets` had zero coverage. Nothing in test/ mentioned
 // inlineStylesheets or inlineStylesheetsRefs and no fixture carried duplicate <style> blocks, so the
 // whole duplicate-group path was unexercised: a full green suite said nothing about a change to it.
@@ -366,23 +367,23 @@ if (failed) {
 }
 console.log("OK");
 
-function style(content, attributes) {
+function style(content: string, attributes?: string): string {
 	return "<style" + (attributes ? " " + attributes : "") + ">" + content + "</style>";
 }
 
-function link(url, attributes) {
+function link(url: string, attributes?: string): string {
 	return "<link rel=\"stylesheet\" href=\"" + url + "\"" + (attributes ? " " + attributes : "") + ">";
 }
 
-function serve(page) {
+function serve(page: string): Record<string, any> {
 	return { [PAGE_URL]: { body: page } };
 }
 
-function countMatches(content, pattern) {
+function countMatches(content: string, pattern: RegExp): number {
 	return (content.match(pattern) || []).length;
 }
 
-function check(label, actual, expected) {
+function check(label: string, actual: any, expected: any): void {
 	const ok = actual === expected;
 	console.log(`${ok ? "PASS" : "FAIL"} ${label}: ${actual}${ok ? "" : " (expected " + expected + ")"}`);
 	failed ||= !ok;

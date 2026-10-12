@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 // CSS Fonts 4 §5.2 narrows the faces of a family by font-stretch before it looks at the style or the
 // weight. removeUnusedFonts did not read the stretch at all, so text set in a condensed face whose
 // weight differs from the normal one was matched to the normal face, and the condensed face was
@@ -73,11 +74,11 @@ if (failed) {
 	Deno.exit(1);
 }
 
-function face(weight, stretch, url) {
+function face(weight: string, stretch: string, url: string): string {
 	return "@font-face{font-family:\"S\";src:url(" + url + ") format(\"woff2\");font-weight:" + weight + ";font-stretch:" + stretch + "}";
 }
 
-async function run(faces, usedFonts) {
+async function run(faces: string, usedFonts: string[][]): Promise<string> {
 	const page = html("<p>Aa</p>", "<style>" + faces + "p{font-family:\"S\",sans-serif}</style>");
 	const pageResources = new Map([
 		[PAGE_URL, { body: page, contentType: "text/html" }],
@@ -87,7 +88,7 @@ async function run(faces, usedFonts) {
 	return capture(pageResources, { url: PAGE_URL, content: page, removeUnusedFonts: true, usedFonts });
 }
 
-function check(label, actual, expected) {
+function check(label: string, actual: any, expected: any): void {
 	const pass = JSON.stringify(actual) == JSON.stringify(expected);
 	console.log((pass ? "PASS " : "FAIL ") + label + ": " + JSON.stringify(actual));
 	if (!pass) {

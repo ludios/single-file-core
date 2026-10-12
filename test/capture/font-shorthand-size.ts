@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 // The font shorthand names the families a page uses as often as font-family does, and
 // removeUnusedFonts reads it with vendor/css-font-property-parser.js. That parser matched the weight
 // keywords against the raw value of every token, and the raw value of `100%` or `100px` is "100", so
@@ -66,7 +67,7 @@ if (failed) {
 	Deno.exit(1);
 }
 
-async function run(rule) {
+async function run(rule: string): Promise<string> {
 	const faces = "@font-face{font-family:\"Used\";src:url(" + FONT_URL + ") format(\"woff2\")}" +
 		"@font-face{font-family:\"Unused\";src:url(" + OTHER_FONT_URL + ") format(\"woff2\")}";
 	const page = html("<p>Aa</p>", "<style>" + faces + rule + "</style>");
@@ -80,11 +81,11 @@ async function run(rule) {
 	return capture(pageResources, { url: PAGE_URL, content: page, removeUnusedFonts: true, usedFonts: USED_FONTS });
 }
 
-function countMatches(content, pattern) {
+function countMatches(content: string, pattern: RegExp): number {
 	return (content.match(pattern) || []).length;
 }
 
-function check(label, actual, expected) {
+function check(label: string, actual: any, expected: any): void {
 	const pass = JSON.stringify(actual) == JSON.stringify(expected);
 	console.log((pass ? "PASS " : "FAIL ") + label + ": " + JSON.stringify(actual));
 	if (!pass) {
