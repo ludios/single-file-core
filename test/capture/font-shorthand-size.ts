@@ -1,4 +1,5 @@
 // Model-output: Claude Opus 5.5
+// Model-output: Claude Fable 5.1
 // The font shorthand names the families a page uses as often as font-family does, and
 // removeUnusedFonts reads it with vendor/css-font-property-parser.js. That parser matched the weight
 // keywords against the raw value of every token, and the raw value of `100%` or `100px` is "100", so
@@ -15,7 +16,7 @@ const OTHER_FONT_URL = "https://example.com/unused.woff2";
 const FONT_CONTENT_TYPE = "font/woff2";
 const FONT_BYTES = new Uint8Array(512).fill(65);
 const OTHER_FONT_BYTES = new Uint8Array(512).fill(66);
-const USED_FONTS: UsedFont[] = [["used", "400", "normal", "normal", "normal"]];
+const USED_FONTS: UsedFont[] = [["used", "400", "normal", "normal"]];
 
 let failed = false;
 

@@ -162,8 +162,7 @@ check("the replaced IntersectionObserver still looks native",
 // the observers are only called in the top window, so a frame does not record them
 {
 	const top = globalThis.top;
-	Object.assign(globalThis, { top: {} });
-	Object.assign(globalThis, { IntersectionObserver: NativeIntersectionObserver });
+	Object.assign(globalThis, { top: {}, IntersectionObserver: NativeIntersectionObserver });
 	new Function(stripTypes(await Deno.readTextFile(HOOK_PATH)))();
 	check("the hook leaves IntersectionObserver alone in a frame", Object.is(globalThis.IntersectionObserver, NativeIntersectionObserver));
 	globalThis.top = top;

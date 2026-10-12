@@ -269,7 +269,7 @@ function installStubs(): void {
 	function StubElement(): void { }
 	StubElement.prototype.attachShadow = function () { return {}; };
 	class StubEvent { declare type: string; constructor(type: string) { this.type = type; } }
-	const btoa = globalThis.btoa;
+	const nativeBtoa = globalThis.btoa;
 	Object.assign(globalThis, {
 		FontFace: StubFontFace,
 		Element: StubElement,
@@ -289,7 +289,7 @@ function installStubs(): void {
 		fetch: () => Promise.reject(new Error("the hook test makes no request")),
 		btoa(data: string): string {
 			base64Encodings++;
-			return btoa(data);
+			return nativeBtoa(data);
 		},
 		window: globalThis,
 		Document: StubDocument,

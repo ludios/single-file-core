@@ -1,4 +1,5 @@
 // Model-output: Claude Opus 5.5
+// Model-output: Claude Fable 5.1
 import "./dom.ts";
 
 // A text resource used to lose every U+FEFF it held, not only the byte-order mark at its start:

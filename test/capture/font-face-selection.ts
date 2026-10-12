@@ -10,8 +10,7 @@
 // page before and after the capture.
 
 import { capture, html } from "./common.ts";
-import type { UsedFont } from "../../core/types.ts";
-import type { UsedFontCharactersData } from "../../core/types.ts";
+import type { UsedFont, UsedFontCharactersData } from "../../core/types.ts";
 import type { TestResource } from "./common.ts";
 
 const PAGE_URL = "https://example.com/fonts.html";

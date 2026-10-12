@@ -45,7 +45,7 @@ const initOptions = {
 
 init(initOptions);
 
-export type { PageResources, TestResource };
+export type { TestResource };
 export {
 	capture,
 	capturePageData,
@@ -73,7 +73,7 @@ type PageResources = Map<string, TestResource> | Record<string, TestResource>;
 async function capture(pageResources: PageResources, options: CaptureOptions): Promise<string> {
 	const pageData = await capturePageData(pageResources, options);
 	if (typeof pageData.content != "string") {
-		throw new Error("capture() returns the page: an archive is captured with captureArchive()");
+		throw new Error("capture() returns the page: the bytes of compressContent come from capturePageData()");
 	}
 	return pageData.content;
 }

@@ -18,11 +18,11 @@
 // suite calls itself, with the mutation an image whose src changes produces. setTimeout is wrapped
 // to see which of the loader's timers are still pending once the wait is over.
 
-// the loader reaches core/helper.ts, which pulls in the frame hooks, and those install themselves
-// against window and document as they are evaluated: the stubs go in before the import
 let observerCallback: (mutations: MutationRecord[]) => Promise<void>;
 // the loader reads browser.runtime.sendMessage on each call, so each case sets it
 const runtime: { sendMessage?: () => Promise<unknown> } = {};
+// the loader reaches core/helper.ts, which pulls in the frame hooks, and those install themselves
+// against window and document as they are evaluated: the stubs go in before the import
 Object.assign(globalThis, {
 	window: globalThis,
 	document: Object.assign(new globalThis.EventTarget(), {

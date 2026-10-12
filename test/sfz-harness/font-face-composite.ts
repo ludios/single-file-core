@@ -39,9 +39,9 @@ import type { Stylesheets } from "../../core/types.ts";
 
 const { getProcessorHelperCommonClass } = await import("../../core/lib/processor-helper-common.ts");
 
-// only processFontFaceRule is under test: the base is taken as a constructor of the two members this
-// suite drives it through, so that its other abstract methods can stay unimplemented, and the method
-// under test is the subclass's own
+// removeAlternativeFonts is under test and processFontFaceRule, which it calls, records what it is
+// handed: the base is taken as a constructor of the two members this suite drives it through, so that
+// its other abstract methods can stay unimplemented and the recorder is the subclass's own
 const FontRuleHelperBase = getProcessorHelperCommonClass({} as Util, cssTree) as unknown as new () => Pick<ProcessorHelperCommon, "removeAlternativeFonts" | "getPropertyValue">;
 
 // what the test helper records of a rule it is handed

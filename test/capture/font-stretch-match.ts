@@ -1,4 +1,5 @@
 // Model-output: Claude Opus 5.5
+// Model-output: Claude Fable 5.1
 // CSS Fonts 4 §5.2 narrows the faces of a family by font-stretch before it looks at the style or the
 // weight. removeUnusedFonts did not read the stretch at all, so text set in a condensed face whose
 // weight differs from the normal one was matched to the normal face, and the condensed face was
@@ -32,7 +33,7 @@ let failed = false;
 }
 
 {
-	const content = await run(FACES, [["s", "400", "normal", "normal", "normal"]]);
+	const content = await run(FACES, [["s", "400", "normal", "normal"]]);
 	check("an entry without a stretch is matched by weight alone", content.includes("font-stretch:normal"), true);
 	check("as it was before", content.includes("font-stretch:condensed"), false);
 }

@@ -25,7 +25,7 @@ let failed = false;
 const content = await capture({
 	[PAGE_URL]: { body: PAGE },
 	[IMAGE_URL]: { body: IMAGE, contentType: "image/png" }
-}, { url: PAGE_URL, content: PAGE, groupDuplicateImages: true, maxSizeDuplicateImages: 512 * 1024, images: [IMAGE_DATA, IMAGE_DATA] } as CaptureOptions);
+}, { url: PAGE_URL, content: PAGE, images: [IMAGE_DATA, IMAGE_DATA], ...({ groupDuplicateImages: true, maxSizeDuplicateImages: 512 * 1024 } as CaptureOptions) });
 check("every use embeds the image", content.split(IMAGE_DATA_URI).length - 1, 7);
 check("none goes through a custom property", content.includes("--sf-"), false);
 

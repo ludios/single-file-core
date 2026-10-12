@@ -1,4 +1,5 @@
 // Model-output: Claude Opus 5.5
+// Model-output: Claude Fable 5.1
 // The passes that walk stylesheet rules used to descend into @media, @supports, @layer and
 // @container only, each with its own copy of that list, and never into a rule nested in a style rule.
 // What they skipped they treated as absent: removeUnusedFonts dropped every face of a family named

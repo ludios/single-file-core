@@ -99,7 +99,9 @@ its own `!` line or nothing in it is ever committed.
 
 `dom.ts` installs the globals core reads when its modules are evaluated — `DOMParser`, `Document`,
 `window`, `MutationObserver`. Import it before core, which is why `common.ts` imports `single-file.ts`
-dynamically.
+dynamically. It also exports `createWindow(url)`, a happy-dom window and its document typed as the
+core's functions take them, with the window's element classes made the global ones: what a suite
+driving `preProcessDoc` and `postProcessDoc` on a live document starts from.
 
 `common.ts` exports `capture(resources, options)`, which returns the saved page as a string. Two
 things about it are forced by core rather than chosen. `init()` builds the util instance once per
@@ -113,9 +115,10 @@ matched to a frame element carrying the same window id. `html(body, head)` wraps
 
 ## What it cannot test
 
-Anything that reads a live document: `preProcessDoc`, `removeHiddenElements` and its marked elements,
-and the `getComputedStyle` callers in `core/infobar.ts` and `modules/css-fonts-minifier.ts`. Leave
-those options off here. The browser rigs in `single-file-cli` and `single-file-tests` cover them.
+A capture that reads a live document: `capture()` passes none, so `removeHiddenElements` and the
+`getComputedStyle` callers in `core/infobar.ts` and `modules/css-fonts-minifier.ts` do nothing here.
+Leave those options off. `preProcessDoc` itself runs on a `createWindow()` document, with what
+happy-dom computes; the browser rigs in `single-file-cli` and `single-file-tests` cover the rest.
 
 happy-dom is not a browser. `buildTrackIdMap` walks the tree child by child, so a fixture with 100k
 siblings overflows the stack — size a fixture with long text in few elements.

@@ -254,7 +254,6 @@ function endMarker(id: string): string {
 	return `<!--${helper.NESTING_END_MARKER}${id}-->`;
 }
 
-// the saved page as a browser would run it: parsed, then the embedded script, from its source text
 // an element as localName#id, with its text when asked, and a text node as its data
 function describeNode(node: ChildNode, withText = false): string {
 	if (node.nodeType != 1) {
@@ -264,6 +263,7 @@ function describeNode(node: ChildNode, withText = false): string {
 	return element.localName + "#" + element.id + (withText ? ":" + element.textContent : "");
 }
 
+// the saved page as a browser would run it: parsed, then the embedded script, from its source text
 function loadSavedPage(content: string): Document {
 	const doc = new globalThis.DOMParser().parseFromString(content.replace(/<script>[\s\S]*?<\/script>/g, ""), "text/html");
 	new Function("document", `(${helper.fixInvalidNesting.toString().replace(/\s+/g, " ")})(document, "${TRACK}");`)(doc);

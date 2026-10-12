@@ -29,11 +29,13 @@ function asDOM(window: HappyWindow): DOMWindow {
  * A window for a suite that drives the live-document half of a capture.
  * @param url the URL of its document, about:blank when omitted
  * @returns the window and its document as the core's functions take them; the window's element
- *   classes become the global ones, which getElementsInfo falls back to and reads unguarded
+ *   classes become the global ones, which getElementsInfo falls back to and reads unguarded, and its
+ *   elements reflect referrerPolicy as a browser's do
  */
 function createWindow(url?: string): { window: DOMWindow, document: Document } {
 	const window = asDOM(new HappyWindow(url === undefined ? {} : { url }));
 	Object.assign(globalThis, { HTMLElement: window.HTMLElement, SVGElement: window.SVGElement });
+	reflectReferrerPolicy(window);
 	return { window, document: window.document };
 }
 
@@ -46,27 +48,31 @@ Object.assign(globalThis, { DOMParser: window.DOMParser, Document: window.Docume
 // by the DOMParser above, not to this window, and happy-dom answers for it all the same.
 Object.assign(globalThis, { getComputedStyle: (element: Element) => window.getComputedStyle(element) });
 
-// happy-dom has a real MutationObserver, and that is the reason not to use it: the lazy loader
-// observes the document while it loads deferred content, which has nothing to do here, and the stub
-// keeps it from being called once per mutation for the length of a capture.
 // core reads the referrerPolicy IDL property, which a browser reflects "limited to only known values":
 // matched case-insensitively, never trimmed, and "" for anything else. Measured in Chrome on
 // "No-Referrer", " origin " and "bogus": "no-referrer", "", "". happy-dom returns the raw attribute
 // for all three, so the reflection is redefined here the way the browser does it.
 const REFERRER_POLICIES = ["no-referrer", "no-referrer-when-downgrade", "same-origin", "origin", "strict-origin", "origin-when-cross-origin", "strict-origin-when-cross-origin", "unsafe-url"];
-[window.HTMLImageElement, window.HTMLLinkElement, window.HTMLScriptElement].forEach(elementClass => {
-	Object.defineProperty(elementClass.prototype, "referrerPolicy", {
-		configurable: true,
-		get() {
-			const value = (this.getAttribute("referrerpolicy") || "").toLowerCase();
-			return REFERRER_POLICIES.includes(value) ? value : "";
-		},
-		set(value) {
-			this.setAttribute("referrerpolicy", value);
-		}
+function reflectReferrerPolicy(window: DOMWindow): void {
+	[window.HTMLImageElement, window.HTMLLinkElement, window.HTMLScriptElement].forEach(elementClass => {
+		Object.defineProperty(elementClass.prototype, "referrerPolicy", {
+			configurable: true,
+			get() {
+				const value = (this.getAttribute("referrerpolicy") || "").toLowerCase();
+				return REFERRER_POLICIES.includes(value) ? value : "";
+			},
+			set(value) {
+				this.setAttribute("referrerpolicy", value);
+			}
+		});
 	});
-});
+}
 
+reflectReferrerPolicy(window);
+
+// happy-dom has a real MutationObserver, and that is the reason not to use it: the lazy loader
+// observes the document while it loads deferred content, which has nothing to do here, and the stub
+// keeps it from being called once per mutation for the length of a capture.
 Object.assign(globalThis, {
 	MutationObserver: class {
 		observe(): void { }

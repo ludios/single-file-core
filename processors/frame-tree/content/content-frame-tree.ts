@@ -125,7 +125,6 @@ if (TOP_WINDOW) {
 }
 init();
 
-export type { FrameTreeMessage };
 export {
 	getAsync,
 	getSync,

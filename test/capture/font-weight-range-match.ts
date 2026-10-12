@@ -77,7 +77,7 @@ async function run(faces: string, usedWeights: string[]): Promise<string> {
 		[VARIABLE_FONT_URL, { body: VARIABLE_FONT_BYTES, contentType: FONT_CONTENT_TYPE }],
 		[BOLD_FONT_URL, { body: BOLD_FONT_BYTES, contentType: FONT_CONTENT_TYPE }]
 	]);
-	const usedFonts: UsedFont[] = usedWeights.map(weight => ["inter", weight, "normal", "normal", "normal"]);
+	const usedFonts: UsedFont[] = usedWeights.map(weight => ["inter", weight, "normal", "normal"]);
 	return capture(pageResources, { url: PAGE_URL, content: page, removeUnusedFonts: true, usedFonts });
 }
 

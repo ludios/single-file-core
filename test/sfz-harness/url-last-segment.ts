@@ -1,4 +1,5 @@
 // Model-output: Claude Opus 5.5
+// Model-output: Claude Fable 5.1
 // {url-last-segment} is the last segment of the path without its extension, or the last segment of
 // the whole URL when the path ends with a slash, or the hostname when neither has one. Between the
 // last two, getLastSegment had a block meant to strip the extension, left over from before the

@@ -35,8 +35,8 @@ export type StylesheetKey =
 
 export type Stylesheets = Map<StylesheetKey, StylesheetInfo>;
 
-// Font properties read from a computed style.
-export type UsedFont = [family: string, weight: string, style: string, variant: string, stretch: string];
+// Font properties read from a computed style; a list without the stretch skips the stretch match.
+export type UsedFont = [family: string, weight: string, style: string, variant: string, stretch?: string];
 
 // The code points drawn with one family and style, as inclusive ranges; unknown is 1 when some of
 // the text could not be read.

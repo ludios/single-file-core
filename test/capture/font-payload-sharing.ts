@@ -59,7 +59,7 @@ let failed = false;
 // two rules the page selects between, and only the file underneath them is shared.
 {
 	const { resources, content } = await capture(fontFace("First", FONT_A_URL) + fontFace("Second", FONT_B_URL), SAME_FONT_BYTES,
-		[["first", "400", "normal", "normal", "normal"], ["second", "400", "normal", "normal", "normal"]]);
+		[["first", "400", "normal", "normal"], ["second", "400", "normal", "normal"]]);
 	check("two families sharing bytes store one file", resources.fonts.length, 1);
 	check("but keep their own rules", countMatches(content, /@font-face/g), 2);
 	check("and both point at the shared file", countMatches(content, /fonts\/0\.woff2/g), 2);
@@ -71,7 +71,7 @@ let failed = false;
 // only a check tells them apart.
 {
 	const { resources, content } = await capture(fontFace("Shared", FONT_A_URL) + fontFace("Shared", FONT_B_URL), SAME_FONT_BYTES,
-		[["shared", "400", "normal", "normal", "normal"]], { saveOriginalURLs: true });
+		[["shared", "400", "normal", "normal"]], { saveOriginalURLs: true });
 	check("a name carried after an original url is still shared", resources.fonts.length, 1);
 	// both rules survive here, unlike the first case: the original url is part of the src, so the two
 	// srcs still differ and removeAlternativeFonts has nothing to collapse
@@ -102,7 +102,7 @@ function fontFace(family: string, url: string): string {
 	return "@font-face{font-family:\"" + family + "\";font-style:normal;font-weight:400;src:url(" + url + ") format(\"woff2\")}";
 }
 
-async function capture(faces: string, secondFontBytes: Uint8Array<ArrayBuffer>, usedFonts: UsedFont[] = [["shared", "400", "normal", "normal", "normal"]], options: CaptureOptions = {}): Promise<PageData> {
+async function capture(faces: string, secondFontBytes: Uint8Array<ArrayBuffer>, usedFonts: UsedFont[] = [["shared", "400", "normal", "normal"]], options: CaptureOptions = {}): Promise<PageData> {
 	const page = html("<p>Aa</p>", "<style>" + faces + "p{font-family:\"Shared\",\"First\",\"Second\"}</style>");
 	const pageResources = new Map([
 		[PAGE_URL, { body: page, contentType: "text/html" }],

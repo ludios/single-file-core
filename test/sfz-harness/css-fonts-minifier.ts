@@ -42,7 +42,7 @@ const FONT_FACES = `
 // what the rendered page reports as actually drawn: [family, weight, style, variant]. A family
 // missing from this list is dropped whatever the stylesheets say, so it holds every family the
 // tests below may legitimately keep
-const USED_FONTS = [
+const USED_FONTS: UsedFont[] = [
 	["usedone", "400", "normal", "normal"],
 	["usedtwo", "400", "normal", "normal"],
 	["usedthree", "400", "normal", "normal"]
@@ -169,7 +169,7 @@ const TAIL_FACES = `
 	@font-face{font-family:"Neue Light";src:url(two.woff2)}
 	@font-face{font-family:"Light";src:url(three.woff2)}`;
 
-const TAIL_USED_FONTS = [
+const TAIL_USED_FONTS: UsedFont[] = [
 	["helvetica neue light", "400", "normal", "normal"],
 	["neue light", "400", "normal", "normal"],
 	["light", "400", "normal", "normal"]
@@ -209,9 +209,9 @@ const STYLE_FACES = `
 	@font-face{font-family:"Variable";font-stretch:75% 100%;font-style:oblique 0deg 20deg;font-weight:1 999;src:url(v.woff2)}`;
 const STYLE_RULES = "p{font-family:\"Probe\"}q{font-family:\"Slanted\"}s{font-family:\"Upright\"}b{font-family:\"Ranged\"}u{font-family:\"Steep\"}i{font-family:\"Variable\"}";
 
-function runStyles(usedFonts: string[][]): string[] {
+function runStyles(usedFonts: UsedFont[]): string[] {
 	const stylesheet = cssTree.parse(STYLE_FACES + STYLE_RULES) as cssTree.StyleSheet;
-	removeUnusedFonts(createStubDocument(), [{ stylesheet }], [], { usedFonts: usedFonts as UsedFont[] });
+	removeUnusedFonts(createStubDocument(), [{ stylesheet }], [], { usedFonts });
 	const kept = [];
 	stylesheet.children.forEach(ruleData => {
 		if (ruleData.type == "Atrule" && ruleData.name == "font-face") {
@@ -418,13 +418,13 @@ check("an unranged face declared last does not shadow the ranged face before it"
 const DRAWN_FACES = `
 	@font-face{font-family:"Subset";font-style:normal;font-weight:400;src:url(latin.woff2);unicode-range:U+0041-005A}
 	@font-face{font-family:"Subset";font-style:italic;font-weight:400;src:url(greek.woff2);unicode-range:U+0370-03FF}`;
-const DRAWN_USED_FONTS = [["subset", "400", "normal", "normal"], ["subset", "400", "italic", "normal"]];
+const DRAWN_USED_FONTS: UsedFont[] = [["subset", "400", "normal", "normal"], ["subset", "400", "italic", "normal"]];
 const LATIN_RANGE: [number, number][] = [[0x41, 0x41]];
 const LATIN_AND_GREEK_RANGES: [number, number][] = [[0x41, 0x41], [0x391, 0x391]];
 const SYMBOL_FACES = `
 	@font-face{font-family:"Subset";font-style:normal;font-weight:400;src:url(latin.woff2);unicode-range:U+0041-005A}
 	@font-face{font-family:"Subset";font-style:normal;font-weight:400;src:url(symbols.woff2);unicode-range:U+0009,U+000A,U+2715-2716}`;
-const SYMBOL_USED_FONTS = [["subset", "400", "normal", "normal"]];
+const SYMBOL_USED_FONTS: UsedFont[] = [["subset", "400", "normal", "normal"]];
 const TAB_NEWLINE_AND_LATIN_RANGES: [number, number][] = [[9, 10], [0x41, 0x42]];
 const TAB_AND_CROSS_RANGES: [number, number][] = [[9, 9], [0x41, 0x41], [0x2715, 0x2715]];
 
@@ -497,22 +497,22 @@ function runDrawn(faces: string, text: string, usedFontsCharacters: UsedFontChar
 	return runFaces(faces + RANGE_RULES, text, usedFonts, "unicode-range", usedFontsCharacters);
 }
 
-function runWeights(usedFonts: string[][]): string[] {
+function runWeights(usedFonts: UsedFont[]): string[] {
 	return runFaces(WEIGHT_FACES + WEIGHT_RULES, "", usedFonts, "font-weight");
 }
 
-function runRanges(faces: string, text: string, usedFonts = [["subset", "400", "normal", "normal"]]): string[] {
+function runRanges(faces: string, text: string, usedFonts: UsedFont[] = [["subset", "400", "normal", "normal"]]): string[] {
 	return runFaces(faces + RANGE_RULES, text, usedFonts, "unicode-range");
 }
 
 // faces of one composite member are told apart by their source, not by a range they do not declare
-function runSources(faces: string, text: string, usedFonts = [["subset", "400", "normal", "normal"]]): string[] {
+function runSources(faces: string, text: string, usedFonts: UsedFont[] = [["subset", "400", "normal", "normal"]]): string[] {
 	return runFaces(faces + RANGE_RULES, text, usedFonts, "src");
 }
 
-function runFaces(source: string, text: string, usedFonts: string[][], property: string, usedFontsCharacters?: UsedFontCharactersData[]): string[] {
+function runFaces(source: string, text: string, usedFonts: UsedFont[], property: string, usedFontsCharacters?: UsedFontCharactersData[]): string[] {
 	const stylesheet = cssTree.parse(source) as cssTree.StyleSheet;
-	removeUnusedFonts(createStubDocument(text), [{ stylesheet }], [], { usedFonts: usedFonts as UsedFont[], usedFontsCharacters });
+	removeUnusedFonts(createStubDocument(text), [{ stylesheet }], [], { usedFonts, usedFontsCharacters });
 	const kept = [];
 	stylesheet.children.forEach(ruleData => {
 		if (ruleData.type == "Atrule" && ruleData.name == "font-face") {
@@ -526,9 +526,9 @@ function runFaces(source: string, text: string, usedFonts: string[][], property:
 	return kept;
 }
 
-function run({ rules, computed, faces = FONT_FACES, usedFonts = USED_FONTS }: { rules: string, computed?: Record<string, string>, faces?: string, usedFonts?: string[][] }): string[] {
+function run({ rules, computed, faces = FONT_FACES, usedFonts = USED_FONTS }: { rules: string, computed?: Record<string, string>, faces?: string, usedFonts?: UsedFont[] }): string[] {
 	const stylesheet = cssTree.parse(faces + rules) as cssTree.StyleSheet;
-	const options: CaptureOptions = { usedFonts: usedFonts as UsedFont[] };
+	const options: CaptureOptions = { usedFonts };
 	const originalGetComputedStyle = globalThis.getComputedStyle;
 	if (computed) {
 		options.doc = { body: {} } as Document;

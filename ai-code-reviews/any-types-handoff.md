@@ -265,7 +265,8 @@ Stubs and partial DOM fakes cast with `as any`. Many become the source types onc
    test/cascade (Inventory). For frame-tree-nested: a `WindowView` record for what the simulation
    posts to (`postMessage`, `stop`, plus what a viewer may read), `onMessage` taking the simulated
    message event with the cast at the addEventListener interception, `received` as the frame tree's
-   messages (content-frame-tree.ts now exports `FrameTreeMessage`), `settle<T>` with the error apart
+   messages (export `FrameTreeMessage` from content-frame-tree.ts then: the export added ahead of its
+   use was removed as dead), `settle<T>` with the error apart
    from the value as frame-tree-settles.ts does, `summarize(frames: FrameData[])`, the two globals
    through Object.assign. For cascade: `send<T = unknown>`/`evaluate<T = unknown>` generics with the
    call sites naming the type (harness.ts annotates the results already), `params: object`,
@@ -415,10 +416,13 @@ design-gpt-6.1-sol.md (brief: design-brief.md). Where the two disagreed, the cho
   subclass may not redefine. The capture fetch serves `TestResource` records (an optional body, as
   a status alone is a fixture), capture() takes CaptureOptions and returns the page's string,
   refusing an archive. Where the typed options found fixture gaps, the data was fixed to the core's
-  type (four-element used fonts gained the stretch, bytes parameters are `Uint8Array<ArrayBuffer>`,
-  a mode is a ShadowRootMode); an option the core never had and a suite passes on purpose
-  (compress-css-option, repeated-images with upstream's `replaceable` measurement) is cast with a
-  comment saying so. Two lint rules disagreed with honest types under `strict: false`:
+  type (bytes parameters are `Uint8Array<ArrayBuffer>`, a mode is a ShadowRootMode), but not the
+  used fonts: `UsedFont`'s stretch is optional, since selectFonts skips the stretch match without it
+  and font-stretch-match.ts tests that path with a four-element entry, which the first version of
+  580c9d5 had padded with "normal" (a value the core never produces) until all five reviewers said
+  so; the fixtures are as they were. An option the core never had and a suite passes on purpose
+  (compress-css-option, repeated-images with upstream's `replaceable` measurement) is spread in from
+  a cast of just that option, with a comment saying so, so the rest of the literal stays checked. Two lint rules disagreed with honest types under `strict: false`:
   `Boolean(options && options.capture)` reads as a needless conversion once `options.capture` is
   typed boolean, so the stubs write `options?.capture ?? false`; a Prototype.js-style
   `Array.prototype.toJSON` joining `unknown[]` keeps its join() under a scoped
@@ -538,7 +542,8 @@ design-gpt-6.1-sol.md (brief: design-brief.md). Where the two disagreed, the cho
   runtime Entry class reads a directory record too, which pages-archive.ts relies on for its raw
   comparison. Ten used-font fixtures had four elements where the core always builds five
   (core/helper.ts's `[fontFamilyName, fontWeight, fontStyle, fontVariant, fontStretch]`); the fonts
-  minifier tolerated the missing stretch. The runner's NOT_SUITES list must name a new helper module
+  minifier skips the stretch match without one, and the type now says so; a stretch the core does
+  build is a percentage, never "normal". The runner's NOT_SUITES list must name a new helper module
   (bare-globals.ts), or it runs as a suite. One check of cascade/wpt-corpus.ts
   (css/selectors/selectors-4/lang-003.html) failed once in a full run and passed alone: Chrome timing.
 
@@ -816,14 +821,26 @@ design-gpt-6.1-sol.md (brief: design-brief.md). Where the two disagreed, the cho
     UsedFontCharactersData, the ten missed counter reads of adopted-stylesheets-hook.
   - 580c9d5: test/capture: TestResource, CaptureOptions, PageData, FrameData in common.ts;
     single-file.ts types its `SingleFile` binding (`ReturnType<typeof core.getClass>`);
-    dom.ts's `asDOM` and `createWindow`; content-frame-tree.ts exports FrameTreeMessage; the fixture
-    fixes listed under Decisions; resource-bom.ts's dead `compressCSS: false` removed.
+    dom.ts's `asDOM` and `createWindow`; the fixture fixes listed under Decisions; resource-bom.ts's
+    dead `compressCSS: false` removed.
   - Tests 637 (other sessions had added suites since 483) -> 29. tsc, lint and the 118 suites pass
     after each commit.
-  - Reviews of 7857c5e..580c9d5 started from a worktree into ai-code-reviews/2026-10-12-any-types-8/
-    (the five files named by model). Their findings are to be read and acted on by this session if
-    its context allows, else by the next: check the directory's .md files, then the Status line
-    below this one, if any.
+  - Reviews of 7857c5e..580c9d5, run from a worktree, in ai-code-reviews/2026-10-12-any-types-8/.
+    All but gpt-6.1-sol (nothing found): the padded used-font fixtures silenced font-stretch-match's
+    missing-stretch case (P2 for both Codex models; claude-opus-5-5 reproduced it by mutating the
+    minifier). The Claudes also: describeNode inserted under loadSavedPage's comment, the lazy loader
+    suite's stub comment cut off from its block, font-face-composite's comment naming the recorder as
+    the subject, createWindow's windows without the referrerPolicy reflection, eight files without the
+    Fable header, capture()'s error naming captureArchive() for bytes capturePageData() gives, the
+    unused FrameTreeMessage and PageResources exports, whole-literal `as CaptureOptions` casts, the
+    counting btoa calling an outer `btoa`, two consecutive Object.assign calls, two `import type`
+    lines from one module, test/capture/README.md still saying live documents cannot be tested. All
+    fixed in the follow-up commit after 25b664d (UsedFont's stretch optional, fixtures restored, the
+    fonts suite typed instead of cast, reflectReferrerPolicy applied per window, the rest as named);
+    not re-reviewed, as AGENTS.md says.
+  - Opportunities seen, not taken (reviewers): `SizedElement` and its fake-element factory are declared
+    in both svg-image-size.ts and image-resize-larger.ts, and the StubImage/StubOffscreenCanvas pair in
+    five suites; one shared module could hold them with the hook stubs below.
   - Opportunities seen, not taken: the four hook suites each declare the same StubDocument,
     CustomEvent and Event stubs and the same `screen`/`fetch` installs, which one shared
     test/sfz-harness/hook-stubs.ts could hold; the 100 `check` bodies are two shapes (`===` and

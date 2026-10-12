@@ -1,4 +1,5 @@
 // Model-output: Claude Opus 5.5
+// Model-output: Claude Fable 5.1
 // A self-contained file has no indirection for a font payload: var() is not substituted in an
 // @font-face descriptor — measured, the whole rule is dropped and the text falls back — so two rules
 // that name the same bytes at two weights each carry a full base64 copy. An archive shares one entry
@@ -28,7 +29,7 @@ const FONT_CONTENT_TYPE = "font/woff2";
 const FONT_BYTES = new Uint8Array(512).fill(65);
 const SAME_FONT_BYTES = new Uint8Array(512).fill(65);
 const OTHER_FONT_BYTES = new Uint8Array(512).fill(66);
-const USED_500_600: UsedFont[] = [["merged", "500", "normal", "normal", "normal"], ["merged", "600", "normal", "normal", "normal"]];
+const USED_500_600: UsedFont[] = [["merged", "500", "normal", "normal"], ["merged", "600", "normal", "normal"]];
 const LATIN = "unicode-range:U+0-FF;";
 const LATIN_EXT = "unicode-range:U+100-24F;";
 
@@ -53,7 +54,7 @@ let failed = false;
 // weights, so after a merge it would render interpolated instead of snapping to 600.
 {
 	const content = await run(face(500, FONT_A_URL) + face(600, FONT_B_URL), SAME_FONT_BYTES,
-		USED_500_600.concat([["merged", "550", "normal", "normal", "normal"]]));
+		USED_500_600.concat([["merged", "550", "normal", "normal"]]));
 	check("a used weight inside the interval blocks the merge", countMatches(content, /@font-face/g), 2);
 }
 
@@ -61,7 +62,7 @@ let failed = false;
 // lands on the same axis value either way, so it must not block anything.
 {
 	const content = await run(face(400, FONT_A_URL) + face(600, FONT_B_URL) + face(700, FONT_C_URL), SAME_FONT_BYTES,
-		[["merged", "400", "normal", "normal", "normal"], ["merged", "600", "normal", "normal", "normal"], ["merged", "700", "normal", "normal", "normal"]],
+		[["merged", "400", "normal", "normal"], ["merged", "600", "normal", "normal"], ["merged", "700", "normal", "normal"]],
 		SAME_FONT_BYTES);
 	check("three weights of one payload merge across a used middle weight", countMatches(content, /@font-face/g), 1);
 	check("spanning the whole interval", content.includes("font-weight:400 700"), true);
@@ -97,7 +98,7 @@ let failed = false;
 	const faces = face(400, FONT_A_URL, LATIN) + face(700, FONT_A_URL, LATIN) +
 		face(400, FONT_C_URL, LATIN_EXT) + face(700, FONT_C_URL, LATIN_EXT);
 	const content = await run(faces, SAME_FONT_BYTES,
-		[["merged", "400", "normal", "normal", "normal"], ["merged", "700", "normal", "normal", "normal"]]);
+		[["merged", "400", "normal", "normal"], ["merged", "700", "normal", "normal"]]);
 	check("two subsets of one family merge together", countMatches(content, /@font-face/g), 2);
 	check("each spanning the same range", countMatches(content, /font-weight:400 700/g), 2);
 	check("and each keeping its own subset", countMatches(content, /data:font\/woff2;base64/g), 2);
@@ -155,7 +156,7 @@ async function runSheets(sheets: string[][]): Promise<Record<string, number>> {
 		[PAGE_URL, { body: page, contentType: "text/html" }],
 		[FONT_A_URL, { body: FONT_BYTES, contentType: FONT_CONTENT_TYPE }]
 	]);
-	const content = await capture(pageResources, { url: PAGE_URL, content: page, usedFonts: [["merged", "500", "normal", "normal", "normal"]], removeAlternativeFonts: true });
+	const content = await capture(pageResources, { url: PAGE_URL, content: page, usedFonts: [["merged", "500", "normal", "normal"]], removeAlternativeFonts: true });
 	const faces: Record<string, number> = {};
 	for (const [, css] of content.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)) {
 		const name = sheets.map(([name]) => name).find(name => css.includes("." + name + "{"));

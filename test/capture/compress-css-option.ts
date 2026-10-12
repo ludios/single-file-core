@@ -19,7 +19,7 @@ let failed = false;
 	const resources = { [PAGE_URL]: { body: page } };
 	const plain = await capture(resources, { url: PAGE_URL, content: page });
 	// not an option the core knows, which is the point: the type is told so
-	const compressed = await capture(resources, { url: PAGE_URL, content: page, compressCSS: true } as CaptureOptions);
+	const compressed = await capture(resources, { url: PAGE_URL, content: page, ...({ compressCSS: true } as CaptureOptions) });
 	check("compressCSS changes nothing", compressed === plain, true);
 	check("background:none is kept", compressed.includes("background:none"), true);
 	check("control: the stylesheet is still generated compact", compressed.includes("p{background:none;outline:none"), true);
