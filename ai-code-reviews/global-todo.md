@@ -92,11 +92,11 @@ The lint pass marked these with `void` to satisfy no-floating-promises, which ch
 - [ ] **Dead parameters.** `getElementsInfo` (core/helper.ts) passes `adoptedStyleSheetsCache` down its recursion but never reads it; the shadow roots' adopted stylesheets now come from the page-world event. `getRulesTextContent` (modules/css-fonts-minifier.ts) does the same with `doc`. Both have `oxlint-disable-next-line oxc/only-used-in-recursion`. Remove the parameters and the comments.
 - [ ] **Dead `internalSubset` branches.** `serialize` (core/helper.ts) and `getDoctypeString` in `display` (compression-display.ts) read `docType.internalSubset`, which the current DOM no longer has, so those branches never run. The one in `display` is pasted into archives.
 - [ ] **Arguments the callees ignore:**
-  - `new TextEncoder("utf-8")` in core/helper.ts.
-  - `charset` passed as `toDataURI`'s `contentType` in core/lib/processor-helper.ts.
-  - `createTreeWalker(..., null, false)`'s legacy fourth argument in modules/html-minifier.ts.
+  - ~~`new TextEncoder("utf-8")` in core/helper.ts.~~ (0535e9b)
+  - ~~`charset` passed as `toDataURI`'s `contentType` in core/lib/processor-helper.ts.~~ (0535e9b: the batch never resolved a charset either)
+  - ~~`createTreeWalker(..., null, false)`'s legacy fourth argument in modules/html-minifier.ts.~~ (5549606)
   - `getProcessorHelperClass(x, cssTree)` in test/sfz-harness/canvas-snapshot-resize.ts and resource-order.ts, called through `any`.
-- [ ] **Unused expando.** `updateMatchingSelectors` (modules/css-rules-minifier.ts) writes an `element.matchingSelectors` expando that nothing reads.
+- [x] **Unused expando.** `updateMatchingSelectors` (modules/css-rules-minifier.ts) writes an `element.matchingSelectors` expando that nothing reads. (f2527eb)
 - [ ] **Unused return value.** `process` in modules/css-fonts-minifier.ts returns stats that its only caller, `removeUnusedFonts`, throws away. Either drop the return value, or use it.
 
 ## Types

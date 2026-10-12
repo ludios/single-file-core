@@ -9,10 +9,18 @@ lines. Consultation transcripts live in ai-code-reviews/any-types/.
 Counted with `rg '(:\s*any\b|\bas any\b|<any\b|\bany\[\]|,\s*any\b|\bany\s*[>|,)])'` over core/,
 modules/, processors/ and the entry points (tests separately). Baseline before this work:
 
-| where | before | after b285a82 | after 1a7ee80 | after 3908c9d | after 615a7a2 |
-|---|---|---|---|---|---|
-| sources | 435 | 311 | 257 | 227, of which 132 are `options: any` | 88, of which 1 is `options: any`, the generated template parser |
-| tests (test/capture, test/sfz-harness, and now test/cascade) | 432 | 471, the other sessions added suites | 475 | 480 | 482 |
+| where | before | after b285a82 | after 1a7ee80 | after 3908c9d | after 615a7a2 | after f2527eb |
+|---|---|---|---|---|---|---|
+| sources | 435 | 311 | 257 | 227, of which 132 are `options: any` | 88, of which 1 is `options: any`, the generated template parser | 39, all of them decided to stay (below) but the two of template-formatter |
+| tests (test/capture, test/sfz-harness, and now test/cascade) | 432 | 471, the other sessions added suites | 475 | 480 | 482 | 483 |
+
+Remaining per file after f2527eb, 39 in all: content-hooks-frames-web 17 (the native replacements:
+stay); compression-router 6, compression-extract 5, compression 4, compression-display 1 (inside
+functions pasted into archives, where every one needs a cast: stay; the `zip` global's annotation
+could become `typeof import(...)`, left with them); template-parser 4 (generated: stays);
+template-formatter 2 (the functions table and getValue's getter: the functions take the template's
+strings and return strings or numbers, which getValue then treats as strings, so an honest type
+would be `unknown` and fail every use; G, left alone). Stage 6, the tests, is what remains.
 
 Remaining per file after 615a7a2, 88 in all, by kind: content-hooks-frames-web 17 (the native
 replacements, `screen`, `scrollingElement`, `NativeImage`, `paintWorklet`, `__defineGetter__`:
@@ -232,7 +240,8 @@ Stubs and partial DOM fakes cast with `as any`. Many become the source types onc
    autosave.js and ui-editor.js feed it their own records too, so it is `PageData & {...}` or a
    type of its own; the `pages` of compression-packager.ts are the multi-page archive's page
    records (`url`, `title`, `originalUrls`), not PageData.
-4. **Stage 5 (next), DOM looseness**, the 88 sites listed under Inventory: the childNodes walks of
+4. ~~**Stage 5, DOM looseness**~~ (5549606, 0535e9b, ed36454, f2527eb, see Status; the plan, kept for
+   the record), the 88 sites listed under Inventory: the childNodes walks of
    html-minifier, html-serializer and core/index.ts take `Node`/`ChildNode` and narrow on nodeType
    (the minifier's modules each take a node; `(doc.createTreeWalker as any)(..., null, false)`
    passes a fourth argument old Safari wanted, so drop it or keep the cast); the two
@@ -244,8 +253,14 @@ Stubs and partial DOM fakes cast with `as any`. Many become the source types onc
    ContentFetchOptions; the infobar's infoData is the record extractInfobarData builds;
    css-medias-alt-minifier's stylesheets are `Stylesheets`. Leave the archive-inlined functions
    (compression's getContent, the router, extract and display), the generated parser and the
-   native replacements of content-hooks-frames-web (Decisions). **Stage 6, tests** (482) as the
-   source types force them.
+   native replacements of content-hooks-frames-web (Decisions).
+5. **Stage 6 (next), tests** (483): the `as any` casts of test/capture, test/sfz-harness and
+   test/cascade, most of them `document as any` and `window as any` around happy-dom's objects and
+   partial stubs of the util instance or the fetch adapters. Start by counting them by shape
+   (`rg -o 'as any' -c`, then the ten most common left-hand sides): the happy-dom casts may go with
+   one typed accessor in test/helpers, the stubs with `as Util` or `Partial<Util> as Util`, as the
+   two font suites already do. Pure test changes need no astra pass and no model headers beyond the
+   existing ones.
 
 Each stage: edit, `npx tsc`, `npx oxlint <your files>`, `deno run --allow-read --allow-run
 test/run.ts`, astra pass on the new comments (brief in ai-code-reviews/any-types/astra-brief-1e.md
@@ -341,6 +356,25 @@ design-gpt-6.1-sol.md (brief: design-brief.md). Where the two disagreed, the cho
 - **MinifierOptions and FontsOptions are local** to html-minifier.ts and css-fonts-minifier.ts:
   the first is the one attribute name the Processor passes, the second the capture options plus
   the custom properties the minifier collects first and reassigns onto its parameter.
+- **DOM walks** (session 5): the DOM declarations do not narrow on `nodeType` (`Node.nodeType` is a
+  `number`), so a walk over `childNodes` that reads element members either goes through a type
+  predicate on the nodeType constant (html-minifier's `isElement`), casts once after the nodeType
+  test (html-serializer's `serialize`), or iterates `children` when the non-element branches did
+  nothing (core/index.ts's removeUnselectedElements, the inserted-paragraph search with
+  `nextElementSibling`). A function narrowed by `tagName` casts once per branch into a named local
+  (`getResourcesInfo`), which the typing then holds to its branch.
+- **Fetched content is text or bytes, said at the source** (session 5): `FetchResponse<TData>`,
+  and `getContent` has overloads: text without `asBinary` or with `inline: true`, bytes with
+  `asBinary` and no `inline`, the union otherwise. `BatchRequest<TContent>` says what a request
+  made with `asBinary` resolves with, the archive helper taking `BatchRequest<Uint8Array<ArrayBuffer>>`
+  and the inline helper `BatchRequest<string>` (a data URI), as Resources does for its fonts; its
+  addURL has overloads on `asBinary` too, so the Processor's MAFF metadata request is text. run()
+  casts the content once, to TContent. Bytes are `Uint8Array<ArrayBuffer>` because TypeScript 7's
+  Blob and SubtleCrypto take no `ArrayBufferLike`-backed view; `Resource.content` stays the wider
+  `Uint8Array`, which the narrower one assigns to.
+- **The infobar has its own option type** (session 5): `InfobarOptions` is CaptureOptions with
+  `saveDate: Date | string`, since displayIcon feeds appendInfobar the data read back from a saved
+  page's comment, whose date is text, with the display settings added; `InfobarData` is that data.
 
 ## Found on the way
 
@@ -412,6 +446,20 @@ design-gpt-6.1-sol.md (brief: design-brief.md). Where the two disagreed, the cho
   stays as it was.
 - test/cascade/wpt-corpus.ts failed lang-003.html once more in a full run and passed alone.
 
+- Session 5: BatchRequest.run resolves `{ content, indexResource, contentType, extension }`, never a
+  charset, yet two archive-helper sites destructured `charset` from it and passed it to toDataURI
+  in the `contentType` position, which a Blob argument ignores anyway: dropped (0535e9b). The script
+  and worklet requests of both helpers passed addURL `inline`, `charset`, the size limits, the frame
+  id, the referrer, accept headers and timeout; addURL reads eight keys and run() takes the rest
+  from the capture options, so none of it ever reached the fetch. Trimmed to the keys addURL reads
+  (0535e9b). If a script's `charset` attribute should reach its fetch, the batch has to carry it: in
+  the inline mode it would name the charset of the data URI. UTF8_CHARSET left both helpers with it.
+- Session 5: testUnicodeRange in css-fonts-minifier.ts left a token with two or more dashes as the
+  split strings, so the numeric compare never matched and the font could be dropped; now its bounds
+  stay undefined and the token counts as matching, keeping the font, as the browser keeps a font
+  whose unicode-range is invalid (f2527eb).
+- Session 5: `(mutation.target as any).src` in the lazy loader reads the resolved `src` of whatever
+  element's attribute changed, so its target is `Element & { src?: string }`, not an image.
 - gpt-5.6-sol: compression.process's ArchivePageData leaves `resources` and `doctype` optional, so a
   typed caller passing only `content` compiles and then crashes at `Object.keys(pageData.resources)`
   or writes `undefined<html`. The optionality is PageData's, whose inline mode produces neither (its
@@ -636,3 +684,22 @@ design-gpt-6.1-sol.md (brief: design-brief.md). Where the two disagreed, the cho
     copy-and-omit helper for the two strip lists. The findings on the other sessions' cascade work
     were theirs; 4eb47f6 took them.
   - 911a0ed and 021bfa2 answer the reviews and were not sent through another round.
+- Fifth session (2026-10-12, Claude Fable 5.1), stage 5 in four commits:
+  - 5549606: html-minifier's modules take `Node` with an `isElement` predicate, createTreeWalker
+    without the legacy `null, false`; html-serializer's serialize casts per nodeType branch,
+    serializeTextNode reads parentElement and the script's type attribute, getTagName takes
+    `{ tagName?: string }`; core/index.ts's removeUnselectedElements walks `children`, the
+    inserted-paragraph search `nextElementSibling`.
+  - 0535e9b: FetchResponse<TData>, getFetchResponse with the buffer apart from the data, getContent
+    overloads; BatchResponse, BatchRequestOptions, BatchRequest<TContent> with addURL overloads;
+    the helpers' batch requests trimmed (Found on the way); getResourcesInfo per branch, String()
+    around the attribute values it exposed, `new TextEncoder()`, digest and flatten.
+  - ed36454: Task and ProcessorAction type STAGES; getClass's tuple; parseStylesheet overloads;
+    removeIgnoredPreludeRules binds the at-rule, hasNamespaceName and isAcceptedRule typed,
+    parseValue returns `Value | null`; the medias minifier's Stylesheets; InfobarData and
+    InfobarOptions in core/infobar.ts, used by single-file-infobar.ts and the editor helper.
+  - f2527eb: the lazy loader's mutation target and resolver, the frame tree's SingleFileWindow,
+    LengthData in template-formatter, testUnicodeRange's bounds, the matchingSelectors expando
+    removed (global-todo ticked).
+  - Sources 87 -> 39, all remaining ones in the stay categories (Inventory). No astra pass: the new
+    comments are few and short. Reviews: see below once in.
