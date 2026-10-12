@@ -42,7 +42,6 @@ const FONT_KEY_WEIGHT_INDEX = 1;
 const FONT_KEY_STYLE_INDEX = 2;
 const FONT_KEY_STRETCH_INDEX = 4;
 const NESTED_AT_RULE_NAMES = ["media", "supports", "layer", "container"];
-const PREFIX_DATA_URI_IMAGE_SVG = "data:image/svg+xml";
 const PREFIXES_FORBIDDEN_DATA_URI = ["data:text/"];
 const SCRIPT_TAG_FOUND = /<script/gi;
 const NOSCRIPT_TAG_FOUND = /<noscript/gi;
@@ -365,7 +364,7 @@ function getProcessorHelperClass(utilInstance: any) {
 			}));
 		}
 
-		async processAttribute(doc: Document, resourceElements: NodeListOf<Element>, attributeName: string, baseURI: string, options: any, expectedType: string, resources: any, removeElementIfMissing: boolean, batchRequest: any, styles: Map<Element, any>, processDuplicates?: boolean): Promise<void> {
+		async processAttribute(doc: Document, resourceElements: NodeListOf<Element>, attributeName: string, baseURI: string, options: any, expectedType: string, resources: any, removeElementIfMissing: boolean, batchRequest: any): Promise<void> {
 			await Promise.all(Array.from(resourceElements).map(async (resourceElement: HTMLElement | SVGElement) => {
 				let resourceURL = resourceElement.getAttribute(attributeName);
 				if (resourceURL != null) {
@@ -387,10 +386,9 @@ function getProcessorHelperClass(utilInstance: any) {
 								}
 								if (testValidURL(resourceURL)) {
 									const declaredContentType = ["OBJECT", "EMBED"].includes(resourceElement.tagName.toUpperCase()) ? resourceElement.getAttribute("type") : "";
-									const groupDuplicates = options.groupDuplicateImages && resourceElement.tagName.toUpperCase() == "IMG" && attributeName == "src";
-									let { content, indexResource, duplicate } = await batchRequest.addURL(
+									let { content } = await batchRequest.addURL(
 										resourceURL,
-										{ asBinary: true, expectedType, contentType: declaredContentType, groupDuplicates, referrerPolicy: getReferrerPolicy(resourceElement) });
+										{ asBinary: true, expectedType, contentType: declaredContentType, referrerPolicy: getReferrerPolicy(resourceElement) });
 									if (originURL) {
 										if (this.testEmptyResource(content)) {
 											try {
@@ -444,19 +442,7 @@ function getProcessorHelperClass(utilInstance: any) {
 												});
 											}
 											if (!forbiddenPrefixFound) {
-												const isSVG = content.startsWith(PREFIX_DATA_URI_IMAGE_SVG);
-												const maxSizeDuplicateImages = options.maxSizeDuplicateImages || SINGLE_FILE_VARIABLE_MAX_SIZE;
-												if (processDuplicates && duplicate && !isSVG && util.getContentSize(content) < maxSizeDuplicateImages) {
-													if (this.replaceImageSource(resourceElement, SINGLE_FILE_VARIABLE_NAME_PREFIX + indexResource, options)) {
-														resources.cssVariables.set(indexResource, { content, url: originURL });
-														const declarationList = cssTree.parse(resourceElement.getAttribute("style"), { context: "declarationList", parseCustomProperty: true });
-														styles.set(resourceElement, declarationList);
-													} else {
-														resourceElement.setAttribute(attributeName, content);
-													}
-												} else {
-													resourceElement.setAttribute(attributeName, content);
-												}
+												resourceElement.setAttribute(attributeName, content);
 											}
 										} else {
 											resourceElement.setAttribute(attributeName, content);
@@ -491,30 +477,6 @@ function getProcessorHelperClass(utilInstance: any) {
 				stylesheetContent = replaceOriginalURLs(stylesheetContent);
 			}
 			return stylesheetContent;
-		}
-
-		replaceImageSource(imgElement: HTMLElement | SVGElement, variableName: string, options: any): boolean {
-			const attributeValue = imgElement.getAttribute(util.IMAGE_ATTRIBUTE_NAME);
-			if (attributeValue) {
-				const imageData = options.images[Number(imgElement.getAttribute(util.IMAGE_ATTRIBUTE_NAME))];
-				if (imageData && imageData.replaceable) {
-					imgElement.setAttribute("src", `${PREFIX_DATA_URI_IMAGE_SVG},<svg xmlns="http://www.w3.org/2000/svg" width="${imageData.size.pxWidth}" height="${imageData.size.pxHeight}"><rect fill-opacity="0"/></svg>`);
-					const backgroundStyle: Record<string, string> = {};
-					const backgroundSize = (imageData.objectFit == "content" || imageData.objectFit == "cover" || imageData.objectFit == "contain") && imageData.objectFit;
-					if (backgroundSize) {
-						backgroundStyle["background-size"] = imageData.objectFit;
-					}
-					if (imageData.objectPosition) {
-						backgroundStyle["background-position"] = imageData.objectPosition;
-					}
-					if (imageData.backgroundColor) {
-						backgroundStyle["background-color"] = imageData.backgroundColor;
-					}
-					this.setBackgroundImage(imgElement, "var(" + variableName + ")", backgroundStyle);
-					imgElement.removeAttribute(util.IMAGE_ATTRIBUTE_NAME);
-					return true;
-				}
-			}
 		}
 
 		wrapMediaQuery(stylesheetContent: string, mediaQuery: string): string {

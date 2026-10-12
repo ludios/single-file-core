@@ -983,17 +983,6 @@ function getResourcesInfo(win: Window, doc: Document, element: any, options: any
 		computedStyle = computedStyle || getComputedStyle(win, element);
 		if (computedStyle) {
 			imageData.size = getSize(win, element, computedStyle);
-			const boxShadow = computedStyle.getPropertyValue("box-shadow");
-			const backgroundImage = computedStyle.getPropertyValue("background-image");
-			if ((!boxShadow || boxShadow == "none") &&
-				(!backgroundImage || backgroundImage == "none") &&
-				(imageData.size.pxWidth > 1 || imageData.size.pxHeight > 1)) {
-				imageData.replaceable = true;
-				imageData.backgroundColor = computedStyle.getPropertyValue("background-color");
-				imageData.objectFit = computedStyle.getPropertyValue("object-fit");
-				imageData.boxSizing = computedStyle.getPropertyValue("box-sizing");
-				imageData.objectPosition = computedStyle.getPropertyValue("object-position");
-			}
 		}
 	}
 	if (tagName == "VIDEO") {

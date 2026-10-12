@@ -1727,7 +1727,7 @@ class Processor {
 	}
 
 	async processPageResources(): Promise<void> {
-		await this.processorHelper.processPageResources(this.doc, this.baseURI, this.options, this.resources, this.styles, this.batchRequest);
+		await this.processorHelper.processPageResources(this.doc, this.baseURI, this.options, this.resources, this.batchRequest);
 	}
 
 	async processScripts(): Promise<void> {
