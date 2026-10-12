@@ -47,6 +47,8 @@
 	const UNREGISTER_GET_ADOPTED_STYLESHEETS_REQUEST_EVENT = "single-file-unregister-request-get-adopted-stylesheets";
 	const GET_ADOPTED_STYLESHEETS_RESPONSE_EVENT = "single-file-response-get-adopted-stylesheets";
 	const CLEAR_ADOPTED_STYLESHEETS_CACHE_EVENT = "single-file-clear-adopted-stylesheets-cache";
+	const GET_STYLESHEET_TEXT_REQUEST_EVENT = "single-file-request-get-stylesheet-text";
+	const GET_STYLESHEET_TEXT_RESPONSE_EVENT = "single-file-response-get-stylesheet-text";
 	const GET_FONTS_REQUEST_EVENT = "single-file-request-get-fonts";
 	const GET_FONTS_RESPONSE_EVENT = "single-file-response-get-fonts";
 	const GET_WORKLETS_REQUEST_EVENT = "single-file-request-get-worklets";
@@ -109,6 +111,10 @@
 	let dispatchScrollEvent;
 	let adoptedStylesheetsData = new WeakMap();
 	let adoptedStylesheetsTexts = new WeakMap();
+	// the text the page gave insertRule for each rule it inserted, since the cssText of a rule loses
+	// the value of a shorthand pending a var() substitution once one of its longhands is set apart:
+	// "margin: var(--m); margin-left: 5px" serializes with an empty margin-top
+	const insertedRulesTexts = new WeakMap<CSSRule, string>();
 	const shadowRootsData = new WeakMap<Element, ShadowRoot>();
 
 	init();
@@ -131,6 +137,7 @@
 		document.addEventListener(FETCH_REQUEST_EVENT, onFetchRequest);
 		document.addEventListener(GET_ADOPTED_STYLESHEETS_REQUEST_EVENT, getAdoptedStylesheetsListener);
 		document.addEventListener(CLEAR_ADOPTED_STYLESHEETS_CACHE_EVENT, clearAdoptedStylesheetsCache);
+		document.addEventListener(GET_STYLESHEET_TEXT_REQUEST_EVENT, onGetStylesheetTextRequest);
 		document.addEventListener(GET_FONTS_REQUEST_EVENT, onGetFontsRequest);
 		document.addEventListener(GET_WORKLETS_REQUEST_EVENT, onGetWorkletsRequest);
 		document.addEventListener(BOOTSTRAP_EVENT, onBootstrap);
@@ -617,6 +624,10 @@
 	CSSStyleSheet.prototype.insertRule = function (rule) {
 		try {
 			const result = originalInsertRule.apply(this, [rule, arguments[1]]);
+			const cssRule = this.cssRules[result];
+			if (cssRule && typeof rule == "string") {
+				insertedRulesTexts.set(cssRule, rule);
+			}
 			adoptedStylesheetsData.delete(this);
 			adoptedStylesheetsTexts.delete(this);
 			return result;
@@ -670,7 +681,7 @@
 				} else if (adoptedStylesheetsTexts.has(stylesheet)) {
 					return adoptedStylesheetsTexts.get(stylesheet);
 				} else {
-					const text = Array.from(stylesheet.cssRules).map(cssRule => cssRule.cssText).join("\n");
+					const text = getStylesheetText(stylesheet);
 					adoptedStylesheetsTexts.set(stylesheet, text);
 					return text;
 				}
@@ -691,6 +702,37 @@
 
 	function clearAdoptedStylesheetsCache(): void {
 		adoptedStylesheetsTexts = new WeakMap();
+	}
+
+	function onGetStylesheetTextRequest(event: Event & { target: HTMLStyleElement }): void {
+		const stylesheet = event.target.sheet;
+		event.stopPropagation();
+		if (stylesheet) {
+			event.target.dispatchEvent(new CustomEvent(GET_STYLESHEET_TEXT_RESPONSE_EVENT, { detail: getStylesheetText(stylesheet) }));
+		}
+	}
+
+	// the rules of a stylesheet as their cssText, or as the page inserted them when that text can
+	// stand in for it
+	function getStylesheetText(stylesheet: CSSStyleSheet): string {
+		return Array.from(stylesheet.cssRules).map(cssRule => {
+			const text = insertedRulesTexts.get(cssRule);
+			return text !== undefined && canReplaceCssText(text, cssRule.cssText) ? text : cssRule.cssText;
+		}).join("\n");
+	}
+
+	// whether the text a rule was inserted with, followed by another rule, parses as the rule it
+	// became and that other rule: it does not once the page has changed the rule through the CSSOM,
+	// nor when the text leaves a block or a comment for the end of the text to close
+	function canReplaceCssText(text: string, cssText: string): boolean {
+		try {
+			const stylesheet = new CSSStyleSheet();
+			originalReplaceSync.apply(stylesheet, [text + "\n*{}"]);
+			return stylesheet.cssRules.length == 2 && stylesheet.cssRules[0].cssText == cssText;
+			// eslint-disable-next-line no-unused-vars
+		} catch (error) {
+			return false;
+		}
 	}
 
 	function onGetFontsRequest(): void {

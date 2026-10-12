@@ -40,6 +40,8 @@ const GET_FONTS_REQUEST_EVENT = "single-file-request-get-fonts";
 const GET_FONTS_RESPONSE_EVENT = "single-file-response-get-fonts";
 const GET_WORKLETS_REQUEST_EVENT = "single-file-request-get-worklets";
 const GET_WORKLETS_RESPONSE_EVENT = "single-file-response-get-worklets";
+const GET_STYLESHEET_TEXT_REQUEST_EVENT = "single-file-request-get-stylesheet-text";
+const GET_STYLESHEET_TEXT_RESPONSE_EVENT = "single-file-response-get-stylesheet-text";
 
 const CustomEvent = globalThis.CustomEvent;
 const document = globalThis.document;
@@ -48,6 +50,7 @@ const JSON = globalThis.JSON;
 export {
 	getFontsData,
 	getWorkletsData,
+	getStylesheetText,
 	loadDeferredContentStart,
 	loadDeferredContentEnd,
 	loadDeferredContentResetZoomLevel,
@@ -88,6 +91,26 @@ function requestPageData(doc: Document, requestEventName: string, responseEventN
 		doc.removeEventListener(responseEventName, onResponse);
 	}
 	return data;
+}
+
+// the text of the stylesheet of a style element as the page world writes it, which keeps the rules the
+// page inserted as it wrote them where their cssText loses a value, or undefined without the hooks
+function getStylesheetText(element: HTMLStyleElement): string {
+	let text;
+	const onResponse = event => {
+		if (typeof event.detail == "string") {
+			text = event.detail;
+		}
+	};
+	element.addEventListener(GET_STYLESHEET_TEXT_RESPONSE_EVENT, onResponse);
+	try {
+		element.dispatchEvent(new CustomEvent(GET_STYLESHEET_TEXT_REQUEST_EVENT, { bubbles: true }));
+		// eslint-disable-next-line no-unused-vars
+	} catch (error) {
+		// ignored
+	}
+	element.removeEventListener(GET_STYLESHEET_TEXT_RESPONSE_EVENT, onResponse);
+	return text;
 }
 
 function loadDeferredContentStart(options: any): void {

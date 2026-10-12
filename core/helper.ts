@@ -1287,7 +1287,7 @@ function getStylesheetsData(doc: Document, markedElements: Element[]): string[] 
 					if (!stylesheet || textContentStylesheet != sheetStylesheet) {
 						styleElement.setAttribute(STYLESHEET_ATTRIBUTE_NAME, styleIndex as any);
 						markedElements.push(styleElement);
-						contents[styleIndex] = Array.from(styleElement.sheet.cssRules).map(cssRule => cssRule.cssText).join("\n");
+						contents[styleIndex] = hooksFrames.getStylesheetText(styleElement) || sheetStylesheet;
 					}
 				}
 				// eslint-disable-next-line no-unused-vars
