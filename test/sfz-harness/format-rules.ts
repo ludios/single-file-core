@@ -1,4 +1,5 @@
 // Model-output: Claude Opus 5.5
+// Model-output: Claude Fable 5.1
 import "./dom-stub.ts";
 import { makePageData, makeOptions, runProcess, mulberry32, freezeDate } from "./common.ts";
 import { ZipReader, ZipWriter, BlobReader } from "../../vendor/zip/zip.js";
@@ -184,6 +185,7 @@ function countIdentifiers(text: string): number {
 // build out of four, so a dozen relocations must all settle in two. The image bytes never contain
 // a hyphen, so a wrapper collision cannot add a layout of its own
 {
+	// oxlint-disable-next-line typescript/unbound-method -- the suite wraps the prototype method and restores it
 	const { appendZip } = ZipWriter.prototype;
 	let layouts = 0;
 	ZipWriter.prototype.appendZip = function (reader) {
@@ -216,6 +218,7 @@ function countIdentifiers(text: string): number {
 // then emits no appended run at all, so the file ends at the EOCD like a plain zip. A stored
 // resource made of random newline bytes gives a payload past the budget from a few hundred KB
 {
+	// oxlint-disable-next-line typescript/unbound-method -- the suite wraps the prototype method and restores it
 	const { appendZip } = ZipWriter.prototype;
 	let layouts = 0;
 	ZipWriter.prototype.appendZip = function (reader) {
