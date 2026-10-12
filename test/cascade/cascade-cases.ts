@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 // Model-output: Claude Fable 5.1
 // Model-output: Claude Opus 5.5
 // The cascade as the browser sorts it, one page per rule, through the round trip. The cases follow
@@ -344,6 +345,7 @@ const stylesheets: Case[] = [
 	{ name: "SS-default-ns-other-sheet", html: "<!DOCTYPE html><html><head><style>p{color:green}</style><style>@namespace url(http://www.w3.org/2000/svg);.c{color:red}</style></head><body>" + T + "</body></html>" },
 	{ name: "SS-default-ns-is :is(.c) is namespace-restricted", html: "<!DOCTYPE html><html><head><style>p{color:green}</style><style>@namespace url(http://www.w3.org/2000/svg);:is(.c){color:red}</style></head><body>" + T + "</body></html>" },
 	{ name: "SS-default-ns-any-ns *|*:is(.c) matches HTML", html: "<!DOCTYPE html><html><head><style>p{color:red}</style><style>@namespace url(http://www.w3.org/2000/svg);*|*:is(.c){color:green}</style></head><body>" + T + "</body></html>" },
+	{ name: "SS-default-ns-not :not(.c .a) restricts .c to the default namespace", html: page("@namespace url(http://www.w3.org/1999/xhtml);*|text{color:red}*|g *|*:not(.c .a){color:green}", "<svg><g class=\"c\"><text id=\"t\" class=\"a\" y=\"1em\">t</text></g></svg>") },
 	{ name: "SS-csstext-loss a var() shorthand next to a longhand", html: "<!DOCTYPE html><html><head><style id=\"s\">p{color:red}</style></head><body>" + T + "<script>document.getElementById(\"s\").sheet.insertRule(\"p{margin:var(--m);margin-left:5px;--m:7px}\", 1)</script></body></html>", known: "a rule inserted through the CSSOM is read back as cssText, where the longhands pending a var() substitution have empty values, so margin-top: 7px is lost" }
 ];
 

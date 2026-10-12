@@ -49,6 +49,7 @@ const RAW_TYPE = "Raw";
 const VALUE_TYPE = "Value";
 const IDENTIFIER_TYPE = "Identifier";
 const PSEUDO_ELEMENT_SELECTOR_TYPE = "PseudoElementSelector";
+const SELECTOR_TYPE = "Selector";
 const LAYER_NAME = "layer";
 const SCOPE_NAME = "scope";
 const UNCONDITIONAL_AT_RULE_NAMES = new Set([LAYER_NAME, SCOPE_NAME]);
@@ -783,7 +784,10 @@ function analyzeSelector(selector: CssNodeProbe, defaultNamespace: boolean): { h
 	let functionalPseudoClassDepth = 0;
 	cssTree.walk(selector, {
 		enter(node) {
-			if (node.type === PSEUDO_ELEMENT_SELECTOR_TYPE) {
+			if (node.type === SELECTOR_TYPE && functionalPseudoClassDepth && defaultNamespace) {
+				// the default namespace reaches the selector arguments too, and ignoring it in :not() narrows the match
+				hasNestedUnqueryablePseudoClass = true;
+			} else if (node.type === PSEUDO_ELEMENT_SELECTOR_TYPE) {
 				hasUnqueryableSelector = true;
 				if (functionalPseudoClassDepth) {
 					hasNestedUnqueryablePseudoClass = true;

@@ -50,7 +50,6 @@ const NESTED_LAYER_STATEMENT = "a @layer statement nested in a style rule is inv
 const SHEET_STATE = "a stylesheet the browser has disabled is saved as an ordinary active one";
 const SCRIPT_SHADOW = "a closed shadow root attached by a script, as a custom element's constructor does, is not in the saved page";
 const NAMESPACE_LOST = "an element a script created in another namespace with the name of an HTML element is reparsed as that HTML element";
-const SELECTOR_NAMESPACE = "a default @namespace restricts the compounds inside :not() as well, which querySelectorAll ignores, so the rule is removed as unmatched";
 const CANVAS = "a canvas is saved with its image as a background, which is not a cascade difference";
 const STYLE_QUERY = "a container style() query over attr() or a custom property is evaluated afresh in the saved page; not triaged";
 const LAYOUT_UNTRIAGED = "the layout of the saved page differs; not triaged";
@@ -94,7 +93,6 @@ const KNOWN_FAILURES: Record<string, string> = {
 	"css/selectors/attribute-selectors/style-attribute-selector.html": "the style attribute is rewritten, so an attribute selector on its text stops matching",
 	"css/selectors/dir-style-04.html": "the trailing space of a span's text is collapsed by the HTML minifier, which moves the next span by a hundredth of a pixel",
 	"css/selectors/i18n/lang-pseudo-class-across-shadow-boundaries.html": SCRIPT_SHADOW,
-	"css/selectors/not-default-ns-003.html": SELECTOR_NAMESPACE,
 	"css/selectors/nth-of-type-namespace.html": NAMESPACE_LOST,
 	"css/selectors/selectors-case-sensitive-001.html": "a type selector written as an escaped non-ASCII code point is lowercased with Unicode rules, so the Kelvin sign becomes k and the rule no longer matches"
 };

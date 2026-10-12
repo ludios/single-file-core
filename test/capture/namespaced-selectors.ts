@@ -52,7 +52,11 @@ const cases = [
 	// hold foreign elements, so no per-selector test can tell those apart: a sheet declaring any
 	// default namespace has every selector of it treated as unqueryable. That still removes a rule
 	// whose stripped form matches nothing, because dropping the namespace constraint only widens the
-	// match set, and it never lets such a rule prune what it appears to beat.
+	// match set, and it never lets such a rule prune what it appears to beat. Inside :not() the
+	// widening turns into a narrowing (WPT css/selectors/not-default-ns-003): under the XHTML default
+	// namespace, an SVG text.a matches `*|text:not(text.a)` because the `text` inside is XHTML only,
+	// while querySelectorAll matches nothing. So under a default namespace, a selector with a
+	// selector argument in a functional pseudo-class is never removed.
 	{
 		label: "a foreign default namespace leaves the plain rule its type selector would beat alone",
 		css: "@namespace url(http://www.w3.org/2000/svg); .link { color: blue } a { color: red }",
@@ -80,6 +84,13 @@ const cases = [
 		body: "<a>x</a>",
 		kept: [],
 		removed: ["circle"]
+	},
+	{
+		label: "a default namespace keeps a rule whose :not() matches nothing stripped",
+		css: "@namespace url(http://www.w3.org/1999/xhtml); *|text:not(text.a) { fill: red }",
+		body: "<svg><text class=\"a\">x</text></svg>",
+		kept: ["*|text:not(text.a){fill:red}"],
+		removed: []
 	},
 	{
 		label: "control: a prefixed namespace declaration leaves the default alone",
