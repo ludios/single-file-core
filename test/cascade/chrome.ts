@@ -4,6 +4,9 @@
 // protocol methods they use rather than pulling in a driver library. The protocol is documented at
 // https://chromedevtools.github.io/devtools-protocol/; a message is {id, method, params, sessionId}
 // and an event is the same without an id, each addressed to a tab by its sessionId.
+//
+// Every wait is bounded: a call, the event a call leads to, and the launch itself, so that a
+// browser that hangs fails the suite instead of stalling the runner, which has no timeout of its own.
 
 const CHROME_BINARY = Deno.env.get("CHROME") || "google-chrome";
 const VIEWPORT = { width: 1280, height: 800 };
@@ -19,22 +22,85 @@ interface Message {
 	error?: { message: string };
 }
 
-interface PendingCall {
-	method: string;
+interface Pending {
+	// what was waited for, named in the error when the wait ends badly
+	label: string;
 	resolve: (result: any) => void;
 	reject: (error: Error) => void;
 }
 
-export { launchChrome, Browser, Tab };
+export { launchChrome, Browser, Tab, ChromeUnavailable };
+
+// Thrown when the browser binary cannot be started at all, which a suite reports as a skip rather
+// than as a failure of the code under test.
+class ChromeUnavailable extends Error { }
+
+// Resolves or rejects like `promise`, or rejects with `label` once `milliseconds` have passed.
+function bounded<T>(promise: Promise<T>, milliseconds: number, label: string): Promise<T> {
+	let timer: ReturnType<typeof setTimeout>;
+	const timeout = new Promise<never>((_, reject) => {
+		timer = setTimeout(() => reject(new Error(label + " did not finish within " + milliseconds + " ms")), milliseconds);
+	});
+	return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
+
+// Chrome's helper processes outlive the browser process by a moment and still write to the profile,
+// so a removal that races them fails with "directory not empty" and is tried again.
+async function removeProfile(directory: string): Promise<void> {
+	for (let attempt = 0; attempt < 10; attempt++) {
+		try {
+			await Deno.remove(directory, { recursive: true });
+			return;
+		} catch (error) {
+			if (error instanceof Deno.errors.NotFound) {
+				return;
+			}
+			await new Promise(resolve => setTimeout(resolve, 200));
+		}
+	}
+}
+
+async function drain(reader: ReadableStreamDefaultReader<Uint8Array>): Promise<void> {
+	try {
+		while (!(await reader.read()).done) {
+			// discard
+		}
+	} catch {
+		// the process is gone
+	}
+}
+
+// Reads stderr until the "DevTools listening on ws://..." line, within the launch timeout, then
+// keeps draining it so that Chrome never blocks on a full pipe.
+async function readDevToolsURL(stderr: ReadableStream<Uint8Array>): Promise<string> {
+	const reader = stderr.getReader();
+	const decoder = new TextDecoder();
+	let buffered = "";
+	const deadline = Date.now() + LAUNCH_TIMEOUT_MS;
+	while (Date.now() < deadline) {
+		const { value, done } = await bounded(reader.read(), deadline - Date.now(), "waiting for Chrome's DevTools URL");
+		if (done) {
+			break;
+		}
+		buffered += decoder.decode(value, { stream: true });
+		const match = buffered.match(/DevTools listening on (ws:\/\/\S+)/);
+		if (match) {
+			void drain(reader);
+			return match[1];
+		}
+	}
+	throw new Error(CHROME_BINARY + " printed no DevTools URL:\n" + buffered);
+}
 
 class Browser {
 	#process: Deno.ChildProcess;
 	#socket: WebSocket;
 	#userDataDir: string;
+	#closed = false;
 	#nextId = 1;
-	#pending = new Map<number, PendingCall>();
-	// listeners for the next event of a method on a session, keyed "sessionId/method"
-	#waiters = new Map<string, ((params: any) => void)[]>();
+	#pending = new Map<number, Pending>();
+	// waiters for the next event of a method on a session, keyed "sessionId/method"
+	#waiters = new Map<string, Pending[]>();
 
 	constructor(process: Deno.ChildProcess, socket: WebSocket, userDataDir: string) {
 		this.#process = process;
@@ -42,10 +108,12 @@ class Browser {
 		this.#userDataDir = userDataDir;
 		socket.addEventListener("message", event => this.#receive(JSON.parse(event.data)));
 		socket.addEventListener("close", () => {
-			for (const call of this.#pending.values()) {
-				call.reject(new Error("Chrome closed the DevTools connection during " + call.method));
+			this.#closed = true;
+			for (const pending of [...this.#pending.values(), ...[...this.#waiters.values()].flat()]) {
+				pending.reject(new Error("Chrome closed the DevTools connection during " + pending.label));
 			}
 			this.#pending.clear();
+			this.#waiters.clear();
 		});
 	}
 
@@ -53,7 +121,7 @@ class Browser {
 	async newTab(): Promise<Tab> {
 		const { targetId } = await this.send("Target.createTarget", { url: "about:blank" });
 		const { sessionId } = await this.send("Target.attachToTarget", { targetId, flatten: true });
-		const tab = new Tab(this, sessionId, targetId);
+		const tab = new Tab(this, sessionId);
 		await tab.send("Page.enable");
 		await tab.send("Runtime.enable");
 		await tab.send("Emulation.setDeviceMetricsOverride", { ...VIEWPORT, deviceScaleFactor: 1, mobile: false });
@@ -63,30 +131,28 @@ class Browser {
 	// Calls a protocol method, on a tab when sessionId is given and on the browser otherwise, and
 	// resolves to its result or rejects with the protocol's error message.
 	send(method: string, params: any = {}, sessionId?: string): Promise<any> {
+		if (this.#closed) {
+			return Promise.reject(new Error("Chrome is gone; cannot call " + method));
+		}
 		const id = this.#nextId++;
-		return new Promise((resolve, reject) => {
-			const timer = setTimeout(() => {
-				this.#pending.delete(id);
-				reject(new Error(method + " did not answer within " + CALL_TIMEOUT_MS + " ms"));
-			}, CALL_TIMEOUT_MS);
-			this.#pending.set(id, {
-				method,
-				resolve: result => { clearTimeout(timer); resolve(result); },
-				reject: error => { clearTimeout(timer); reject(error); }
-			});
+		const result = new Promise((resolve, reject) => {
+			this.#pending.set(id, { label: method, resolve, reject });
 			this.#socket.send(JSON.stringify({ id, method, params, sessionId }));
 		});
+		return bounded(result, CALL_TIMEOUT_MS, method).finally(() => this.#pending.delete(id));
 	}
 
-	// Resolves with the params of the next event of that method on that session. Register it before
-	// sending the call that causes the event, or the event can arrive first and be lost.
+	// Resolves with the params of the next event of that method on that session, or rejects after
+	// the call timeout or when the connection closes. Register it before sending the call that
+	// causes the event, or the event can arrive first and be lost.
 	nextEvent(sessionId: string, method: string): Promise<any> {
 		const key = sessionId + "/" + method;
-		return new Promise(resolve => {
+		const event = new Promise((resolve, reject) => {
 			const waiters = this.#waiters.get(key) || [];
-			waiters.push(resolve);
+			waiters.push({ label: method, resolve, reject });
 			this.#waiters.set(key, waiters);
 		});
+		return bounded(event, CALL_TIMEOUT_MS, "waiting for " + method);
 	}
 
 	async close(): Promise<void> {
@@ -108,12 +174,11 @@ class Browser {
 	#receive(message: Message): void {
 		if (message.id !== undefined) {
 			const call = this.#pending.get(message.id);
-			this.#pending.delete(message.id);
 			if (!call) {
 				return;
 			}
 			if (message.error) {
-				call.reject(new Error(call.method + ": " + message.error.message));
+				call.reject(new Error(call.label + ": " + message.error.message));
 			} else {
 				call.resolve(message.result);
 			}
@@ -122,7 +187,7 @@ class Browser {
 			const waiters = this.#waiters.get(key);
 			if (waiters) {
 				this.#waiters.delete(key);
-				waiters.forEach(resolve => resolve(message.params));
+				waiters.forEach(waiter => waiter.resolve(message.params));
 			}
 		}
 	}
@@ -131,12 +196,10 @@ class Browser {
 class Tab {
 	#browser: Browser;
 	#sessionId: string;
-	#targetId: string;
 
-	constructor(browser: Browser, sessionId: string, targetId: string) {
+	constructor(browser: Browser, sessionId: string) {
 		this.#browser = browser;
 		this.#sessionId = sessionId;
-		this.#targetId = targetId;
 	}
 
 	send(method: string, params: any = {}): Promise<any> {
@@ -170,88 +233,55 @@ class Tab {
 		}
 		return result.value;
 	}
-
-	async close(): Promise<void> {
-		await this.#browser.send("Target.closeTarget", { targetId: this.#targetId });
-	}
 }
 
 // Starts a headless Chrome on a throwaway profile and connects to it. The DevTools URL is read from
-// the line Chrome prints on stderr, which is the only place it reports the port it chose.
+// the line Chrome prints on stderr, which is the only place it reports the port it chose. A Chrome
+// that started but could not be connected to is killed before the error is thrown.
 async function launchChrome(): Promise<Browser> {
 	const userDataDir = await Deno.makeTempDir({ prefix: "cascade-chrome-" });
-	const process = new Deno.Command(CHROME_BINARY, {
-		args: [
-			"--headless=new",
-			"--remote-debugging-port=0",
-			"--user-data-dir=" + userDataDir,
-			"--no-first-run",
-			"--no-default-browser-check",
-			"--disable-extensions",
-			"--disable-background-networking",
-			"--hide-scrollbars",
-			"--window-size=" + VIEWPORT.width + "," + VIEWPORT.height,
-			"about:blank"
-		],
-		stdin: "null",
-		stdout: "null",
-		stderr: "piped"
-	}).spawn();
-	const url = await readDevToolsURL(process.stderr, userDataDir);
-	const socket = new WebSocket(url);
-	await new Promise<void>((resolve, reject) => {
-		socket.addEventListener("open", () => resolve());
-		socket.addEventListener("error", () => reject(new Error("could not connect to " + url)));
-	});
-	return new Browser(process, socket, userDataDir);
-}
-
-// Reads stderr until the "DevTools listening on ws://..." line, then keeps draining it so that
-// Chrome never blocks on a full pipe.
-async function readDevToolsURL(stderr: ReadableStream<Uint8Array>, userDataDir: string): Promise<string> {
-	const reader = stderr.getReader();
-	const decoder = new TextDecoder();
-	let buffered = "";
-	const deadline = Date.now() + LAUNCH_TIMEOUT_MS;
-	while (Date.now() < deadline) {
-		const { value, done } = await reader.read();
-		if (done) {
-			break;
-		}
-		buffered += decoder.decode(value, { stream: true });
-		const match = buffered.match(/DevTools listening on (ws:\/\/\S+)/);
-		if (match) {
-			void drain(reader);
-			return match[1];
-		}
-	}
-	reader.releaseLock();
-	await Deno.remove(userDataDir, { recursive: true });
-	throw new Error(CHROME_BINARY + " printed no DevTools URL:\n" + buffered);
-}
-
-// Chrome's helper processes outlive the browser process by a moment and still write to the profile,
-// so a removal that races them fails with "directory not empty" and is tried again.
-async function removeProfile(directory: string): Promise<void> {
-	for (let attempt = 0; attempt < 10; attempt++) {
-		try {
-			await Deno.remove(directory, { recursive: true });
-			return;
-		} catch (error) {
-			if (error instanceof Deno.errors.NotFound) {
-				return;
-			}
-			await new Promise(resolve => setTimeout(resolve, 200));
-		}
-	}
-}
-
-async function drain(reader: ReadableStreamDefaultReader<Uint8Array>): Promise<void> {
+	let process: Deno.ChildProcess;
 	try {
-		while (!(await reader.read()).done) {
-			// discard
+		process = new Deno.Command(CHROME_BINARY, {
+			args: [
+				"--headless=new",
+				"--remote-debugging-port=0",
+				"--user-data-dir=" + userDataDir,
+				"--no-first-run",
+				"--no-default-browser-check",
+				"--disable-extensions",
+				"--disable-background-networking",
+				"--hide-scrollbars",
+				"--window-size=" + VIEWPORT.width + "," + VIEWPORT.height,
+				"about:blank"
+			],
+			stdin: "null",
+			stdout: "null",
+			stderr: "piped"
+		}).spawn();
+	} catch (error) {
+		await removeProfile(userDataDir);
+		if (error instanceof Deno.errors.NotFound) {
+			throw new ChromeUnavailable(CHROME_BINARY + " is not installed; set CHROME to the browser to use");
 		}
-	} catch {
-		// the process is gone
+		throw error;
+	}
+	try {
+		const url = await readDevToolsURL(process.stderr);
+		const socket = new WebSocket(url);
+		await bounded(new Promise<void>((resolve, reject) => {
+			socket.addEventListener("open", () => resolve());
+			socket.addEventListener("error", () => reject(new Error("could not connect to " + url)));
+		}), LAUNCH_TIMEOUT_MS, "connecting to " + url);
+		return new Browser(process, socket, userDataDir);
+	} catch (error) {
+		try {
+			process.kill();
+		} catch {
+			// already exited
+		}
+		await process.status;
+		await removeProfile(userDataDir);
+		throw error;
 	}
 }

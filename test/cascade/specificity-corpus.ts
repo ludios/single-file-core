@@ -41,6 +41,12 @@ const KNOWN_FAILURES: Record<string, string> = {
 	":not(*|*)": NAMESPACED_UNIVERSAL
 };
 
+// The specificity of a selector list as "a-b-c", the maximum over the list like the pass.
+function getSpecificity(selector: string): string {
+	const { a, b, c } = computeMaxSpecificity(cssTree.parse(selector, { context: "selectorList" }));
+	return a + "-" + b + "-" + c;
+}
+
 const corpus = JSON.parse(await Deno.readTextFile(new URL("specificity-corpus.json", import.meta.url)));
 const cases: CorpusCase[] = corpus.cases;
 let failed = false, passed = 0, known = 0, skipped = 0;
@@ -87,8 +93,3 @@ if (failed) {
 	Deno.exit(1);
 }
 console.log("OK");
-
-function getSpecificity(selector: string): string {
-	const { a, b, c } = computeMaxSpecificity(cssTree.parse(selector, { context: "selectorList" }));
-	return a + "-" + b + "-" + c;
-}

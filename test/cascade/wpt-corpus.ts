@@ -6,20 +6,24 @@
 // verdict is not read: a test the browser fails still has to be saved as it rendered.
 //
 // The corpus is a sparse checkout of https://github.com/web-platform-tests/wpt next to this
-// repository, or wherever WPT_DIR points:
+// repository, or wherever WPT_DIR points; without one the suite is skipped, since the corpus is
+// not this repository's to ship:
 //
 //   git clone --depth 1 --filter=blob:none --sparse https://github.com/web-platform-tests/wpt ../wpt
 //   git -C ../wpt sparse-checkout set css/css-cascade css/selectors css/css-nesting css/css-shadow css/css-conditional css/support resources common fonts
-import { runCases } from "./common.ts";
-import { Harness } from "./harness.ts";
+//
+// The known failures below were recorded at the revision in TESTED_REVISION; a checkout at another
+// revision is run all the same, with a note, since a test added or changed since may well differ.
+import { runCases, startHarness } from "./common.ts";
 import type { Case } from "./common.ts";
 
 const WPT_DIR = Deno.env.get("WPT_DIR") || new URL("../../../wpt", import.meta.url).pathname;
+const TESTED_REVISION = "fea973d923cafb504cdca781c77fb782553d1459";
 const DIRECTORIES = ["css/css-cascade", "css/selectors", "css/css-nesting", "css/css-shadow", "css/css-conditional"];
 // What is not a fixture: a crash test asserts nothing about rendering, a manual test waits for a
 // person, idlharness and the parsing directories test the CSSOM, a -ref file or a reference
 // directory holds the rendering a test is compared against, a print test renders for paper, an
-// animation or transition is at another point in time by the time the saved page is measured, and
+// animation or transition is at another point in time by the time the saved page is measured,
 // a test of focus, hover, scrolling, form validity, popovers, dialogs or the top layer measures a
 // state that markup cannot carry into the saved page, a playing video is never still, and
 // style-range-dynamic measures a web font whose loading races the measurement.
@@ -69,6 +73,7 @@ const KNOWN_FAILURES: Record<string, string> = {
 	"css/css-conditional/container-queries/canvas-as-container-005.html": CANVAS,
 	"css/css-conditional/container-queries/canvas-as-container-006.html": CANVAS,
 	"css/css-conditional/container-queries/custom-property-style-queries.html": "the whitespace inside a custom property value is collapsed when the stylesheet is regenerated, and a style() query compares the value as written",
+	"css/css-conditional/container-queries/query-style-color.html": "the style attribute is rewritten, so a ::before whose content is attr(style) shows other text",
 	"css/css-conditional/container-queries/container-units-svglength.html": "an SVG rect whose width attribute uses container query units is saved at the resolved size; not triaged",
 	"css/css-conditional/container-queries/inline-size-bfc-floats.html": LAYOUT_UNTRIAGED,
 	"css/css-conditional/container-queries/percentage-padding-orthogonal.html": LAYOUT_UNTRIAGED,
@@ -96,29 +101,6 @@ const KNOWN_FAILURES: Record<string, string> = {
 	"css/selectors/selectors-case-sensitive-001.html": "a type selector written as an escaped non-ASCII code point is lowercased with Unicode rules, so the Kelvin sign becomes k and the rule no longer matches"
 };
 
-try {
-	await Deno.stat(WPT_DIR + "/resources/testharness.js");
-} catch {
-	console.log("FAIL wpt-corpus: no web-platform-tests checkout at " + WPT_DIR + "; see the top of this file");
-	Deno.exit(1);
-}
-
-const cases: Case[] = [];
-for (const directory of DIRECTORIES) {
-	for (const path of await listTests(WPT_DIR + "/" + directory)) {
-		const name = path.substring(WPT_DIR.length + 1);
-		if (!EXCLUDED.test(name)) {
-			cases.push({ name, url: "", settle: SETTLE, known: KNOWN_FAILURES[name] });
-		}
-	}
-}
-cases.sort((a, b) => a.name < b.name ? -1 : 1);
-
-const harness = await Harness.start({ tabs: 6 });
-harness.mount("/", WPT_DIR);
-cases.forEach(testCase => testCase.url = harness.origin + "/" + testCase.name);
-await runCases(cases, { tabs: 6, harness, blame: false });
-
 // Every .html test under the directory, in any depth.
 async function listTests(directory: string): Promise<string[]> {
 	const paths = [];
@@ -132,3 +114,36 @@ async function listTests(directory: string): Promise<string[]> {
 	}
 	return paths;
 }
+
+// The revision of the checkout, from git, or what git said when it could not tell.
+async function checkoutRevision(): Promise<string> {
+	const { code, stdout, stderr } = await new Deno.Command("git", { args: ["-C", WPT_DIR, "rev-parse", "HEAD"], stdout: "piped", stderr: "piped" }).output();
+	return new TextDecoder().decode(code === 0 ? stdout : stderr).trim();
+}
+
+try {
+	await Deno.stat(WPT_DIR + "/resources/testharness.js");
+} catch {
+	console.log("SKIP no web-platform-tests checkout at " + WPT_DIR + "; the top of this file says how to get one");
+	Deno.exit(0);
+}
+const revision = await checkoutRevision();
+if (revision !== TESTED_REVISION) {
+	console.log("note: the checkout is at " + revision + ", the known failures were recorded at " + TESTED_REVISION);
+}
+
+const cases: Case[] = [];
+for (const directory of DIRECTORIES) {
+	for (const path of await listTests(WPT_DIR + "/" + directory)) {
+		const name = path.substring(WPT_DIR.length + 1);
+		if (!EXCLUDED.test(name)) {
+			cases.push({ name, url: "", settle: SETTLE, known: KNOWN_FAILURES[name] });
+		}
+	}
+}
+cases.sort((a, b) => a.name < b.name ? -1 : 1);
+
+const harness = await startHarness(6);
+harness.mount("/", WPT_DIR);
+cases.forEach(testCase => testCase.url = harness.origin + "/" + testCase.name);
+await runCases(cases, { tabs: 6, harness, blame: false });

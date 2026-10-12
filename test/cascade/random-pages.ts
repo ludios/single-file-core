@@ -8,34 +8,17 @@
 //   deno run -A test/cascade/random-pages.ts                 the fixed seeds, which is what test/run.ts runs
 //   deno run -A test/cascade/random-pages.ts --seed=500 --count=1000   a longer search from another seed
 //   deno run -A test/cascade/random-pages.ts --seed=17 --count=1       one page, to reproduce
-import { Harness, DEFAULT_OPTIONS, formatDifferences } from "./harness.ts";
+import { formatDifferences } from "./harness.ts";
+import { startHarness, runInParallel } from "./common.ts";
 import { generatePage, renderPage, shrinkCandidates } from "./generator.ts";
+import type { Harness, Fixture } from "./harness.ts";
 import type { Page } from "./generator.ts";
-import type { Fixture, RoundTripResult } from "./harness.ts";
 
-const FIRST_SEED = Number(argument("seed", "1"));
-const COUNT = Number(argument("count", "150"));
 const TABS = 6;
 // shrinking a failing page takes one round trip per removal tried, bounded per page
 const SHRINK_BUDGET_MS = 90_000;
 
-const harness = await Harness.start({ tabs: TABS });
-const started = performance.now();
-const seeds = Array.from({ length: COUNT }, (_, index) => FIRST_SEED + index);
-let failed = 0;
-await Promise.all(Array.from({ length: TABS }, async () => {
-	for (let seed = seeds.shift(); seed !== undefined; seed = seeds.shift()) {
-		failed += await runSeed(seed) ? 0 : 1;
-	}
-}));
-await harness.close();
-console.log(COUNT + " pages from seed " + FIRST_SEED + " in " + Math.round((performance.now() - started) / 1000) + " s");
-if (failed) {
-	console.log("FAILED");
-	Deno.exit(1);
-}
-console.log("OK");
-
+// The value of a `--name=value` argument, or the fallback.
 function argument(name: string, fallback: string): string {
 	const found = Deno.args.find(item => item.startsWith("--" + name + "="));
 	return found ? found.substring(name.length + 3) : fallback;
@@ -46,22 +29,59 @@ function fixtureOf(page: Page): Fixture {
 	return { name: "seed " + page.seed, html, files };
 }
 
-async function runSeed(seed: number): Promise<boolean> {
+// Whether the page still fails the round trip: a difference the browser measured, not an error
+// the capture threw, which is a different finding, nor a page too unstable to measure.
+async function fails(harness: Harness, page: Page): Promise<boolean> {
+	try {
+		return (await harness.roundTrip(fixtureOf(page))).differences.length > 0;
+	} catch {
+		return false;
+	}
+}
+
+// Removes parts of the page while it still fails, until no single removal keeps it failing or the
+// budget is spent. Each accepted removal restarts the candidates from the smaller page.
+async function shrink(harness: Harness, page: Page): Promise<Page> {
+	const deadline = performance.now() + SHRINK_BUDGET_MS;
+	let current = page;
+	let reduced = true;
+	while (reduced && performance.now() < deadline) {
+		reduced = false;
+		for (const candidate of shrinkCandidates(current)) {
+			if (performance.now() > deadline) {
+				break;
+			}
+			if (await fails(harness, candidate)) {
+				current = candidate;
+				reduced = true;
+				break;
+			}
+		}
+	}
+	return current;
+}
+
+// Runs one seed and prints its line; resolves to whether it counts as passed.
+async function runSeed(harness: Harness, seed: number): Promise<boolean> {
 	const page = generatePage(seed);
-	let result: RoundTripResult;
+	let result;
 	try {
 		result = await harness.roundTrip(fixtureOf(page));
 	} catch (error) {
 		console.log("FAIL seed " + seed + "\n   error: " + error.message + "\n   " + renderPage(page).html);
 		return false;
 	}
+	if (result.unstable) {
+		console.log("UNSTABLE seed " + seed + ": the page went on changing while it was saved");
+		return true;
+	}
 	if (!result.differences.length) {
 		console.log("PASS seed " + seed);
 		return true;
 	}
-	const smallest = await shrink(page);
+	const smallest = await shrink(harness, page);
 	const { html, files } = renderPage(smallest);
-	const final = await harness.roundTrip(fixtureOf(smallest));
+	const final = await harness.roundTrip(fixtureOf(smallest), undefined, { keepPages: true });
 	const blamed = await harness.blame(fixtureOf(smallest));
 	const lines = [
 		html,
@@ -74,37 +94,21 @@ async function runSeed(seed: number): Promise<boolean> {
 	return false;
 }
 
-// Removes parts of the page while it still fails, until no single removal keeps it failing or the
-// budget is spent. Each accepted removal restarts the candidates from the smaller page.
-async function shrink(page: Page): Promise<Page> {
-	const deadline = performance.now() + SHRINK_BUDGET_MS;
-	let current = page;
-	let reduced = true;
-	while (reduced && performance.now() < deadline) {
-		reduced = false;
-		for (const candidate of shrinkCandidates(current)) {
-			if (performance.now() > deadline) {
-				break;
-			}
-			if (await fails(candidate)) {
-				current = candidate;
-				reduced = true;
-				break;
-			}
-		}
-	}
-	return current;
+const firstSeed = Number(argument("seed", "1"));
+const count = Number(argument("count", "150"));
+const harness = await startHarness(TABS);
+const started = performance.now();
+let failed = 0;
+try {
+	const seeds = Array.from({ length: count }, (_, index) => firstSeed + index);
+	const passed = await runInParallel(seeds, TABS, seed => runSeed(harness, seed));
+	failed = passed.filter(ok => !ok).length;
+} finally {
+	await harness.close();
 }
-
-async function fails(page: Page): Promise<boolean> {
-	try {
-		const result = await harness.roundTrip(fixtureOf(page), DEFAULT_OPTIONS);
-		if (result.artifacts) {
-			await Deno.remove(result.artifacts, { recursive: true });
-		}
-		return result.differences.length > 0;
-	} catch {
-		// a page the capture cannot save is a different finding; not this one
-		return false;
-	}
+console.log(count + " pages from seed " + firstSeed + " in " + Math.round((performance.now() - started) / 1000) + " s");
+if (failed) {
+	console.log("FAILED");
+	Deno.exit(1);
 }
+console.log("OK");

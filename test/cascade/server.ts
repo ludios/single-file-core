@@ -29,7 +29,6 @@ const CONTENT_TYPES: Record<string, string> = {
 interface Entry {
 	body: string | Uint8Array;
 	contentType: string;
-	status?: number;
 }
 
 export { startServer, Server, contentTypeOf };
@@ -46,11 +45,11 @@ class Server {
 	}
 
 	// Serves the body at the path, which starts with "/", and returns its absolute URL.
-	put(path: string, body: string | Uint8Array, contentType = CONTENT_TYPES.html, status?: number): string {
+	put(path: string, body: string | Uint8Array, contentType = CONTENT_TYPES.html): string {
 		if (!path.startsWith("/")) {
 			throw new Error("a served path starts with /: " + path);
 		}
-		this.#entries.set(path, { body, contentType, status });
+		this.#entries.set(path, { body, contentType });
 		return this.origin + path;
 	}
 
@@ -73,7 +72,7 @@ class Server {
 		if (!entry) {
 			return new Response("not served: " + path, { status: 404, headers: { "content-type": CONTENT_TYPES.txt } });
 		}
-		return new Response(entry.body as BodyInit, { status: entry.status || 200, headers: { "content-type": entry.contentType, "cache-control": "no-store" } });
+		return new Response(entry.body as BodyInit, { headers: { "content-type": entry.contentType, "cache-control": "no-store" } });
 	}
 
 	async #readMounted(path: string): Promise<Entry | undefined> {

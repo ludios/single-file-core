@@ -1,4 +1,5 @@
 // Model-output: Claude Opus 5.5
+// Model-output: Claude Fable 5.1
 // Runs every suite under test/, so that adding one means adding a file rather than editing a chain
 // of shell commands. Two failure modes are worth naming, because this exists to remove the first
 // without introducing the second: a suite nobody added to a hand-written list is never run and
@@ -47,6 +48,7 @@ if (!selected.length) {
 
 let checksPassed = 0, checksFailed = 0;
 const failures = [];
+const skippedSuites = [];
 for (const suite of selected) {
 	if (suite.endsWith(".js")) {
 		// a suite or a helper, which only an upstream merge brings in JavaScript; either way it is
@@ -58,7 +60,12 @@ for (const suite of selected) {
 	const result = await runSuite(suite);
 	checksPassed += result.passed;
 	checksFailed += result.failed;
-	if (result.ok) {
+	if (result.ok && result.skipped) {
+		// a suite that has nothing to run here, such as one needing a browser or a corpus this
+		// machine lacks, says so on one line, which is reported rather than counted as a pass
+		skippedSuites.push(suite);
+		console.log(`SKIP ${suite} (${result.skipped})`);
+	} else if (result.ok) {
 		console.log(`PASS ${suite}${result.passed ? ` (${result.passed} checks)` : ""}`);
 		if (verbose) {
 			console.log(indent(result.output));
@@ -73,7 +80,7 @@ for (const suite of selected) {
 }
 
 const skipped = NOT_SUITES.length;
-console.log(`\n${selected.length} suites, ${checksPassed + checksFailed} checks, ${skipped} files skipped as tools or helpers`);
+console.log(`\n${selected.length} suites, ${checksPassed + checksFailed} checks, ${skipped} files skipped as tools or helpers${skippedSuites.length ? `, ${skippedSuites.length} suites skipped: ${skippedSuites.join(", ")}` : ""}`);
 if (failures.length) {
 	console.log(`FAILED: ${failures.join(", ")}`);
 	Deno.exit(1);
@@ -101,7 +108,7 @@ async function findSuites(): Promise<string[]> {
 	return found;
 }
 
-async function runSuite(suite: string): Promise<{ code: number, ok: boolean, output: string, failedLines: string, passed: number, failed: number }> {
+async function runSuite(suite: string): Promise<{ code: number, ok: boolean, output: string, failedLines: string, passed: number, failed: number, skipped: string }> {
 	const command = new Deno.Command(Deno.execPath(), {
 		// --allow-env is for happy-dom, which pulls ws, whose buffer-util.js reads process.env at
 		// module scope. Nothing in a suite needs it; widen no further than this, except for the
@@ -116,13 +123,15 @@ async function runSuite(suite: string): Promise<{ code: number, ok: boolean, out
 	// the space matters: a suite ends on a bare "FAILED" line, which is a verdict and not a check
 	const lines = output.split("\n");
 	const failedLines = lines.filter(line => line.startsWith("FAIL ")).join("\n");
+	const skipLine = lines.find(line => line.startsWith("SKIP "));
 	return {
 		code,
 		ok: code === 0,
 		output,
 		failedLines,
 		passed: lines.filter(line => line.startsWith("PASS ")).length,
-		failed: lines.filter(line => line.startsWith("FAIL ")).length
+		failed: lines.filter(line => line.startsWith("FAIL ")).length,
+		skipped: skipLine ? skipLine.substring(5) : ""
 	};
 }
 

@@ -64,7 +64,7 @@ interface Page {
 	files: Record<string, Statement[]>;
 }
 
-export { generatePage, renderPage, shrinkCandidates, Random };
+export { generatePage, renderPage, shrinkCandidates };
 export type { Page, Statement, Element, Declaration };
 
 const INLINE_TAGS = ["span", "a", "em", "b"];
@@ -124,7 +124,9 @@ const KNOWN_BUGS = {
 	invisibleContents: false,
 	// an @import after a layer statement that follows another @import is ignored by Chrome but
 	// inlined by the capture
-	importAfterLayerStatement: false
+	importAfterLayerStatement: false,
+	// a @layer statement nested in a style rule is invalid and sets no order, but the pass counts it
+	nestedLayerStatement: false
 };
 
 // The stylesheet every page starts with: a generated rule can match the head's elements or a
@@ -191,6 +193,10 @@ interface Context {
 
 // ---- markup
 
+// Siblings at one level of the tree, each with its subtree. `ids` collects the ids given out, for
+// the selectors to use; `count.left` is the budget of elements left for the whole page, shared by
+// every level and spent as they are made; `inline` says the parent allows inline children only,
+// which keeps the HTML parser from reshaping the tree.
 function generateElements(random: Random, ids: string[], count: { left: number }, depth: number, inline: boolean): Element[] {
 	const elements = [];
 	const siblings = depth === 0 ? 2 + random.int(4) : random.int(4);
@@ -213,6 +219,8 @@ function generateElements(random: Random, ids: string[], count: { left: number }
 	return elements;
 }
 
+// The attributes of one element, the ones selectors look at: classes, an id added to `ids`, data,
+// language, direction, title, hidden and href, each sometimes empty.
 function generateAttributes(random: Random, ids: string[]): Record<string, string> {
 	const attributes: Record<string, string> = {};
 	const empty = KNOWN_BUGS.emptyAttributes ? [""] : [];
@@ -249,6 +257,8 @@ function generateAttributes(random: Random, ids: string[]): Record<string, strin
 
 // ---- declarations
 
+// `count` declarations, led by a `content` when the rule is for a pseudo-element, which has no
+// box without one.
 function generateDeclarations(random: Random, count: number, pseudoElement: boolean): Declaration[] {
 	const declarations = [];
 	if (pseudoElement) {
@@ -306,6 +316,8 @@ function generateDeclaration(random: Random): Declaration {
 
 // ---- selectors
 
+// One compound selector; the `subject` compound, the last of a complex selector, may end in a
+// pseudo-element.
 function generateCompound(context: Context, subject: boolean): string {
 	const { random } = context;
 	let compound = random.weighted([[4, ""], [3, random.pick(["div", "p", "span", "li", "a", "section", "h2", "em", "b", "ul"])], [1, "*"]]);
@@ -329,6 +341,8 @@ function generateCompound(context: Context, subject: boolean): string {
 	return compound || "*";
 }
 
+// A complex selector in the context's terms: with & or relative inside a style rule, with :scope
+// or & inside @scope, compounds and combinators otherwise.
 function generateSelector(context: Context): string {
 	const { random } = context;
 	if (context.nested && random.chance(0.6)) {
@@ -350,6 +364,7 @@ function generateSelector(context: Context): string {
 
 // ---- statements
 
+// A style rule, sometimes with nested rules and at-rules and declarations after them.
 function generateRule(context: Context): Rule {
 	const { random } = context;
 	const selectors = Array.from({ length: random.weighted([[6, 1], [2, 2], [1, 3]]) }, () => generateSelector(context));
@@ -366,6 +381,7 @@ function generateRule(context: Context): Rule {
 	return rule;
 }
 
+// A grouping at-rule, @layer, @media, @supports, @scope or @container, with statements inside.
 function generateBlock(context: Context): Block {
 	const { random } = context;
 	const innerContext = { ...context, top: false, depth: context.depth + 1 };
@@ -380,6 +396,8 @@ function generateBlock(context: Context): Block {
 	return { kind: "block", prelude: prelude.trim(), statements };
 }
 
+// An @import of a new file, generated into `context.files`, with layer, supports and media
+// qualifiers at random.
 function generateImport(context: Context): Line {
 	const { random } = context;
 	const name = "f" + Object.keys(context.files).length + ".css";
@@ -391,7 +409,9 @@ function generateImport(context: Context): Line {
 		text += " layer" + (random.chance(0.7) ? "(" + random.pick(LAYER_NAMES) + ")" : "");
 	}
 	if (random.chance(0.25)) {
-		text += " supports" + random.pick(SUPPORTS).replace(/^not /, "(not ").replace(/^\((?!not )/, "(").replace(/^\(not (.*)$/, "$1)");
+		// supports() takes a whole condition, so a condition that is itself parenthesized is wrapped
+		// again: supports((display: grid)), supports(not (color: red)), supports(selector(:has(a)))
+		text += " supports(" + random.pick(SUPPORTS) + ")";
 	}
 	if (random.chance(0.25)) {
 		text += " " + random.pick(MEDIA);
@@ -399,11 +419,13 @@ function generateImport(context: Context): Line {
 	return { kind: "line", text: text + ";" };
 }
 
+// `count` rules and blocks, preceded at the top of a sheet by a layer statement and imports when
+// the dice say so.
 function generateStatements(context: Context, count: number): Statement[] {
 	const { random } = context;
 	const statements: Statement[] = [];
 	const layerStatement = (): Line => ({ kind: "line", text: "@layer " + [...new Set([random.pick(LAYER_NAMES), random.pick(LAYER_NAMES)])].join(", ") + ";" });
-	if (random.chance(0.15)) {
+	if ((!context.nested || KNOWN_BUGS.nestedLayerStatement) && random.chance(0.15)) {
 		statements.push(layerStatement());
 	}
 	// an @import is only allowed at the top of a stylesheet, before every rule but a layer
@@ -417,7 +439,14 @@ function generateStatements(context: Context, count: number): Statement[] {
 		}
 	}
 	for (let index = 0; index < count; index++) {
-		statements.push(random.weighted<Statement>([[6, generateRule(context)], [3, generateBlock(context)], [1, { kind: "line", text: "@layer " + random.pick(LAYER_NAMES) + ";" }]]));
+		// a @layer statement is only valid at the top level; nested in a style rule it is dropped
+		// by the browser, which the pass gets wrong, so the pages leave it out there
+		const lineWeight = context.nested && !KNOWN_BUGS.nestedLayerStatement ? 0 : 1;
+		statements.push(random.weighted<() => Statement>([
+			[6, () => generateRule(context)],
+			[3, () => generateBlock(context)],
+			[lineWeight, () => ({ kind: "line", text: "@layer " + random.pick(LAYER_NAMES) + ";" })]
+		])());
 	}
 	return statements;
 }

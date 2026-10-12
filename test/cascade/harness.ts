@@ -92,8 +92,8 @@ interface Difference {
 
 interface RoundTripResult {
 	differences: Difference[];
-	savedPage: string;
-	// the fixture and the saved page on disk, written when they differ
+	// the directory holding the page, its files and the saved page, written when they differ and
+	// the caller asked for it
 	artifacts?: string;
 	// the page was still changing while it was saved, so nothing was compared
 	unstable?: boolean;
@@ -106,125 +106,6 @@ interface TabPair {
 
 export { Harness, DEFAULT_OPTIONS, formatDifferences };
 export type { Fixture, Difference, RoundTripResult };
-
-class Harness {
-	#browser: Browser;
-	#server: Server;
-	#freePairs: TabPair[];
-	#waiters: ((pair: TabPair) => void)[] = [];
-	#nextPage = 0;
-
-	private constructor(browser: Browser, server: Server, pairs: TabPair[]) {
-		this.#browser = browser;
-		this.#server = server;
-		this.#freePairs = pairs;
-	}
-
-	// Starts Chrome and the server, and opens `tabs` pairs of tabs so that as many round trips run
-	// at once. The page gets what the extension gives it: the page-world hooks, which run before the
-	// page's own scripts and record what the capture asks them for, and the core itself. Both are
-	// bundled here, once per process.
-	static async start({ tabs = 1 } = {}): Promise<Harness> {
-		const [hooks, core, browser] = await Promise.all([bundle("../../single-file-hooks-frames.ts"), bundle("page-entry.ts"), launchChrome()]);
-		const server = startServer();
-		const pairs = await Promise.all(Array.from({ length: tabs }, async () => {
-			const [capturer, viewer] = await Promise.all([browser.newTab(), browser.newTab()]);
-			await capturer.addInitScript(hooks);
-			await capturer.addInitScript(core);
-			await capturer.addInitScript(PROBE_SCRIPT);
-			await viewer.addInitScript(PROBE_SCRIPT);
-			return { capturer, viewer };
-		}));
-		return new Harness(browser, server, pairs);
-	}
-
-	get origin(): string {
-		return this.#server.origin;
-	}
-
-	// Serves the files under the directory at paths starting with the prefix.
-	mount(prefix: string, directory: string): void {
-		this.#server.mount(prefix, directory);
-	}
-
-	async roundTrip(fixture: Fixture, options: Record<string, unknown> = DEFAULT_OPTIONS): Promise<RoundTripResult> {
-		const pair = await this.#acquire();
-		const page = this.#nextPage++;
-		const served = [];
-		try {
-			let url = fixture.url;
-			if (fixture.html !== undefined) {
-				const prefix = "/pages/" + page + "/";
-				Object.entries(fixture.files || {}).forEach(([name, body]) => served.push(this.#server.put(prefix + name, body, contentTypeOf(name))));
-				url = this.#server.put(prefix + "index.html", fixture.html);
-				served.push(url);
-			}
-			if (!url) {
-				throw new Error(fixture.name + ": a fixture has html or a url");
-			}
-			await pair.capturer.navigate(url);
-			if (fixture.settle) {
-				await pair.capturer.evaluate(fixture.settle);
-			}
-			const before: Entry[] = await pair.capturer.evaluate("__cascade.snapshot(true)");
-			const savedPage: string = await pair.capturer.evaluate(
-				"singlefile.getPageData(Object.assign(" + JSON.stringify(options) + ", { url: location.href })).then(data => data.content)");
-			// a page whose scripts went on changing it during the capture was saved in a state that
-			// neither measurement saw, so the two cannot be compared
-			const during: Entry[] = await pair.capturer.evaluate("__cascade.snapshot(false)");
-			if (JSON.stringify(during) !== JSON.stringify(before)) {
-				return { differences: [], savedPage, unstable: true };
-			}
-			const savedURL = this.#server.put("/saved/" + page + ".html", savedPage);
-			served.push(savedURL);
-			await pair.viewer.navigate(savedURL);
-			const after: Entry[] = await pair.viewer.evaluate("__cascade.snapshot(false)");
-			const differences = await compare(before, after, pair);
-			const result: RoundTripResult = { differences, savedPage };
-			if (differences.length) {
-				result.artifacts = await writeArtifacts(fixture, savedPage, pair.capturer);
-			}
-			return result;
-		} finally {
-			served.forEach(servedURL => this.#server.remove(new URL(servedURL).pathname));
-			this.#release(pair);
-		}
-	}
-
-	// Names the passes that, switched off one at a time, make a failing round trip clean, which says
-	// where to look: the unused-styles pass, the HTML minifier, the hidden-element removal...
-	async blame(fixture: Fixture, options: Record<string, unknown> = DEFAULT_OPTIONS): Promise<string[]> {
-		const blamed = [];
-		for (const pass of BLAMABLE_PASSES) {
-			if (options[pass]) {
-				const result = await this.roundTrip(fixture, { ...options, [pass]: false });
-				if (!result.differences.length) {
-					blamed.push(pass);
-				}
-			}
-		}
-		return blamed;
-	}
-
-	async close(): Promise<void> {
-		await this.#browser.close();
-		await this.#server.close();
-	}
-
-	#acquire(): Promise<TabPair> {
-		const pair = this.#freePairs.pop();
-		return pair ? Promise.resolve(pair) : new Promise(resolve => this.#waiters.push(resolve));
-	}
-
-	#release(pair: TabPair): void {
-		const waiter = this.#waiters.shift();
-		if (waiter) {
-			waiter(pair);
-		} else {
-			this.#freePairs.push(pair);
-		}
-	}
-}
 
 // Bundles an entry point, named relative to this file, into one classic script.
 async function bundle(entry: string): Promise<string> {
@@ -240,6 +121,16 @@ async function bundle(entry: string): Promise<string> {
 	return new TextDecoder().decode(stdout);
 }
 
+// Asks both pages for the style whose hashes differed, property by property.
+async function compareProperties(id: string, pseudo: string, pair: TabPair): Promise<PropertyDifference[]> {
+	const expression = "__cascade.detail(" + JSON.stringify(id) + ", " + JSON.stringify(pseudo) + ")";
+	const [before, after]: Detail[] = await Promise.all([pair.capturer.evaluate(expression), pair.viewer.evaluate(expression)]);
+	const names = new Set([...Object.keys(before || {}), ...Object.keys(after || {})]);
+	return [...names].filter(name => (before || {})[name] !== (after || {})[name]).map(name => ({ name, before: (before || {})[name], after: (after || {})[name] }));
+}
+
+// The differences between the two measurements: elements that rendered and are gone, elements that
+// appeared, styles that changed, boxes that moved.
 async function compare(before: Entry[], after: Entry[], pair: TabPair): Promise<Difference[]> {
 	const differences: Difference[] = [];
 	const afterById = new Map(after.map(entry => [entry.id, entry]));
@@ -285,19 +176,18 @@ async function compare(before: Entry[], after: Entry[], pair: TabPair): Promise<
 	return differences;
 }
 
-// Asks both pages for the style whose hashes differed, property by property.
-async function compareProperties(id: string, pseudo: string, pair: TabPair): Promise<PropertyDifference[]> {
-	const expression = "__cascade.detail(" + JSON.stringify(id) + ", " + JSON.stringify(pseudo) + ")";
-	const [before, after]: Detail[] = await Promise.all([pair.capturer.evaluate(expression), pair.viewer.evaluate(expression)]);
-	const names = new Set([...Object.keys(before || {}), ...Object.keys(after || {})]);
-	return [...names].filter(name => (before || {})[name] !== (after || {})[name]).map(name => ({ name, before: (before || {})[name], after: (after || {})[name] }));
-}
-
+// Writes the page as served, with its files, and the saved page, for a look in a browser. A page
+// that was only a URL is written as its live DOM, doctype included so that it reopens in the same
+// mode.
 async function writeArtifacts(fixture: Fixture, savedPage: string, capturer: Tab): Promise<string> {
 	const directory = await Deno.makeTempDir({ prefix: "cascade-" + fixture.name.replace(/[^\w.-]+/g, "_").substring(0, 60) + "-" });
-	const original = fixture.html !== undefined ? fixture.html : await capturer.evaluate("document.documentElement.outerHTML");
+	const original = fixture.html !== undefined ? fixture.html : await capturer.evaluate(
+		"(document.doctype ? \"<!DOCTYPE \" + document.doctype.name + \">\" : \"\") + document.documentElement.outerHTML");
 	await Deno.writeTextFile(directory + "/before.html", original);
 	await Deno.writeTextFile(directory + "/after.html", savedPage);
+	for (const [name, body] of Object.entries(fixture.files || {})) {
+		await (typeof body === "string" ? Deno.writeTextFile(directory + "/" + name, body) : Deno.writeFile(directory + "/" + name, body));
+	}
 	return directory;
 }
 
@@ -330,4 +220,136 @@ function formatDifferences(differences: Difference[]): string {
 			}
 		});
 	return lines.join("\n");
+}
+
+class Harness {
+	#browser: Browser;
+	#server: Server;
+	#freePairs: TabPair[];
+	#waiters: ((pair: TabPair) => void)[] = [];
+	#nextPage = 0;
+
+	private constructor(browser: Browser, server: Server, pairs: TabPair[]) {
+		this.#browser = browser;
+		this.#server = server;
+		this.#freePairs = pairs;
+	}
+
+	// Starts Chrome and the server, and opens `tabs` pairs of tabs so that as many round trips run
+	// at once. The page gets what the extension gives it: the page-world hooks, which run before the
+	// page's own scripts and record what the capture asks them for, and the core itself. Both are
+	// bundled here, once per process, before Chrome starts, so that a bundle that fails leaves no
+	// browser behind.
+	static async start({ tabs = 1 } = {}): Promise<Harness> {
+		const [hooks, core] = await Promise.all([bundle("../../single-file-hooks-frames.ts"), bundle("page-entry.ts")]);
+		const browser = await launchChrome();
+		try {
+			const server = startServer();
+			const pairs = await Promise.all(Array.from({ length: tabs }, async () => {
+				const [capturer, viewer] = await Promise.all([browser.newTab(), browser.newTab()]);
+				await capturer.addInitScript(hooks);
+				await capturer.addInitScript(core);
+				await capturer.addInitScript(PROBE_SCRIPT);
+				await viewer.addInitScript(PROBE_SCRIPT);
+				return { capturer, viewer };
+			}));
+			return new Harness(browser, server, pairs);
+		} catch (error) {
+			await browser.close();
+			throw error;
+		}
+	}
+
+	get origin(): string {
+		return this.#server.origin;
+	}
+
+	// Serves the files under the directory at paths starting with the prefix.
+	mount(prefix: string, directory: string): void {
+		this.#server.mount(prefix, directory);
+	}
+
+	// Takes the fixture through a round trip with the capture options and returns what differs.
+	// With keepPages, the pages of a round trip that differs are written to disk and named in the
+	// result; a caller that only counts differences, such as blame or a shrinker, leaves them out.
+	async roundTrip(fixture: Fixture, options: Record<string, unknown> = DEFAULT_OPTIONS, { keepPages = false } = {}): Promise<RoundTripResult> {
+		const pair = await this.#acquire();
+		const page = this.#nextPage++;
+		const served = [];
+		try {
+			let url = fixture.url;
+			if (fixture.html !== undefined) {
+				const prefix = "/pages/" + page + "/";
+				Object.entries(fixture.files || {}).forEach(([name, body]) => served.push(this.#server.put(prefix + name, body, contentTypeOf(name))));
+				url = this.#server.put(prefix + "index.html", fixture.html);
+				served.push(url);
+			}
+			if (!url) {
+				throw new Error(fixture.name + ": a fixture has html or a url");
+			}
+			await pair.capturer.navigate(url);
+			if (fixture.settle) {
+				await pair.capturer.evaluate(fixture.settle);
+			}
+			const before: Entry[] = await pair.capturer.evaluate("__cascade.snapshot(true)");
+			const savedPage: string = await pair.capturer.evaluate(
+				"singlefile.getPageData(Object.assign(" + JSON.stringify(options) + ", { url: location.href })).then(data => data.content)");
+			// a page whose scripts went on changing it during the capture was saved in a state that
+			// neither measurement saw, so the two cannot be compared
+			const during: Entry[] = await pair.capturer.evaluate("__cascade.snapshot(false)");
+			if (JSON.stringify(during) !== JSON.stringify(before)) {
+				return { differences: [], unstable: true };
+			}
+			// the page's own files stop being served before the saved page loads, so that a resource
+			// the capture failed to embed is missing there, as it would be for a reader
+			served.forEach(servedURL => this.#server.remove(new URL(servedURL).pathname));
+			const savedURL = this.#server.put("/saved/" + page + ".html", savedPage);
+			served.push(savedURL);
+			await pair.viewer.navigate(savedURL);
+			const after: Entry[] = await pair.viewer.evaluate("__cascade.snapshot(false)");
+			const differences = await compare(before, after, pair);
+			const result: RoundTripResult = { differences };
+			if (differences.length && keepPages) {
+				result.artifacts = await writeArtifacts(fixture, savedPage, pair.capturer);
+			}
+			return result;
+		} finally {
+			served.forEach(servedURL => this.#server.remove(new URL(servedURL).pathname));
+			this.#release(pair);
+		}
+	}
+
+	// Names the passes that, switched off one at a time, make a failing round trip clean, which says
+	// where to look: the unused-styles pass, the HTML minifier, the hidden-element removal...
+	async blame(fixture: Fixture, options: Record<string, unknown> = DEFAULT_OPTIONS): Promise<string[]> {
+		const blamed = [];
+		for (const pass of BLAMABLE_PASSES) {
+			if (options[pass]) {
+				const result = await this.roundTrip(fixture, { ...options, [pass]: false });
+				if (!result.differences.length && !result.unstable) {
+					blamed.push(pass);
+				}
+			}
+		}
+		return blamed;
+	}
+
+	async close(): Promise<void> {
+		await this.#browser.close();
+		await this.#server.close();
+	}
+
+	#acquire(): Promise<TabPair> {
+		const pair = this.#freePairs.pop();
+		return pair ? Promise.resolve(pair) : new Promise(resolve => this.#waiters.push(resolve));
+	}
+
+	#release(pair: TabPair): void {
+		const waiter = this.#waiters.shift();
+		if (waiter) {
+			waiter(pair);
+		} else {
+			this.#freePairs.push(pair);
+		}
+	}
 }

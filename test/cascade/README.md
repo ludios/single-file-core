@@ -38,7 +38,10 @@ the usual permissions. Or one suite at a time, with its case-name filters:
 deno run --allow-read --allow-env --allow-run --allow-net --allow-write test/cascade/review-findings.ts F01
 ```
 
-`CHROME` names another binary than `google-chrome`.
+`CHROME` names another binary than `google-chrome`. Where there is no browser to start, a suite
+prints one `SKIP` line and exits with success, which the runner reports as skipped rather than
+passed; `wpt-corpus.ts` does the same without its checkout. A failing case leaves its pages in a
+temporary directory named on its FAIL line; nothing else is written.
 
 ## The suites
 

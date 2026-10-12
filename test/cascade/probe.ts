@@ -12,6 +12,7 @@
 interface Entry {
 	id: string;
 	tag: string;
+	// the capture may drop the element as hidden, so its absence from the saved page is no finding
 	hidden: boolean;
 	rect: number[];
 	// hash of the computed style by pseudo-element, "" for the element itself
@@ -26,11 +27,12 @@ export type { Entry, Detail };
 function installCascadeProbe(): void {
 	const ATTRIBUTE = "data-cascade";
 	const SKIPPED_TAGS = new Set(["SCRIPT", "STYLE", "LINK", "META", "TITLE", "TEMPLATE", "BASE", "HEAD", "NOSCRIPT"]);
-	// pseudo-elements the browser computes styles for, each with the test that says it exists
+	// pseudo-elements the browser computes styles for, each with the test that says it exists, given
+	// the pseudo-element's own computed style and its element
 	const PSEUDO_ELEMENTS: [string, (style: CSSStyleDeclaration, element: Element) => boolean][] = [
 		["::before", style => style.content !== "none" && style.content !== "normal"],
 		["::after", style => style.content !== "none" && style.content !== "normal"],
-		["::marker", style => style.display.includes("list-item")],
+		["::marker", (_, element) => getComputedStyle(element).display.includes("list-item")],
 		["::first-line", () => true],
 		["::first-letter", () => true],
 		["::placeholder", (_, element) => element.tagName === "INPUT" || element.tagName === "TEXTAREA"]
@@ -56,8 +58,8 @@ function installCascadeProbe(): void {
 		return value.replace(/url\("?(data:|https?:|blob:|about:)[^")]*"?\)/g, "url(*)");
 	}
 
-	// The capture declares custom properties of its own, --sf-img-N for the images it groups, and
-	// they are not the page's.
+	// The computed style, property by property. The capture declares custom properties of its own,
+	// --sf-img-N for the images it groups, and they are not the page's.
 	function properties(element: Element, pseudo: string | null): Detail {
 		const style = getComputedStyle(element, pseudo);
 		const values: Detail = {};
@@ -76,14 +78,20 @@ function installCascadeProbe(): void {
 		return Object.entries(properties(element, pseudo)).toSorted(([a], [b]) => a < b ? -1 : 1).map(([name, value]) => name + ":" + value).join("\n");
 	}
 
-	// Whether the capture may drop the element as hidden: it is not displayed, or it is invisible
-	// and has no box, which is the test of core/helper.ts. Such an element is not expected in the
-	// saved page; whatever its removal does to the elements around it is still measured on them.
-	function isHidden(element: Element): boolean {
+	// Whether nothing in the element's subtree renders: it is not displayed, or the browser does
+	// not style it at all, as in a document with no browsing context.
+	function isSubtreeHidden(element: Element): boolean {
+		const display = getComputedStyle(element).display;
+		return display === "none" || !display;
+	}
+
+	// Whether the capture may drop the element itself as hidden although its children can still
+	// render: it is invisible and has no box, or it is an invisible frame, which is the test of
+	// core/helper.ts. Such an element is not expected in the saved page; its children are
+	// measured on their own, and whatever its removal does to them is measured on them.
+	function isRemovable(element: Element): boolean {
 		const style = getComputedStyle(element);
-		// an element the browser does not style at all, such as one in a document with no browsing
-		// context, has nothing to compare
-		if (style.display === "none" || !style.display) {
+		if (style.visibility === "hidden" && element.tagName === "IFRAME") {
 			return true;
 		}
 		if (style.opacity === "0" || style.visibility === "hidden") {
@@ -100,26 +108,25 @@ function installCascadeProbe(): void {
 			if (SKIPPED_TAGS.has(element.tagName)) {
 				continue;
 			}
-			const elementHidden = hidden || isHidden(element);
-			yield [element, elementHidden];
+			const subtreeHidden = hidden || isSubtreeHidden(element);
+			yield [element, subtreeHidden];
 			if (element.shadowRoot) {
-				yield* walk(element.shadowRoot, elementHidden);
+				yield* walk(element.shadowRoot, subtreeHidden);
 			}
-			yield* walk(element, elementHidden);
+			yield* walk(element, subtreeHidden);
 		}
 	}
 
-	function describe(element: Element, hidden: boolean): Entry {
-		const entry: Entry = { id: element.getAttribute(ATTRIBUTE) || "", tag: element.localName, hidden, rect: [], styles: {} };
-		if (hidden) {
+	function describe(element: Element, subtreeHidden: boolean): Entry {
+		const entry: Entry = { id: element.getAttribute(ATTRIBUTE) || "", tag: element.localName, hidden: subtreeHidden || isRemovable(element), rect: [], styles: {} };
+		if (subtreeHidden) {
 			return entry;
 		}
 		const rect = element.getBoundingClientRect();
 		entry.rect = [rect.x, rect.y, rect.width, rect.height].map(value => Math.round(value * 100) / 100);
-		const style = getComputedStyle(element);
 		entry.styles[""] = hash(styleText(element, null));
 		for (const [pseudo, exists] of PSEUDO_ELEMENTS) {
-			if (exists(style, element)) {
+			if (exists(getComputedStyle(element, pseudo), element)) {
 				entry.styles[pseudo] = hash(styleText(element, pseudo));
 			}
 		}
@@ -131,11 +138,11 @@ function installCascadeProbe(): void {
 	function snapshot(tag: boolean): Entry[] {
 		const entries = [];
 		let next = 0;
-		for (const [element, hidden] of walk(document, false)) {
+		for (const [element, subtreeHidden] of walk(document, false)) {
 			if (tag) {
 				element.setAttribute(ATTRIBUTE, String(next++));
 			}
-			entries.push(describe(element, hidden));
+			entries.push(describe(element, subtreeHidden));
 		}
 		return entries;
 	}
