@@ -1,5 +1,6 @@
 // Model-output: Claude Opus 5.5
 // Model-output: Claude Fable 5.1
+// Model-output: Claude Opus 5.5
 // The cascade as the browser sorts it, one page per rule, through the round trip. The cases follow
 // research-cascade-pitfalls.md, the catalogue of what an unused-CSS pruner gets wrong, and carry its
 // identifiers; each was measured in Chrome 155 as written there. No case says which value wins: the
@@ -112,7 +113,11 @@ const nesting: Case[] = [
 	{ name: "NE-top-level-amp a top-level & is :scope with zero specificity", html: page("& {color:red}:where(&){color:green}", T) },
 	{ name: "NE-relative a relative nested selector", html: page(".a{> span{color:green}}span{color:red}", "<div class=\"a\"><span id=\"t\">t</span></div>") },
 	{ name: "NE-amp-not-first & after a compound", html: page(".b .a{color:red}.a{.b &{color:green}}", "<div class=\"b\"><p id=\"t\" class=\"a\">t</p></div>") },
-	{ name: "NE-layer-statement-ignored a nested @layer statement is dropped", html: page(".a{@layer theme, base;}@layer base, theme;.a{@layer theme{& {color:green}}}@layer base{.a{color:red}}", "<p id=\"t\" class=\"a\">t</p>"), known: "a @layer statement nested in a style rule is invalid and sets no order, but the pass counts it" },
+	{ name: "NE-layer-statement-ignored a nested @layer statement is dropped", html: page(".a{@layer theme, base;}@layer base, theme;.a{@layer theme{& {color:green}}}@layer base{.a{color:red}}", "<p id=\"t\" class=\"a\">t</p>") },
+	{ name: "NE-layer-statement-ignored in a nested @container", html: page(".a{@container (width > 0){@layer y, x;}}@layer x{p{color:red}}@layer y{p{color:green}}", T) },
+	{ name: "NE-layer-statement-ignored in a nested @layer block", html: page(".a{@layer z{@layer y, x;}}@layer z.x{p{color:red}}@layer z.y{p{color:green}}", T) },
+	{ name: "NE-layer-statement-in-nested-scope a @layer statement in a @scope nested in a style rule counts", html: page(".a{@scope (.b){@layer y, x;}}@layer x{p{color:green}}@layer y{p{color:red}}", T) },
+	{ name: "NE-emptied-layer-in-rule an emptied @layer block nested in a style rule keeps its place", html: page(".a{@layer x{.absent{color:red}}}@layer y{.one{color:green}}@layer x{p{color:red}}", "<div class=\"a\"><p id=\"t\" class=\"one\">t</p><p>u</p></div>"), known: "an emptied @layer block nested in a style rule is saved as a @layer statement, which is invalid there, so the layer loses its place in the order" },
 	{ name: "NE-at-nest @nest is an unknown at-rule", html: page("p{color:green;@nest & {color:red}}", T) },
 	{ name: "NE-amp-list & substituted into a selector list", html: page(".a, .b{& > span{color:green}}span{color:red}", "<div class=\"b\"><span id=\"t\">t</span></div>") },
 	{ name: "NE-nested-media-in-nested a nested at-rule in a nested rule", html: page(".a{& p{color:red;@media screen{color:green}}}", "<div class=\"a\">" + T + "</div>") },

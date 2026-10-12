@@ -289,6 +289,15 @@ their parent.
   `@layer` *statement* is dropped: `.a { @layer theme, base; } @layer base, theme; .a { @layer theme { & { color: green } } } @layer base { .a { color: red } }`
   → green (order base, theme). Counting the nested statement makes theme first and picks red.
   [WPT css-nesting/nesting-layer.html](https://github.com/web-platform-tests/wpt/blob/master/css/css-nesting/nesting-layer.html) [C155]
+  The statement is dropped inside a group rule nested in the style rule too, `.a { @container (width > 0) { @layer y, x; } }`
+  or `.a { @layer z { @layer y, x; } }`, but a nested `@scope` starts a context of its own, where the statement
+  counts: `.a { @scope (.b) { @layer y, x; } } @layer x { p { color: green } } @layer y { p { color: red } }` → green
+  (**NE-layer-statement-in-nested-scope**). [C155]
+- **NE-emptied-layer-in-rule** A `@layer` block nested in a style rule places its layer whether or not anything in it
+  survives, and a pruner that writes an emptied one back as a statement writes something invalid there:
+  `.a { @layer x { .absent { color: red } } } @layer y { .one { color: green } } @layer x { p { color: red } }` on
+  `<div class=a><p id=t class=one><p>` → green (x before y); saved as `.a { @layer x; }`, x moves after y and the
+  red kept for the second `<p>` wins on `#t`. [C155]
 - **NE-at-nest** `@nest` was removed from the spec; it is an unknown at-rule now:
   `p { color: green; @nest & { color: red } }` → green. [C155]
 - **NE-empty-rule-splits-decls** A nested rule, even an empty one, ends a run of declarations:

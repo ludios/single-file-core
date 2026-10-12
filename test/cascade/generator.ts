@@ -1,5 +1,6 @@
 // Model-output: Claude Opus 5.5
 // Model-output: Claude Fable 5.1
+// Model-output: Claude Opus 5.5
 // Random pages for the round trip, built so that many rules compete on the same elements through
 // everything the cascade sorts by: origin and importance, layers named and anonymous, nested and
 // ordered by statement, scopes with limits and their proximity, specificity through :is/:where/
@@ -128,8 +129,8 @@ const KNOWN_BUGS = {
 	// longer inlined, but turned on it changes the pages of the runner's seeds, and seed 124 then
 	// fails on the "print style in the body" case
 	importAfterLayerStatement: false,
-	// a @layer statement nested in a style rule is invalid and sets no order, but the pass counts it
-	nestedLayerStatement: false
+	// a @layer statement nested in a style rule is invalid and sets no order; the pass counted it
+	nestedLayerStatement: true
 };
 
 // The stylesheet every page starts with: a generated rule can match the head's elements or a
@@ -442,8 +443,8 @@ function generateStatements(context: Context, count: number): Statement[] {
 		}
 	}
 	for (let index = 0; index < count; index++) {
-		// a @layer statement is only valid at the top level; nested in a style rule it is dropped
-		// by the browser, which the pass gets wrong, so the pages leave it out there
+		// a @layer statement nested in a style rule is invalid; the pages leave it out there while
+		// its KNOWN_BUGS switch is off
 		const lineWeight = context.nested && !KNOWN_BUGS.nestedLayerStatement ? 0 : 1;
 		statements.push(random.weighted<() => Statement>([
 			[6, () => generateRule(context)],

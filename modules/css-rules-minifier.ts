@@ -115,6 +115,8 @@ interface ConditionalContext {
 interface LayerContext {
 	layerStack: string[];
 	conditionalStack: ConditionalContext[];
+	// inside a style rule with no @scope in between, where a @layer statement is invalid
+	inStyleRule: boolean;
 }
 
 interface ScopeContext {
@@ -311,7 +313,7 @@ function collectLayerOrder(stylesheets: Stylesheets, docContext: DocContext): vo
 	stylesheets.forEach((stylesheetInfo, key) => {
 		if (!stylesheetInfo.scoped && stylesheetInfo.stylesheet && !key.urlNode) {
 			if (hasChildNodes(stylesheetInfo.stylesheet)) {
-				collectStylesheetLayerOrder(stylesheetInfo.stylesheet.children, { layerStack: [], conditionalStack: getTopConditionalStack(stylesheetInfo) }, docContext);
+				collectStylesheetLayerOrder(stylesheetInfo.stylesheet.children, { layerStack: [], conditionalStack: getTopConditionalStack(stylesheetInfo), inStyleRule: false }, docContext);
 			}
 		}
 	});
@@ -357,28 +359,30 @@ function removeEmptyRules(stylesheets: Stylesheets, docContext: DocContext): voi
 }
 
 function collectStylesheetLayerOrder(cssRules: cssTree.List<cssTree.CssNode>, layerContext: LayerContext, docContext: DocContext): void {
-	const { layerStack, conditionalStack } = layerContext;
+	const { layerStack, conditionalStack, inStyleRule } = layerContext;
 	for (let cssRule = cssRules.head; cssRule; cssRule = cssRule.next) {
 		const ruleData = cssRule.data;
 		if (ruleData.type === AT_RULE_TYPE && decodeName(ruleData.name) === LAYER_NAME) {
-			collectStylesheetLayerRule(ruleData, layerStack, conditionalStack, docContext);
+			collectStylesheetLayerRule(ruleData, layerContext, docContext);
 		} else if (isImportRule(ruleData)) {
 			collectImportLayerOrder(ruleData as cssTree.Atrule, layerContext, docContext);
 		} else if (ruleData.type === AT_RULE_TYPE && hasChildNodes(ruleData.block)) {
 			const newConditionalStack = buildConditionalStack(conditionalStack, ruleData, docContext);
-			collectStylesheetLayerOrder(ruleData.block.children, { layerStack, conditionalStack: newConditionalStack }, docContext);
+			const newInStyleRule = inStyleRule && decodeName(ruleData.name) !== SCOPE_NAME;
+			collectStylesheetLayerOrder(ruleData.block.children, { layerStack, conditionalStack: newConditionalStack, inStyleRule: newInStyleRule }, docContext);
 		} else if (ruleData.type === RULE_TYPE && hasChildNodes(ruleData.block)) {
-			collectStylesheetLayerOrder(ruleData.block.children, layerContext, docContext);
+			collectStylesheetLayerOrder(ruleData.block.children, { ...layerContext, inStyleRule: true }, docContext);
 		}
 	}
 }
 
-function collectStylesheetLayerRule(ruleData: cssTree.Atrule, layerStack: string[], conditionalStack: ConditionalContext[], docContext: DocContext): void {
+function collectStylesheetLayerRule(ruleData: cssTree.Atrule, layerContext: LayerContext, docContext: DocContext): void {
+	const { layerStack, conditionalStack, inStyleRule } = layerContext;
 	if (ruleData.block) {
 		const layerSegments = getLayerSegments(ruleData, docContext);
 		registerLayerDeclaration(layerStack, layerSegments, conditionalStack, docContext);
-		collectStylesheetLayerOrder(ruleData.block.children, { layerStack: [...layerStack, ...layerSegments], conditionalStack }, docContext);
-	} else if (ruleData.prelude) {
+		collectStylesheetLayerOrder(ruleData.block.children, { ...layerContext, layerStack: [...layerStack, ...layerSegments] }, docContext);
+	} else if (ruleData.prelude && !inStyleRule) {
 		getPreludeText(ruleData.prelude, docContext).split(PRELUDE_SEPARATOR).forEach(layerName => registerLayerDeclaration(layerStack, splitLayerName(layerName), conditionalStack, docContext));
 	}
 }
@@ -392,7 +396,7 @@ function collectImportLayerOrder(ruleData: cssTree.Atrule, layerContext: LayerCo
 		registerLayerDeclaration(layerStack, layerSegments, conditionalStack, docContext);
 		layerStack = [...layerStack, ...layerSegments];
 	}
-	collectStylesheetLayerOrder(urlNode.importedChildren, { layerStack, conditionalStack }, docContext);
+	collectStylesheetLayerOrder(urlNode.importedChildren, { layerStack, conditionalStack, inStyleRule: false }, docContext);
 }
 
 function getLayerSegments(ruleData: cssTree.Atrule, docContext: DocContext): string[] {
