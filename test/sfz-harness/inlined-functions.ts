@@ -22,6 +22,7 @@
  *   Source.
  */
 
+import { parse } from "acorn";
 import { stripTypes } from "../../strip-types.js";
 
 // `createArchive` builds the script of a self-extracting archive by serializing functions with
@@ -70,16 +71,18 @@ for (const { path, functions } of MODULES) {
 // the one inlined function that does live beside module scope, in compression.ts, states the rule
 // in a comment and binds every global it uses itself; assert that binding is still there
 const compression = await Deno.readTextFile(new URL("../../processors/compression/compression.ts", import.meta.url));
-const getContentBody = compression.slice(compression.indexOf("async function getContent()"));
+const strippedCompression = stripTypes(compression);
+const getContentBody = strippedCompression.slice(strippedCompression.indexOf("async function getContent()"));
 check("getContent binds its globals locally",
 	/const \{[^}]*\} = globalThis;/.test(getContentBody.slice(0, 2000)));
 
 // The text is pasted compacted: inlineFunction in compression.ts deletes the line comments, the
 // line breaks and the tabs, and getFixInvalidNestingSource in core/util.ts collapses every run of
-// whitespace. A statement that only a line break ended then runs into the next one, and a line
-// comment swallows the rest of the function. The suites that build pages can't see it, since Deno
-// re-prints TypeScript with every semicolon before running it: strip the types the way the bundles
-// do, compact the text with the very replacements the code uses, and parse it.
+// whitespace. A statement that only a line break ended then runs into the next one, which can
+// still parse (a line starting with "(" calls the previous one), and a line comment swallows the
+// rest of the function. The suites that build pages can't see it, since Deno re-prints TypeScript
+// with every semicolon before running it: strip the types the way the bundles do, compact the text
+// with the very replacements the code uses, and check that it means the same.
 const INLINE_REPLACEMENTS = ".replace(/^[ \\t]*\\/\\/.*$/gm, \"\").replace(/\\n|\\t/g, \"\")";
 const COLLAPSE_REPLACEMENTS = ".replace(/\\s+/g, \" \")";
 const util = await Deno.readTextFile(new URL("../../core/util.ts", import.meta.url));
@@ -98,18 +101,24 @@ for (const { path, name, compact } of SERIALIZED) {
 	const source = stripTypes(await Deno.readTextFile(new URL(path, import.meta.url)));
 	const start = source.search(new RegExp("^(?:async )?function " + name + "\\(", "m"));
 	const end = start + source.slice(start).search(/\n\}(?:\n|$)/) + 2;
-	let error: Error;
+	const text = source.slice(start, end);
+	let same: boolean | string;
 	try {
-		new Function("return " + compact(source.slice(start, end)));
-	} catch (caught) {
-		error = caught;
+		same = getTree(compact(text)) == getTree(text);
+	} catch (error) {
+		same = error.message;
 	}
 	const found = start != -1 && end > start + 2;
-	check(name + " still parses once compacted the way it is pasted", found && !error, found ? error && error.message : "function not found");
+	check(name + " means the same once compacted the way it is pasted", found && same === true, found ? String(same) : "function not found");
 }
 
 console.log(failures ? `\n${failures} check(s) FAILED` : "\nall checks passed");
 Deno.exit(failures ? 1 : 0);
+
+function getTree(code: string): string {
+	const tree = parse("(" + code + ")", { ecmaVersion: "latest" });
+	return JSON.stringify(tree, (key, value) => key == "start" || key == "end" || key == "raw" ? undefined : typeof value == "bigint" ? String(value) : value);
+}
 
 function check(label: string, condition: unknown, detail?: string): void {
 	if (!condition) {

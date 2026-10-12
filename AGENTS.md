@@ -95,7 +95,7 @@ When there are multiple good ways to implement something, especially involving s
 
 # TypeScript
 
-The code outside vendor/ and the build directories is TypeScript, checked weakly (`strict` is off) and limited to erasable syntax, because nothing compiles it: Deno runs the suites from the .ts files, and ../SingleFile bundles them after removing the types with strip-types.js. So:
+The code outside vendor/ and the build directories is TypeScript, checked weakly (`strict` is off) and limited to erasable syntax, because nothing compiles it: Deno runs the suites from the .ts files, and ../SingleFile bundles them after removing the types with strip-types.js. That file stays JavaScript, since Node loads it from node_modules, where it strips no types; test/sfz-harness/strip-types.ts checks that its output means the same as the TypeScript for every module. So:
 
 - A field is declared with `declare name: Type;`: a plain `name: Type;` survives stripping as a class field and changes the runtime.
 - A type-only import is `import type { ... }`.

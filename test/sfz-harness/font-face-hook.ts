@@ -22,7 +22,7 @@
  *   Source.
  */
 
-import { stripTypeScriptTypes } from "node:module";
+import { stripTypes } from "../../strip-types.js";
 
 // A face a page script creates with `new FontFace(family, source, descriptors)` is saved by
 // insertFonts as an @font-face rule written from what the page-world hook reports. The hook used to
@@ -55,7 +55,7 @@ let failures = 0, base64Encodings = 0;
 
 installStubs();
 const NativeFontFace = globalThis.FontFace;
-new Function(stripTypeScriptTypes(await Deno.readTextFile(HOOK_PATH)))();
+new Function(stripTypes(await Deno.readTextFile(HOOK_PATH)))();
 const { getFontsData, getWorkletsData } = await import(HOOKS_FRAMES_PATH as any);
 
 check("the hook replaces FontFace", globalThis.FontFace !== NativeFontFace);

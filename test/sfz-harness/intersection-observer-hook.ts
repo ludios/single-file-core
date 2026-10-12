@@ -22,7 +22,7 @@
  *   Source.
  */
 
-import { stripTypeScriptTypes } from "node:module";
+import { stripTypes } from "../../strip-types.js";
 
 // When deferred content is loaded, the page-world hook calls every IntersectionObserver of the page
 // with the targets it observes, as if they were all visible, so that images loaded on intersection
@@ -49,7 +49,7 @@ let failures = 0;
 
 const NativeIntersectionObserver = installStubs();
 const nativeMethods = ["observe", "unobserve", "disconnect"].map(methodName => NativeIntersectionObserver.prototype[methodName]);
-new Function(stripTypeScriptTypes(await Deno.readTextFile(HOOK_PATH)))();
+new Function(stripTypes(await Deno.readTextFile(HOOK_PATH)))();
 const IntersectionObserver = globalThis.IntersectionObserver;
 
 check("the hook replaces IntersectionObserver", IntersectionObserver !== NativeIntersectionObserver);
@@ -163,7 +163,7 @@ check("the replaced IntersectionObserver still looks native",
 	const top = globalThis.top;
 	globalThis.top = {} as any;
 	globalThis.IntersectionObserver = NativeIntersectionObserver;
-	new Function(stripTypeScriptTypes(await Deno.readTextFile(HOOK_PATH)))();
+	new Function(stripTypes(await Deno.readTextFile(HOOK_PATH)))();
 	check("the hook leaves IntersectionObserver alone in a frame", globalThis.IntersectionObserver === NativeIntersectionObserver);
 	globalThis.top = top;
 }

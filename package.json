@@ -34,6 +34,7 @@
 	"homepage": "https://github.com/gildas-lormeau/single-file-core#readme",
 	"devDependencies": {
 		"@types/deno": "^2.7.0",
+		"acorn": "^8.19.0",
 		"happy-dom": "^20.14.5",
 		"oxlint": "^1.87.0",
 		"oxlint-tsgolint": "^7.0.2004",

@@ -22,7 +22,7 @@
  *   Source.
  */
 
-import { stripTypeScriptTypes } from "node:module";
+import { stripTypes } from "../../strip-types.js";
 
 // The page-world hook answers the extension through listeners on the document, and opening a
 // document removes every listener of the document and of the window: document.open() always does it,
@@ -43,7 +43,7 @@ let failures = 0, mutationObservers = 0, addedListeners = 0;
 
 const StubDocument = installStubs();
 const { open, write, writeln } = StubDocument.prototype;
-new Function(stripTypeScriptTypes(await Deno.readTextFile(HOOK_PATH)))();
+new Function(stripTypes(await Deno.readTextFile(HOOK_PATH)))();
 const document = globalThis.document as any;
 
 check("the hook creates no MutationObserver", mutationObservers === 0);
