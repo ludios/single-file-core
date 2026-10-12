@@ -27,7 +27,8 @@ deno run --allow-read test/capture/resource-cap.ts
 ```
 
 `common.ts` and `dom.ts` are named in the runner's `NOT_SUITES` list because they assert
-nothing. Every other `.js` file here is run.
+nothing. Every other `.ts` file here is run; a `.js` file fails the run, since only an upstream
+merge brings one in and it has to be converted.
 
 Unlike the SFZ harness, these need `happy-dom`, which is a devDependency, so `npm install` has to
 have been run before `npm test`. The version is pinned in `dom.ts` as well as in `package.json`. The

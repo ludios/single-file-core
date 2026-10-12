@@ -38,6 +38,13 @@ if (!selected.length) {
 let checksPassed = 0, checksFailed = 0;
 const failures = [];
 for (const suite of selected) {
+	if (suite.endsWith(".js")) {
+		// a suite or a helper, which only an upstream merge brings in JavaScript; either way it is
+		// converted rather than run, since a helper would pass as a suite with no checks
+		failures.push(suite);
+		console.log(`FAIL ${suite} (JavaScript, from upstream? convert it to TypeScript)`);
+		continue;
+	}
 	const result = await runSuite(suite);
 	checksPassed += result.passed;
 	checksFailed += result.failed;
@@ -68,7 +75,7 @@ async function findSuites(): Promise<string[]> {
 	for (const directory of SUITE_DIRECTORIES) {
 		const names: string[] = [];
 		for await (const entry of Deno.readDir(new URL(directory + "/", import.meta.url))) {
-			// a .js suite runs too, so that one merged from upstream fails loudly rather than being skipped
+			// a .js file is listed too, so that one merged from upstream fails loudly rather than being skipped
 			if (entry.isFile && /\.[jt]s$/.test(entry.name) && !entry.name.endsWith(".d.ts")) {
 				names.push(entry.name);
 			}

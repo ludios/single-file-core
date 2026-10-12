@@ -4,4 +4,3 @@
 !/test/sfz-harness/
 !/test/capture/
 !/test/run.ts
-!/test/node-module.d.ts
