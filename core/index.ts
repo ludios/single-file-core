@@ -349,7 +349,7 @@ class Runner {
 	}
 
 	executeTask(task: { option?: string; action: string }): any {
-		if (!task.option || ((task.option.startsWith("!") && !this.options[task.option]) || this.options[task.option])) {
+		if (!task.option || (task.option.startsWith("!") ? !this.options[task.option.substring(1)] : this.options[task.option])) {
 			return this.processor[task.action]();
 		}
 	}
