@@ -66,7 +66,7 @@ export {
 	sanitizeSelector,
 };
 
-function sanitizeSelector(selector: SelectorRef, docContext: DocContext): string {
+function sanitizeSelector(selector: SelectorRef, docContext: Pick<DocContext, "normalizedSelectorText">): string {
 	if (!docContext.normalizedSelectorText) {
 		docContext.normalizedSelectorText = new WeakMap();
 	}

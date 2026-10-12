@@ -1,4 +1,6 @@
 // Model-output: Claude Opus 5.5
+// Model-output: Claude Fable 5.1
+// Model-output: ChatGPT 6 Astra
 // The sources are TypeScript limited to erasable syntax, so removing the types gives the JavaScript.
 // stripTypeScriptTypes replaces them with blanks, to keep every position where it was; this removes
 // the blanks as well, with the whitespace they leave behind, so that the code reads as if it had
@@ -66,7 +68,80 @@ function getWhitespace(head, before, after, tail) {
 }
 
 /**
- * Removes the types of TypeScript limited to erasable syntax, with the blanks they leave.
+ * Finds a trailing comment that starts on its own line.
+ * @param {string} text the code written so far
+ * @returns {number} the comment's line start, or -1 if none
+ */
+function getTrailingCommentStart(text) {
+	const lineStart = text.lastIndexOf("\n") + 1;
+	const line = text.slice(lineStart);
+	if (/^[^\S\n]*\/\//.test(line)) {
+		return lineStart;
+	}
+	if (/\*\/[^\S\n]*$/.test(line)) {
+		const start = text.lastIndexOf("/*");
+		const startLine = text.lastIndexOf("\n", start) + 1;
+		if (start != -1 && /^[^\S\n]*$/.test(text.slice(startLine, start))) {
+			return startLine;
+		}
+	}
+	return -1;
+}
+
+/**
+ * Measures the leading comment block, stopping at a blank line or code.
+ * @param {string} source the TypeScript code
+ * @returns {number} the header length in characters
+ */
+function getHeaderLength(source) {
+	return source.match(/^(?:[^\S\n]*(?:\/\/.*|\/\*[^]*?\*\/)[^\S\n]*\n)*/)[0].length;
+}
+
+/**
+ * Removes trailing characters across output chunks.
+ * @param {string[]} output the code chunks
+ * @param {number} count how many characters to remove
+ */
+function popText(output, count) {
+	while (count > 0) {
+		const last = output.pop();
+		if (last.length <= count) {
+			count -= last.length;
+		} else {
+			output.push(last.slice(0, last.length - count));
+			count = 0;
+		}
+	}
+}
+
+/**
+ * Removes adjacent trailing standalone comments, preserving the file header.
+ * @param {string[]} output the code chunks
+ * @param {number} headerLength the preserved header length in characters
+ * @returns {string | null} the preceding whitespace, or null if no comment was removed
+ */
+function popComment(output, headerLength) {
+	let whitespace = null;
+	for (;;) {
+		const text = output.join("");
+		const commentStart = getTrailingCommentStart(text);
+		if (commentStart == -1 || commentStart < headerLength) {
+			return whitespace;
+		}
+		popText(output, text.length - commentStart);
+		whitespace = "";
+		while (output.length && isWhitespace(output[output.length - 1])) {
+			whitespace = output.pop() + whitespace;
+		}
+		if (whitespace.split("\n").length != 2) {
+			return whitespace;
+		}
+	}
+}
+
+/**
+ * Removes erasable TypeScript syntax, leftover whitespace, and comments attached to
+ * removed declarations.
  * @param {string} source the TypeScript code
  * @returns {string} the JavaScript code
  */
@@ -76,6 +151,7 @@ function stripTypes(source) {
 		return blanked;
 	}
 	const output = [];
+	const headerLength = getHeaderLength(source);
 	let index = 0;
 	while (index < source.length) {
 		if (blanked[index] == source[index]) {
@@ -102,6 +178,14 @@ function stripTypes(source) {
 			let afterEnd = end;
 			while (afterEnd < source.length && isWhitespace(source[afterEnd])) {
 				afterEnd++;
+			}
+			// remove comments immediately above declarations that occupy their own lines
+			const ownLine = before.split("\n").length == 2 && (afterEnd == source.length || source.slice(end, afterEnd).includes("\n"));
+			if (ownLine) {
+				const kept = popComment(output, headerLength);
+				if (kept !== null) {
+					before = kept;
+				}
 			}
 			const whitespace = getWhitespace(output.length ? output[output.length - 1] : "", before, source.slice(end, afterEnd), source.slice(afterEnd, afterEnd + 1));
 			if (whitespace) {
