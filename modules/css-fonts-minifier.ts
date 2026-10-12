@@ -26,7 +26,7 @@
 
 import * as cssTree from "./../vendor/css-tree.js";
 import * as fontPropertyParser from "./../vendor/css-font-property-parser.js";
-import type { CssNodeProbe, StylesheetInfo, Stylesheets, UsedFont, UsedFontCharactersData } from "./../core/types.ts";
+import type { CaptureOptions, CssNodeProbe, StylesheetInfo, Stylesheets, UsedFont, UsedFontCharactersData } from "./../core/types.ts";
 import { getNestedChildren } from "./css-nested-rules.ts";
 import { decodeName } from "./css-identifier.ts";
 import {
@@ -104,6 +104,11 @@ interface DeclaredFont {
 	unicodeRange: string;
 	ruleData: cssTree.Atrule;
 }
+// The capture options with the custom properties the stylesheets and style attributes declare.
+interface FontsOptions extends CaptureOptions {
+	customProperties?: Map<string, Set<string>>;
+}
+
 // Declared font faces and family lists referenced by CSS rules and style attributes.
 interface FontsInfo {
 	declared: DeclaredFont[];
@@ -134,7 +139,7 @@ export {
 	process
 };
 
-function process(doc: Document, stylesheets: Stylesheets | StylesheetInfo[], styles: Map<Element, cssTree.DeclarationList> | cssTree.DeclarationList[], options: any): { rules: { processed: number, discarded: number }, fonts: { processed: number, discarded: number } } {
+function process(doc: Document, stylesheets: Stylesheets | StylesheetInfo[], styles: Map<Element, cssTree.DeclarationList> | cssTree.DeclarationList[], options: FontsOptions): { rules: { processed: number, discarded: number }, fonts: { processed: number, discarded: number } } {
 	const stats = { rules: { processed: 0, discarded: 0 }, fonts: { processed: 0, discarded: 0 } };
 	const fontsInfo: FontsInfo = { declared: [], used: [] };
 	const customProperties = new Map();
@@ -218,7 +223,7 @@ function process(doc: Document, stylesheets: Stylesheets | StylesheetInfo[], sty
 
 // a face is kept when the page declares it and the browser reports having drawn with it: the
 // stylesheets say what exists, the rendered list says what was needed
-function keepDeclaredFontIfRendered(familyName: string, fontsInfo: FontsInfo, filteredUsedFonts: Map<string, UsedFont[]>, options: any): void {
+function keepDeclaredFontIfRendered(familyName: string, fontsInfo: FontsInfo, filteredUsedFonts: Map<string, UsedFont[]>, options: FontsOptions): void {
 	if (fontsInfo.declared.find(fontInfo => fontInfo.fontFamily == familyName)) {
 		const optionalData = options.usedFonts.filter(fontInfo => fontInfo[0] == familyName);
 		if (optionalData.length) {
@@ -227,7 +232,7 @@ function keepDeclaredFontIfRendered(familyName: string, fontsInfo: FontsInfo, fi
 	}
 }
 
-function getFontsInfo(cssRules: cssTree.List<cssTree.CssNode>, fontsInfo: FontsInfo, options: any, fontFaceAllowed = true): void {
+function getFontsInfo(cssRules: cssTree.List<cssTree.CssNode>, fontsInfo: FontsInfo, options: FontsOptions, fontFaceAllowed = true): void {
 	cssRules.forEach((ruleData: CssNodeProbe) => {
 		if (ruleData.type == "Atrule" && ruleData.name == "font-face") {
 			if (fontFaceAllowed) {
@@ -311,7 +316,7 @@ function getCustomProperties(declarations: cssTree.List<cssTree.CssNode> | null,
 	}
 }
 
-function getCustomPropertyValues(name: string, options: any): string[] {
+function getCustomPropertyValues(name: string, options: FontsOptions): string[] {
 	const values: Set<string> = new Set();
 	if (globalThis.getComputedStyle && options.doc) {
 		const computedValue = globalThis.getComputedStyle(options.doc.body).getPropertyValue(name);
@@ -328,7 +333,7 @@ function getCustomPropertyValues(name: string, options: any): string[] {
 	}
 }
 
-function resolveFamilyName(familyName: string, options: any, resolvedProperties: Set<string> = new Set()): string | string[] {
+function resolveFamilyName(familyName: string, options: FontsOptions, resolvedProperties: Set<string> = new Set()): string | string[] {
 	const matchedVar = familyName.match(REGEXP_CUSTOM_PROPERTY_FAMILY);
 	if (matchedVar) {
 		const propertyName = matchedVar[1];
@@ -358,7 +363,7 @@ function testUnresolvedFamilyName(familyName: string): boolean {
 	return typeof familyName == "string" && familyName.startsWith("var(");
 }
 
-function splitFamilyNames(value: string, options?: any, resolvedProperties?: Set<string>): string[] {
+function splitFamilyNames(value: string, options?: FontsOptions, resolvedProperties?: Set<string>): string[] {
 	const familyNames = splitValues(value).map(familyName => normalizeFamilyName(familyName)).filter(familyName => familyName);
 	return options
 		? helper.flatten(familyNames.map(familyName => resolveFamilyName(familyName, options, resolvedProperties)))
@@ -427,7 +432,7 @@ function filterUnusedFonts(cssRules: cssTree.List<cssTree.CssNode>, declaredFont
 	removedRules.forEach(cssRule => cssRules.remove(cssRule));
 }
 
-function getUsedFontsCharacters(options: any): Map<string, CharacterBucket[]> {
+function getUsedFontsCharacters(options: FontsOptions): Map<string, CharacterBucket[]> {
 	const usedFontsCharacters = new Map<string, CharacterBucket[]>();
 	if (options.usedFontsCharacters && options.usedFontsCharacters.length) {
 		options.usedFontsCharacters.forEach(([fontFamily, fontStyle, ranges, unknown]: UsedFontCharactersData) => {
@@ -754,7 +759,7 @@ function getDeclarationText(declarations: cssTree.List<cssTree.CssNode> | null, 
 	}
 }
 
-function getFontFamilyNames(declarations: cssTree.Block | cssTree.DeclarationList, options: any): string[] {
+function getFontFamilyNames(declarations: cssTree.Block | cssTree.DeclarationList, options: FontsOptions): string[] {
 	const fontFamilyName = declarations.children.filter((node): node is cssTree.Declaration => node.type == "Declaration" && node.property == "font-family").tail;
 	const fontFamilyNames: string[] = [];
 	if (fontFamilyName) {
@@ -790,7 +795,7 @@ function getFontFamilyNames(declarations: cssTree.Block | cssTree.DeclarationLis
 	return fontFamilyNames;
 }
 
-function resolveCustomProperties(value: string, options: any): string {
+function resolveCustomProperties(value: string, options: FontsOptions): string {
 	return value.replace(REGEXP_CUSTOM_PROPERTY, (property, name) => {
 		const values = getCustomPropertyValues(name, options);
 		// the shorthand is parsed as a whole, so it can only be substituted with a single value:

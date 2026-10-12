@@ -13,13 +13,14 @@
 // control pins that a face named by no candidate is still dropped.
 import { capture, html } from "./common.ts";
 import type { StyleSheet } from "../../vendor/css-tree.js";
+import type { UsedFont } from "../../core/types.ts";
 
 const cssTree = await import("../../vendor/css-tree.js");
 const fontsMinifier = await import("../../modules/css-fonts-minifier.ts");
 
 const PAGE_URL = "https://example.com/values.html";
 const FONT_URL = "https://example.com/t.woff2";
-const USED_FONTS = [["t", "400", "normal", "normal", "100%"]];
+const USED_FONTS: UsedFont[] = [["t", "400", "normal", "normal", "100%"]];
 
 let failed = false;
 

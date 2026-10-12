@@ -36,7 +36,7 @@ import { getNestedChildren } from "./../../modules/css-nested-rules.ts";
 import { decodeName } from "./../../modules/css-identifier.ts";
 import type { Atrule, CssNode, Declaration, DeclarationList, FunctionNode, List, ListItem, Url } from "./../../vendor/css-tree.js";
 import type { SrcsetCandidate } from "./../../vendor/html-srcset-parser.js";
-import type { AdditionalPageData, BinaryResource, CanvasInfo, CssNodeProbe, FrameData, PageData, Resources, StylesheetInfo, Stylesheets } from "./../types.ts";
+import type { AdditionalPageData, BinaryResource, CanvasInfo, CaptureOptions, CssNodeProbe, FrameData, PageData, Resources, StylesheetInfo, StylesheetReferrer, Stylesheets } from "./../types.ts";
 import type { FetchResponse, Util } from "./../util.ts";
 import type { BatchRequest } from "./../index.ts";
 
@@ -107,7 +107,6 @@ export type {
 	StylesheetReferrer
 };
 
-type StylesheetReferrer = { stylesheetURL?: string; stylesheetReferrerPolicy?: string };
 type FontStats = { rules: { processed: number; discarded: number }; fonts: { processed: number; discarded: number } };
 
 type CssTree = typeof import("./../../vendor/css-tree.js");
@@ -139,26 +138,26 @@ function getProcessorHelperCommonClass(utilInstance: Util, cssTreeInstance: CssT
 
 abstract class ProcessorHelperCommon {
 	// implemented by the subclasses in processor-helper.ts and processor-helper-inline.ts
-	abstract processAttribute(doc: Document, resourceElements: NodeListOf<Element>, attributeName: string, baseURI: string, options: any, expectedType: string, resources: Resources, removeElementIfMissing: boolean, batchRequest: BatchRequest): Promise<void>;
-	abstract processStyle(ruleData: CssNode, options: any, resources: Resources, batchRequest: BatchRequest): Promise<void>;
-	abstract processFont(resourceURL: string, urlNode: Url, originalResourceURL: string, baseURI: string, options: any, resources: Resources, batchRequest: BatchRequest): Promise<void>;
+	abstract processAttribute(doc: Document, resourceElements: NodeListOf<Element>, attributeName: string, baseURI: string, options: CaptureOptions, expectedType: string, resources: Resources, removeElementIfMissing: boolean, batchRequest: BatchRequest): Promise<void>;
+	abstract processStyle(ruleData: CssNode, options: CaptureOptions, resources: Resources, batchRequest: BatchRequest): Promise<void>;
+	abstract processFont(resourceURL: string, urlNode: Url, originalResourceURL: string, baseURI: string, options: CaptureOptions, resources: Resources, batchRequest: BatchRequest): Promise<void>;
 	abstract processImageSrcset(resourceURL: string, srcsetValue: SrcsetCandidate, resources: Resources, batchRequest: BatchRequest, resourceElement: Element): Promise<string>;
 	abstract processFontFaceRule(ruleData: Atrule, fontInfo: FontSource[], fontResources: Resources["fonts"], fontTests: Map<string, boolean>, stats: FontStats): Promise<boolean>;
 	// what the Processor calls, with the archive mode's parameters; the inline mode takes fewer
-	abstract resolveStylesheets(element: HTMLStyleElement | HTMLLinkElement, stylesheetInfo: StylesheetInfo, stylesheets: Stylesheets, baseURI: string, options: any, workStyleElement: HTMLStyleElement, resources?: Resources): Promise<void>;
-	abstract resolveStylesheetElement(element: HTMLStyleElement | HTMLLinkElement, stylesheetInfo: StylesheetInfo, stylesheets: Stylesheets, baseURI: string, options: any, workStyleElement: HTMLStyleElement, resources?: Resources): Promise<void>;
-	abstract replaceStylesheets(doc: Document, stylesheets: Stylesheets, options: any, resources?: Resources): void;
-	abstract processFrame(frameElement: Element, pageData: PageData, options: any, resources?: Resources, frameWindowId?: string, frameData?: FrameData): void;
-	abstract processScript(element: Element, resourceURL: string, options: any, charset: string, batchRequest: BatchRequest, resources?: Resources): Promise<void>;
-	abstract processWorklet(scriptElement: HTMLScriptElement, resourceURL: string, workletOptions: unknown, options: any, charset: string, batchRequest: BatchRequest, resources?: Resources): Promise<void>;
-	abstract generateStylesheetContent(stylesheet: CssNode, options: any): string;
+	abstract resolveStylesheets(element: HTMLStyleElement | HTMLLinkElement, stylesheetInfo: StylesheetInfo, stylesheets: Stylesheets, baseURI: string, options: CaptureOptions, workStyleElement: HTMLStyleElement, resources?: Resources): Promise<void>;
+	abstract resolveStylesheetElement(element: HTMLStyleElement | HTMLLinkElement, stylesheetInfo: StylesheetInfo, stylesheets: Stylesheets, baseURI: string, options: CaptureOptions, workStyleElement: HTMLStyleElement, resources?: Resources): Promise<void>;
+	abstract replaceStylesheets(doc: Document, stylesheets: Stylesheets, options: CaptureOptions, resources?: Resources): void;
+	abstract processFrame(frameElement: Element, pageData: PageData, options: CaptureOptions, resources?: Resources, frameWindowId?: string, frameData?: FrameData): void;
+	abstract processScript(element: Element, resourceURL: string, options: CaptureOptions, charset: string, batchRequest: BatchRequest, resources?: Resources): Promise<void>;
+	abstract processWorklet(scriptElement: HTMLScriptElement, resourceURL: string, workletOptions: unknown, options: CaptureOptions, charset: string, batchRequest: BatchRequest, resources?: Resources): Promise<void>;
+	abstract generateStylesheetContent(stylesheet: CssNode, options: CaptureOptions): string;
 	abstract getAdditionalPageData(doc: Document, content: string, resources: Resources): AdditionalPageData;
 	abstract setMetaCSP(metaElement: HTMLMetaElement): void;
 	abstract removeUnusedStylesheets(doc: Document): void;
-	abstract groupDuplicateFonts(stylesheets: Stylesheets, fonts: Resources["fonts"], options: any): void;
+	abstract groupDuplicateFonts(stylesheets: Stylesheets, fonts: Resources["fonts"], options: CaptureOptions): void;
 	abstract groupDuplicateImages(doc: Document, stylesheets: Stylesheets, styles: Map<Element, DeclarationList>, images: Map<number, BinaryResource>): void;
 
-	async processPageResources(doc: Document, baseURI: string, options: any, resources: Resources, batchRequest: BatchRequest): Promise<void> {
+	async processPageResources(doc: Document, baseURI: string, options: CaptureOptions, resources: Resources, batchRequest: BatchRequest): Promise<void> {
 		const processAttributeArgs: [string, string, boolean?][] = [
 			["link[href][rel*=\"icon\"]", "href", true],
 			["object[type=\"image/svg+xml\"], object[type=\"image/svg-xml\"], object[data*=\".svg\"]", "data"],
@@ -190,7 +189,7 @@ abstract class ProcessorHelperCommon {
 		}
 	}
 
-	async processXLinks(resourceElements: NodeListOf<Element>, doc: Document, baseURI: string, options: any, batchRequest: BatchRequest, attributeName: string): Promise<void> {
+	async processXLinks(resourceElements: NodeListOf<Element>, doc: Document, baseURI: string, options: CaptureOptions, batchRequest: BatchRequest, attributeName: string): Promise<void> {
 		await Promise.all(Array.from(resourceElements).map(async resourceElement => {
 			let originalResourceURL = resourceElement.getAttribute(attributeName);
 			if (originalResourceURL == null) {
@@ -244,7 +243,7 @@ abstract class ProcessorHelperCommon {
 		}));
 	}
 
-	async processStylesheet(cssRules: List<CssNodeProbe>, baseURI: string, options: any, resources: Resources, batchRequest: BatchRequest, fontFaceInvalid = false): Promise<void> {
+	async processStylesheet(cssRules: List<CssNodeProbe>, baseURI: string, options: CaptureOptions, resources: Resources, batchRequest: BatchRequest, fontFaceInvalid = false): Promise<void> {
 		const promises = [];
 		const removedRules = [];
 		const processorHelper = this;
@@ -290,7 +289,7 @@ abstract class ProcessorHelperCommon {
 		}
 	}
 
-	async processSrcset(resourceElements: NodeListOf<Element>, baseURI: string, options: any, resources: Resources, batchRequest: BatchRequest): Promise<void> {
+	async processSrcset(resourceElements: NodeListOf<Element>, baseURI: string, options: CaptureOptions, resources: Resources, batchRequest: BatchRequest): Promise<void> {
 		await Promise.all(Array.from(resourceElements).map(async resourceElement => {
 			const originSrcset = resourceElement.getAttribute("srcset");
 			const srcset = util.parseSrcset(originSrcset);
@@ -342,7 +341,7 @@ abstract class ProcessorHelperCommon {
 		}
 	}
 
-	async resizeCanvasImages(doc: Document, canvases: CanvasInfo[], options: any): Promise<void> {
+	async resizeCanvasImages(doc: Document, canvases: CanvasInfo[], options: CaptureOptions): Promise<void> {
 		if (canvases && options.imageReductionFactor > 1) {
 			await Promise.all(canvases.map(async canvasData => {
 				if (canvasData && canvasData.dataURI) {
@@ -364,7 +363,7 @@ abstract class ProcessorHelperCommon {
 		element.style.setProperty("background-attachment", "scroll", "important");
 	}
 
-	async getStylesheetContent(resourceURL: string, options: any, stylesheetReferrer: StylesheetReferrer = {}): Promise<FetchResponse> {
+	async getStylesheetContent(resourceURL: string, options: CaptureOptions, stylesheetReferrer: StylesheetReferrer = {}): Promise<FetchResponse> {
 		const content = await util.getContent(resourceURL, {
 			inline: !options.compressContent,
 			maxResourceSize: options.maxResourceSize,
@@ -405,7 +404,7 @@ abstract class ProcessorHelperCommon {
 		}
 	}
 
-	getLiveStylesheetContent(element: HTMLLinkElement, options: any): string {
+	getLiveStylesheetContent(element: HTMLLinkElement, options: CaptureOptions): string {
 		const linkIndex = element.getAttribute(util.LINK_STYLESHEET_ATTRIBUTE_NAME);
 		if (options.linkStylesheets && linkIndex !== null) {
 			const liveElement: HTMLLinkElement = options.linkStylesheets[Number(linkIndex)];
@@ -817,7 +816,7 @@ function processFontDetails(fontsDetails: FontsDetails, fontContentTypes: Map<st
 	fontsDetails.layers.forEach(layerFontsDetails => processFontDetails(layerFontsDetails, fontContentTypes));
 }
 
-function getUpdatedResourceContent(resourceURL: string, options: any): string {
+function getUpdatedResourceContent(resourceURL: string, options: CaptureOptions): string {
 	if (options.rootDocument && options.updatedResources[resourceURL]) {
 		options.updatedResources[resourceURL].retrieved = true;
 		return options.updatedResources[resourceURL].content;
@@ -915,7 +914,7 @@ function findShortcutIcon(shortcutIcons: HTMLLinkElement[]): HTMLLinkElement {
 	return shortcutIcons[0];
 }
 
-function getStylesheetReferrer(resourceURL: string, options: any): StylesheetReferrer {
+function getStylesheetReferrer(resourceURL: string, options: CaptureOptions): StylesheetReferrer {
 	return (options.stylesheetReferrers && options.stylesheetReferrers.get(normalizeURL(resourceURL))) || {};
 }
 

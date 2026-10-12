@@ -1293,10 +1293,10 @@ function postProcessDoc(doc: Document, markedElements?: Element[] | NodeListOf<E
 	}
 }
 
-function markLinkStylesheets(doc: Document, markedElements: Element[]): Element[] {
-	const linkElements = Array.from(doc.querySelectorAll("link[rel*=stylesheet]"));
+function markLinkStylesheets(doc: Document, markedElements: Element[]): HTMLLinkElement[] {
+	const linkElements = Array.from(doc.querySelectorAll<HTMLLinkElement>("link[rel*=stylesheet]"));
 	linkElements.forEach((linkElement, linkIndex) => {
-		linkElement.setAttribute(LINK_STYLESHEET_ATTRIBUTE_NAME, linkIndex as any);
+		linkElement.setAttribute(LINK_STYLESHEET_ATTRIBUTE_NAME, String(linkIndex));
 		markedElements.push(linkElement);
 	});
 	return linkElements;

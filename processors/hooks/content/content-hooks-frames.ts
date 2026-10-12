@@ -23,7 +23,7 @@
  *   Source.
  */
 
-import type { FontFaceData, WorkletData } from "./../../../core/types.ts";
+import type { CaptureOptions, FontFaceData, WorkletData } from "./../../../core/types.ts";
 
 const LOAD_DEFERRED_CONTENT_START_EVENT = "single-file-load-deferred-content-start";
 const LOAD_DEFERRED_CONTENT_END_EVENT = "single-file-load-deferred-content-end";
@@ -116,7 +116,7 @@ function getStylesheetText(element: HTMLStyleElement): string {
 	return text;
 }
 
-function loadDeferredContentStart(options: any): void {
+function loadDeferredContentStart(options: CaptureOptions): void {
 	if (options.loadDeferredContentBlockCookies) {
 		document.dispatchEvent(new CustomEvent(BLOCK_COOKIES_START_EVENT));
 	}
@@ -134,7 +134,7 @@ function loadDeferredContentStart(options: any): void {
 	}
 }
 
-function loadDeferredContentEnd(options: any): void {
+function loadDeferredContentEnd(options: CaptureOptions): void {
 	if (options.loadDeferredContentBlockCookies) {
 		document.dispatchEvent(new CustomEvent(BLOCK_COOKIES_END_EVENT));
 	}
@@ -151,7 +151,7 @@ function loadDeferredContentEnd(options: any): void {
 	}
 }
 
-function loadDeferredContentResetZoomLevel(options: any): void {
+function loadDeferredContentResetZoomLevel(options: CaptureOptions): void {
 	if (options.loadDeferredContentKeepZoomLevel) {
 		document.dispatchEvent(new CustomEvent(LOAD_DEFERRED_CONTENT_RESET_ZOOM_LEVEL_EVENT));
 	} else {

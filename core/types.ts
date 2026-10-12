@@ -230,7 +230,7 @@ export interface DocData {
 	fonts: FontFaceData[];
 	worklets: WorkletData[];
 	stylesheets: string[];
-	linkStylesheets: Element[];
+	linkStylesheets: HTMLLinkElement[];
 	images: ImageInfo[];
 	posters: string[];
 	videos: VideoInfo[];

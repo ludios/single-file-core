@@ -77,10 +77,10 @@ import {
 	toDataURI,
 	isLinkElement
 } from "./processor-helper-common.ts";
-import type { FontSource, FontStats, StylesheetReferrer } from "./processor-helper-common.ts";
+import type { FontSource, FontStats } from "./processor-helper-common.ts";
 import { getFontWeight } from "./../helper.ts";
 import type { SrcsetCandidate } from "./../../vendor/html-srcset-parser.js";
-import type { AdditionalPageData, InlineFonts, PageData, Resources, StylesheetInfo, Stylesheets, UsedFont } from "./../types.ts";
+import type { AdditionalPageData, CaptureOptions, InlineFonts, PageData, Resources, StylesheetInfo, StylesheetReferrer, Stylesheets, UsedFont } from "./../types.ts";
 import type { Util } from "./../util.ts";
 import type { BatchRequest } from "./../index.ts";
 
@@ -101,14 +101,14 @@ function getProcessorHelperClass(utilInstance: Util) {
 	const ProcessorHelperCommon = getProcessorHelperCommonClass(util, cssTree);
 
 	return class ProcessorHelper extends ProcessorHelperCommon {
-		async resolveStylesheets(element: HTMLStyleElement | HTMLLinkElement, stylesheetInfo: StylesheetInfo, stylesheets: Stylesheets, baseURI: string, options: any, workStyleElement: HTMLStyleElement): Promise<void> {
+		async resolveStylesheets(element: HTMLStyleElement | HTMLLinkElement, stylesheetInfo: StylesheetInfo, stylesheets: Stylesheets, baseURI: string, options: CaptureOptions, workStyleElement: HTMLStyleElement): Promise<void> {
 			if (isLinkElement(element) && element.charset) {
 				options.charset = element.charset;
 			}
 			await this.resolveStylesheetElement(element, stylesheetInfo, stylesheets, baseURI, options, workStyleElement);
 		}
 
-		async resolveStylesheetElement(element: HTMLStyleElement | HTMLLinkElement, stylesheetInfo: StylesheetInfo, stylesheets: Stylesheets, baseURI: string, options: any, workStyleElement: HTMLStyleElement): Promise<void> {
+		async resolveStylesheetElement(element: HTMLStyleElement | HTMLLinkElement, stylesheetInfo: StylesheetInfo, stylesheets: Stylesheets, baseURI: string, options: CaptureOptions, workStyleElement: HTMLStyleElement): Promise<void> {
 			let stylesheet: cssTree.StyleSheet;
 			stylesheets.set(element, stylesheetInfo);
 			if (!options.inlineStylesheetsRefs.has(element)) {
@@ -140,7 +140,7 @@ function getProcessorHelperClass(utilInstance: Util) {
 			}
 		}
 
-		replaceStylesheets(doc: Document, stylesheets: Stylesheets, options: any): void {
+		replaceStylesheets(doc: Document, stylesheets: Stylesheets, options: CaptureOptions): void {
 			const styleElements = Array.from(doc.querySelectorAll("style")).filter(element => util.isCSSStyleElement(element));
 			styleElements.forEach(element => {
 				const stylesheetInfo = stylesheets.get(element);
@@ -167,7 +167,7 @@ function getProcessorHelperClass(utilInstance: Util) {
 								const styleElement = doc.createElement("style");
 								styleElement.textContent = options.inlineStylesheets.get(stylesheetRefIndex).content;
 								styleElement.setAttribute("media", "not all");
-								styleElement.setAttribute(DUPLICATE_STYLESHEET_ATTRIBUTE_NAME, stylesheetRefIndex);
+								styleElement.setAttribute(DUPLICATE_STYLESHEET_ATTRIBUTE_NAME, String(stylesheetRefIndex));
 								doc.head.appendChild(styleElement);
 							}
 							element.textContent = "/* */";
@@ -210,7 +210,7 @@ function getProcessorHelperClass(utilInstance: Util) {
 			});
 		}
 
-		async resolveImportURLs(stylesheet: cssTree.StyleSheet, baseURI: string, options: any, workStylesheet: HTMLStyleElement, importedStyleSheets: Set<string> = new Set(), stylesheetReferrer?: StylesheetReferrer): Promise<boolean> {
+		async resolveImportURLs(stylesheet: cssTree.StyleSheet, baseURI: string, options: CaptureOptions, workStylesheet: HTMLStyleElement, importedStyleSheets: Set<string> = new Set(), stylesheetReferrer?: StylesheetReferrer): Promise<boolean> {
 			let importFound: boolean;
 			this.removeIgnoredPreludeRules(stylesheet);
 			this.resolveStylesheetURLs(stylesheet, baseURI, workStylesheet, stylesheetReferrer, options.stylesheetReferrers);
@@ -228,7 +228,6 @@ function getProcessorHelperClass(utilInstance: Util) {
 							// ignored
 						}
 						if (testValidURL(resourceURL) && !importedStyleSheets.has(resourceURL)) {
-							options.inline = true;
 							const content = await this.getStylesheetContent(resourceURL, options, stylesheetReferrer);
 							resourceURL = content.resourceURL;
 							content.data = getUpdatedResourceContent(resourceURL, options) || content.data;
@@ -265,7 +264,7 @@ function getProcessorHelperClass(utilInstance: Util) {
 			return importFound;
 		}
 
-		async resolveLinkStylesheetURLs(element: HTMLLinkElement, resourceURL: string, baseURI: string, options: any, workStylesheet: HTMLStyleElement): Promise<cssTree.StyleSheet> {
+		async resolveLinkStylesheetURLs(element: HTMLLinkElement, resourceURL: string, baseURI: string, options: CaptureOptions, workStylesheet: HTMLStyleElement): Promise<cssTree.StyleSheet> {
 			resourceURL = normalizeURL(resourceURL);
 			if (resourceURL && resourceURL != baseURI && resourceURL != ABOUT_BLANK_URI) {
 				const content = await util.getContent(resourceURL, {
@@ -308,7 +307,7 @@ function getProcessorHelperClass(utilInstance: Util) {
 			}
 		}
 
-		processFrame(frameElement: Element, pageData: PageData, options: any): void {
+		processFrame(frameElement: Element, pageData: PageData, options: CaptureOptions): void {
 			let sandbox = "allow-popups allow-top-navigation-by-user-activation";
 			if (pageData.content.match(NOSCRIPT_TAG_FOUND) || pageData.content.match(CANVAS_TAG_FOUND) || pageData.content.match(SCRIPT_TAG_FOUND) || options.saveRawPage) {
 				sandbox += " allow-scripts allow-modals allow-popups allow-downloads allow-pointer-lock allow-presentation";
@@ -325,7 +324,7 @@ function getProcessorHelperClass(utilInstance: Util) {
 			}
 		}
 
-		async processFont(resourceURL: string, urlNode: cssTree.Url, originalResourceURL: string, baseURI: string, options: any, resources: InlineResources, batchRequest: BatchRequest): Promise<void> {
+		async processFont(resourceURL: string, urlNode: cssTree.Url, originalResourceURL: string, baseURI: string, options: CaptureOptions, resources: InlineResources, batchRequest: BatchRequest): Promise<void> {
 			let { content } = await batchRequest.addURL(resourceURL, {
 				asBinary: true,
 				expectedType: "font",
@@ -346,7 +345,7 @@ function getProcessorHelperClass(utilInstance: Util) {
 			}
 		}
 
-		async processStyle(ruleData: cssTree.CssNode, options: any, resources: InlineResources, batchRequest: BatchRequest): Promise<void> {
+		async processStyle(ruleData: cssTree.CssNode, options: CaptureOptions, resources: InlineResources, batchRequest: BatchRequest): Promise<void> {
 			const urls = getUrlFunctions(ruleData);
 			await Promise.all(urls.map(async urlNode => {
 				const originalResourceURL = urlNode.value;
@@ -368,7 +367,7 @@ function getProcessorHelperClass(utilInstance: Util) {
 			}));
 		}
 
-		async processAttribute(doc: Document, resourceElements: NodeListOf<Element>, attributeName: string, baseURI: string, options: any, expectedType: string, resources: InlineResources, removeElementIfMissing: boolean, batchRequest: BatchRequest): Promise<void> {
+		async processAttribute(doc: Document, resourceElements: NodeListOf<Element>, attributeName: string, baseURI: string, options: CaptureOptions, expectedType: string, resources: InlineResources, removeElementIfMissing: boolean, batchRequest: BatchRequest): Promise<void> {
 			await Promise.all(Array.from(resourceElements).map(async (resourceElement: HTMLElement | SVGElement) => {
 				let resourceURL = resourceElement.getAttribute(attributeName);
 				if (resourceURL != null) {
@@ -475,7 +474,7 @@ function getProcessorHelperClass(utilInstance: Util) {
 			return resource == util.EMPTY_RESOURCE;
 		}
 
-		generateStylesheetContent(stylesheet: cssTree.CssNode, options: any): string {
+		generateStylesheetContent(stylesheet: cssTree.CssNode, options: CaptureOptions): string {
 			let stylesheetContent = cssTree.generate(stylesheet);
 			if (options.saveOriginalURLs) {
 				stylesheetContent = replaceOriginalURLs(stylesheetContent);
@@ -499,7 +498,7 @@ function getProcessorHelperClass(utilInstance: Util) {
 			return {};
 		}
 
-		async processScript(element: Element, resourceURL: string, options: any, charset: string, batchRequest: BatchRequest): Promise<void> {
+		async processScript(element: Element, resourceURL: string, options: CaptureOptions, charset: string, batchRequest: BatchRequest): Promise<void> {
 			let content = getUpdatedResourceContent(resourceURL, options);
 			if (content) {
 				content = await toDataURI(content, "text/javascript", charset);
@@ -524,7 +523,7 @@ function getProcessorHelperClass(utilInstance: Util) {
 			element.setAttribute("src", content);
 		}
 
-		async processWorklet(scriptElement: HTMLScriptElement, resourceURL: string, workletOptions: unknown, options: any, charset: string, batchRequest: BatchRequest): Promise<void> {
+		async processWorklet(scriptElement: HTMLScriptElement, resourceURL: string, workletOptions: unknown, options: CaptureOptions, charset: string, batchRequest: BatchRequest): Promise<void> {
 			let { content } = await batchRequest.addURL(resourceURL, {
 				asBinary: true,
 				charset: charset != UTF8_CHARSET && charset,
@@ -556,7 +555,7 @@ function getProcessorHelperClass(utilInstance: Util) {
 		groupDuplicateImages(): void {
 		}
 
-		groupDuplicateFonts(stylesheets?: Stylesheets, fonts?: InlineFonts, options?: any): void {
+		groupDuplicateFonts(stylesheets?: Stylesheets, fonts?: InlineFonts, options?: CaptureOptions): void {
 			if (options.usedFonts && options.usedFonts.length) {
 				const fontFaces: FontFaceInfo[] = [];
 				const scopeIds = new Map<Element | null, number>();

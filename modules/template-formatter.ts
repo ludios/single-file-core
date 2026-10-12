@@ -26,6 +26,7 @@
 
 import { parse } from "./template-parser.ts";
 import { getContentSize, digest, getValidFilename } from "./../core/helper.ts";
+import type { CaptureOptions } from "./../core/types.ts";
 
 const Blob = globalThis.Blob;
 const URL = globalThis.URL;
@@ -16870,7 +16871,7 @@ enterprisecloud.nu
 
 export { formatFilename, evalTemplate };
 
-async function formatFilename(content: string, doc: Document, options: any): Promise<string> {
+async function formatFilename(content: string, doc: Document, options: CaptureOptions): Promise<string> {
 	let filename = (await evalTemplate(options.filenameTemplate, options, content, doc)) || "";
 	filename = filename.trim();
 	if (options.replaceEmojisInFilename) {
@@ -16909,7 +16910,7 @@ async function formatFilename(content: string, doc: Document, options: any): Pro
 	return filename.trim();
 }
 
-async function evalTemplate(template = "", options: any, content?: string, doc?: Document, context: { dontReplaceSlash?: boolean, currentDate?: Date } = {}): Promise<string> {
+async function evalTemplate(template = "", options: CaptureOptions, content?: string, doc?: Document, context: { dontReplaceSlash?: boolean, currentDate?: Date } = {}): Promise<string> {
 	const { dontReplaceSlash } = context;
 	context.currentDate = new Date();
 	const url = new URL(options.saveUrl || options.url);
@@ -17293,7 +17294,7 @@ async function truncateText(content: string, maxSize: number): Promise<string> {
 	}
 }
 
-function getFilenameExtension(options: any): string {
+function getFilenameExtension(options: CaptureOptions): string {
 	if (options.compressContent) {
 		if (options.selfExtractingArchive) {
 			if (options.extractDataFromPage) {
@@ -17309,45 +17310,16 @@ function getFilenameExtension(options: any): string {
 	}
 }
 
-function getFilteredOptions(options: any): any {
+// Left out of the options a template can read: the live objects and the capture's bookkeeping.
+const TEMPLATE_OMITTED_OPTION_NAMES: readonly (keyof CaptureOptions)[] = ["content", "usedFonts", "extensionScriptFiles", "taskId", "updatedResources", "visitDate", "keepFilename", "insertCanonicalLink", "frames", "win", "doc", "url", "resourceReferrer", "baseURI", "rootDocument", "fontTests", "canvases", "fonts", "worklets", "stylesheets", "images", "posters", "generatedDataURIs", "videos", "shadowRoots", "referrer", "adoptedStyleSheets", "tabId", "tabIndex", "saveDate", "saveUrl", "title", "info"];
+
+function getFilteredOptions(options: CaptureOptions): CaptureOptions {
 	const filteredOptions = Object.assign({}, options);
-	delete filteredOptions.content;
-	delete filteredOptions.usedFonts;
-	delete filteredOptions.extensionScriptFiles;
-	delete filteredOptions.taskId;
-	delete filteredOptions.updatedResources;
-	delete filteredOptions.visitDate;
-	delete filteredOptions.keepFilename;
-	delete filteredOptions.insertCanonicalLink;
-	delete filteredOptions.frames;
-	delete filteredOptions.win;
-	delete filteredOptions.doc;
-	delete filteredOptions.url;
-	delete filteredOptions.resourceReferrer;
-	delete filteredOptions.baseURI;
-	delete filteredOptions.rootDocument;
-	delete filteredOptions.fontTests;
-	delete filteredOptions.canvases;
-	delete filteredOptions.fonts;
-	delete filteredOptions.worklets;
-	delete filteredOptions.stylesheets;
-	delete filteredOptions.images;
-	delete filteredOptions.posters;
-	delete filteredOptions.generatedDataURIs;
-	delete filteredOptions.videos;
-	delete filteredOptions.shadowRoots;
-	delete filteredOptions.referrer;
-	delete filteredOptions.adoptedStyleSheets;
-	delete filteredOptions.tabId;
-	delete filteredOptions.tabIndex;
-	delete filteredOptions.saveDate;
-	delete filteredOptions.saveUrl;
-	delete filteredOptions.title;
-	delete filteredOptions.info;
+	TEMPLATE_OMITTED_OPTION_NAMES.forEach(name => delete filteredOptions[name]);
 	return filteredOptions;
 }
 
-function optionsToText(options: any): string {
+function optionsToText(options: CaptureOptions): string {
 	const csv = [];
 	for (const key in options) {
 		const value = options[key];

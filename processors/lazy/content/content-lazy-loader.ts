@@ -27,6 +27,7 @@ import {
 	LAZY_SRC_ATTRIBUTE_NAME,
 	SINGLE_FILE_UI_ELEMENT_CLASS
 } from "./../../../core/helper.ts";
+import type { CaptureOptions } from "./../../../core/types.ts";
 const helper = {
 	LAZY_SRC_ATTRIBUTE_NAME,
 	SINGLE_FILE_UI_ELEMENT_CLASS
@@ -70,7 +71,7 @@ export {
 	resetZoomLevel
 };
 
-async function process(options: any): Promise<void> {
+async function process(options: CaptureOptions): Promise<void> {
 	if (document.documentElement) {
 		timeouts.clear();
 		const bodyHeight = document.body ? Math.max(document.body.scrollHeight, document.documentElement.scrollHeight) : document.documentElement.scrollHeight;
@@ -85,11 +86,11 @@ async function process(options: any): Promise<void> {
 	}
 }
 
-function resetZoomLevel(options: any): void {
+function resetZoomLevel(options: CaptureOptions): void {
 	hooksFrames.loadDeferredContentResetZoomLevel(options);
 }
 
-function triggerLazyLoading(options: any): Promise<void> {
+function triggerLazyLoading(options: CaptureOptions): Promise<void> {
 	idleTimeoutCalls = 0;
 	waitDeadline = Date.now() + options.loadDeferredContentMaxIdleTime * MAX_WAIT_IDLE_TIMES;
 	return new Promise(async resolve => { // eslint-disable-line  no-async-promise-executor
@@ -172,12 +173,12 @@ function triggerLazyLoading(options: any): Promise<void> {
 	});
 }
 
-async function deferLazyLoadEnd(observer: MutationObserver, options: any, resolve: () => void): Promise<void> {
+async function deferLazyLoadEnd(observer: MutationObserver, options: CaptureOptions, resolve: () => void): Promise<void> {
 	await setAsyncTimeout("loadTimeout", () => lazyLoadEnd(observer, options, resolve), options.loadDeferredContentMaxIdleTime);
 }
 
 // each event pushes the end back, but never past the deadline of the wait
-async function deferForceLazyLoadEnd(observer: MutationObserver, options: any, resolve: () => void): Promise<void> {
+async function deferForceLazyLoadEnd(observer: MutationObserver, options: CaptureOptions, resolve: () => void): Promise<void> {
 	const delay = Math.min(options.loadDeferredContentMaxIdleTime * 10, Math.max(waitDeadline - Date.now(), 0));
 	await setAsyncTimeout("maxTimeout", async () => {
 		await clearAsyncTimeout("loadTimeout");
@@ -185,7 +186,7 @@ async function deferForceLazyLoadEnd(observer: MutationObserver, options: any, r
 	}, delay);
 }
 
-async function lazyLoadEnd(observer: MutationObserver, options: any, resolve: () => void): Promise<void> {
+async function lazyLoadEnd(observer: MutationObserver, options: CaptureOptions, resolve: () => void): Promise<void> {
 	await clearAsyncTimeout("idleTimeout");
 	hooksFrames.loadDeferredContentEnd(options);
 	await setAsyncTimeout("endTimeout", async () => {

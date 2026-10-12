@@ -38,7 +38,7 @@ import {
 	getShadowRoot,
 	initUserScriptHandler
 } from "./../../../core/helper.ts";
-import type { FrameData } from "./../../../core/types.ts";
+import type { CaptureOptions, FrameData, FrameTree } from "./../../../core/types.ts";
 
 const helper = {
 	ON_BEFORE_CAPTURE_EVENT_NAME,
@@ -73,8 +73,6 @@ const JSON = globalThis.JSON;
 const DOMParser = globalThis.DOMParser;
 
 type FrameElement = Element & { contentDocument: Document, contentWindow: Window & typeof globalThis, scrolling?: string };
-// Frames in deepest-first order, with a session ID for cleanup
-type FrameTree = FrameData[] & { sessionId?: string };
 // This window's state for a frame tree traversal
 interface Session {
 	frames?: FrameData[];
@@ -89,7 +87,7 @@ interface FrameTreeMessage {
 	method?: string;
 	sessionId: string;
 	windowId?: string;
-	options?: unknown;
+	options?: CaptureOptions;
 	scrolling?: string;
 	waitForFrames?: boolean;
 	frames?: FrameData[];
@@ -189,7 +187,7 @@ async function onMessage(event: MessageEvent): Promise<void> {
 	}
 }
 
-function getAsync(options: any): Promise<FrameTree> {
+function getAsync(options: CaptureOptions): Promise<FrameTree> {
 	return new Promise<FrameTree>((resolve, reject) => {
 		const sessionId = getNewSessionId();
 		options = JSON.parse(JSON.stringify(options));
@@ -206,7 +204,7 @@ function getAsync(options: any): Promise<FrameTree> {
 	});
 }
 
-function getSync(options: any): FrameTree {
+function getSync(options: CaptureOptions): FrameTree {
 	const sessionId = getNewSessionId();
 	options = JSON.parse(JSON.stringify(options));
 	sessions.set(sessionId, {
@@ -222,7 +220,7 @@ function getSync(options: any): FrameTree {
 
 function cleanup(sessionId: string): void {
 	sessions.delete(sessionId);
-	cleanupRequest({ windowId, sessionId, options: { sessionId } });
+	cleanupRequest({ windowId, sessionId });
 }
 
 function getNewSessionId(): string {
@@ -323,7 +321,7 @@ function initResponse(message: FrameTreeMessage): void {
 	}
 }
 
-function processFrames(doc: Document, options: any, parentWindowId: string, sessionId: string, waitForFrames: boolean): void {
+function processFrames(doc: Document, options: CaptureOptions, parentWindowId: string, sessionId: string, waitForFrames: boolean): void {
 	const frameElements = getFrames(doc);
 	processFramesAsync(doc, frameElements, options, parentWindowId, sessionId, waitForFrames);
 	if (frameElements.length) {
@@ -331,7 +329,7 @@ function processFrames(doc: Document, options: any, parentWindowId: string, sess
 	}
 }
 
-function processFramesAsync(doc: Document, frameElements: FrameElement[], options: any, parentWindowId: string, sessionId: string, waitForFrames: boolean): void {
+function processFramesAsync(doc: Document, frameElements: FrameElement[], options: CaptureOptions, parentWindowId: string, sessionId: string, waitForFrames: boolean): void {
 	const frames: FrameData[] = [];
 	let requestTimeouts;
 	if (sessions.get(sessionId)) {
@@ -360,7 +358,7 @@ function processFramesAsync(doc: Document, frameElements: FrameElement[], option
 	delete doc.documentElement.dataset.requestedFrameId;
 }
 
-function processFramesSync(doc: Document, frameElements: FrameElement[], options: any, parentWindowId: string, sessionId: string, waitForFrames: boolean): void {
+function processFramesSync(doc: Document, frameElements: FrameElement[], options: CaptureOptions, parentWindowId: string, sessionId: string, waitForFrames: boolean): void {
 	const frames: FrameData[] = [];
 	frameElements.forEach((frameElement, frameIndex) => {
 		const windowId = parentWindowId + WINDOW_ID_SEPARATOR + frameIndex;
@@ -432,7 +430,7 @@ function getFrameFallback(sessionId: string, windowId: string): FrameData | unde
 	}
 }
 
-function getSrcdocFrameData(frameElement: FrameElement, windowId: string, options: any, sessionId: string): FrameData | undefined {
+function getSrcdocFrameData(frameElement: FrameElement, windowId: string, options: CaptureOptions, sessionId: string): FrameData | undefined {
 	const srcdoc = frameElement.getAttribute("srcdoc");
 	if (srcdoc) {
 		try {
@@ -501,7 +499,7 @@ function sendMessage(targetWindow: Window, message: FrameTreeMessage, useChannel
 	}
 }
 
-function getFrameData(document: Document, win: Window & typeof globalThis, windowId: string, options: any, scrolling: string): FrameData {
+function getFrameData(document: Document, win: Window & typeof globalThis, windowId: string, options: CaptureOptions, scrolling: string): FrameData {
 	const docData = helper.preProcessDoc(document, win, options);
 	const content = helper.serialize(document);
 	helper.postProcessDoc(document, docData.markedElements, docData.invalidElements);

@@ -28,6 +28,7 @@
 //   - a var() fallback is one raw token, so a list in it was pushed as a single mangled name and
 //     the families it holds were dropped
 import * as cssTree from "../../vendor/css-tree.js";
+import type { UsedFont } from "../../core/types.ts";
 
 // the module reaches core/helper.ts, which pulls in the frame hooks, and those install themselves
 // against window and document as they are evaluated: the stubs go in before the dynamic import
@@ -215,7 +216,7 @@ const STYLE_RULES = "p{font-family:\"Probe\"}q{font-family:\"Slanted\"}s{font-fa
 
 function runStyles(usedFonts: string[][]): string[] {
 	const stylesheet = cssTree.parse(STYLE_FACES + STYLE_RULES) as cssTree.StyleSheet;
-	removeUnusedFonts(createStubDocument(), [{ stylesheet }], [], { usedFonts });
+	removeUnusedFonts(createStubDocument(), [{ stylesheet }], [], { usedFonts: usedFonts as UsedFont[] });
 	const kept = [];
 	stylesheet.children.forEach(ruleData => {
 		if (ruleData.type == "Atrule" && ruleData.name == "font-face") {
@@ -498,7 +499,7 @@ function runSources(faces: string, text: string, usedFonts = [["subset", "400", 
 
 function runFaces(source: string, text: string, usedFonts: string[][], property: string, usedFontsCharacters?: any[]): string[] {
 	const stylesheet = cssTree.parse(source) as cssTree.StyleSheet;
-	removeUnusedFonts(createStubDocument(text), [{ stylesheet }], [], { usedFonts, usedFontsCharacters });
+	removeUnusedFonts(createStubDocument(text), [{ stylesheet }], [], { usedFonts: usedFonts as UsedFont[], usedFontsCharacters });
 	const kept = [];
 	stylesheet.children.forEach(ruleData => {
 		if (ruleData.type == "Atrule" && ruleData.name == "font-face") {

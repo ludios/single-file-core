@@ -102,6 +102,11 @@ const Node_ELEMENT_NODE = 1;
 const Node_TEXT_NODE = 3;
 const Node_COMMENT_NODE = 8;
 
+// The attribute the capture marks elements whose whitespace is significant with.
+interface MinifierOptions {
+	PRESERVED_SPACE_ELEMENT_ATTRIBUTE_NAME: string;
+}
+
 const modules = [
 	collapseBooleanAttributes,
 	mergeTextNodes,
@@ -115,7 +120,7 @@ export {
 	process
 };
 
-function process(doc: Document, options: any): void {
+function process(doc: Document, options: MinifierOptions): void {
 	removeEmptyInlineElements(doc);
 	const nodesWalker = (doc.createTreeWalker as any)(doc.documentElement, NodeFilter_SHOW_ALL, null, false);
 	let node = nodesWalker.nextNode();
@@ -150,7 +155,7 @@ function mergeTextNodes(node: any): void {
 	}
 }
 
-function collapseWhitespace(node: any, options: any): void {
+function collapseWhitespace(node: any, options: MinifierOptions): void {
 	if (node.nodeType == Node_TEXT_NODE) {
 		let element = node.parentElement;
 		const spacePreserved = element.getAttribute(options.PRESERVED_SPACE_ELEMENT_ATTRIBUTE_NAME) == "";
