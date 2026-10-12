@@ -8,6 +8,8 @@
 		"target": "esnext",
 		"lib": ["esnext", "dom"],
 		"types": ["deno"],
+		// the suites import happy-dom the Deno way
+		"paths": { "npm:happy-dom@20.14.5": ["./node_modules/happy-dom"] },
 
 		"noEmit": true,
 		"skipLibCheck": true,
