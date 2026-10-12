@@ -77,6 +77,7 @@ const SELECTED_CONTENT_ATTRIBUTE_NAME = "data-" + SINGLE_FILE_PREFIX + "selected
 const INVALID_ELEMENT_ATTRIBUTE_NAME = "data-" + SINGLE_FILE_PREFIX + "invalid-element";
 const ASYNC_SCRIPT_ATTRIBUTE_NAME = "data-" + SINGLE_FILE_PREFIX + "async-script";
 const CUSTOM_STYLESHEET_ATTRIBUTE_NAME = "data-" + SINGLE_FILE_PREFIX + "custom-stylesheet";
+const DARK_READER_STYLESHEET_MARKER = "#__darkreader";
 const FLOW_ELEMENTS_SELECTOR = "*:not(base):not(link):not(meta):not(noscript):not(script):not(style):not(template):not(title)";
 const KEPT_TAG_NAMES = ["NOSCRIPT", "DISABLED-NOSCRIPT", "META", "LINK", "STYLE", "TITLE", "TEMPLATE", "SOURCE", "OBJECT", "SCRIPT", "HEAD", "BODY"];
 const INVOKABLE_ELEMENTS_SELECTOR = "[popover][id], dialog[id]";
@@ -201,6 +202,7 @@ export {
 	PRESERVED_SPACE_ELEMENT_ATTRIBUTE_NAME,
 	REMOVED_CONTENT_ATTRIBUTE_NAME,
 	CUSTOM_STYLESHEET_ATTRIBUTE_NAME,
+	DARK_READER_STYLESHEET_MARKER,
 	HIDDEN_CONTENT_ATTRIBUTE_NAME,
 	HIDDEN_FRAME_ATTRIBUTE_NAME,
 	IMAGE_ATTRIBUTE_NAME,
@@ -321,7 +323,41 @@ function initDoc(doc: Document): void {
 	});
 }
 
+// the stylesheets of Dark Reader in the document and in its shadow roots: those of its style
+// elements, and the adopted ones, which it opens with a rule naming it
+function getDarkReaderStyleSheets(doc: Document): CSSStyleSheet[] {
+	const sheets: CSSStyleSheet[] = [];
+	[doc, ...getShadowRoots(doc.documentElement)].forEach((root: Document | ShadowRoot) => {
+		root.querySelectorAll<HTMLStyleElement>("style.darkreader").forEach(styleElement => {
+			if (styleElement.sheet) {
+				sheets.push(styleElement.sheet);
+			}
+		});
+		Array.from(root.adoptedStyleSheets || []).forEach(sheet => {
+			const firstRule = sheet.cssRules[0] as CSSStyleRule;
+			if (firstRule && firstRule.selectorText && firstRule.selectorText.startsWith(DARK_READER_STYLESHEET_MARKER)) {
+				sheets.push(sheet);
+			}
+		});
+	});
+	return sheets;
+}
+
+// preProcessDocAsDisplayed with the stylesheets of Dark Reader off meanwhile when its theme is to
+// be left out of the saved page, so that the page is measured as it is without the theme: which
+// elements are hidden, which fonts are used, what color is behind a canvas. They are on again
+// before this returns, within the same task, so the page is never painted without them
 function preProcessDoc(doc: Document, win: any, options: any): any {
+	const sheets = options.removeDarkReader && doc.documentElement ? getDarkReaderStyleSheets(doc).filter(sheet => !sheet.disabled) : [];
+	sheets.forEach(sheet => sheet.disabled = true);
+	try {
+		return preProcessDocAsDisplayed(doc, win, options);
+	} finally {
+		sheets.forEach(sheet => sheet.disabled = false);
+	}
+}
+
+function preProcessDocAsDisplayed(doc: Document, win: any, options: any): any {
 	doc.querySelectorAll("noscript:not([" + DISABLED_NOSCRIPT_ATTRIBUTE_NAME + "])").forEach(element => {
 		element.setAttribute(DISABLED_NOSCRIPT_ATTRIBUTE_NAME, element.textContent);
 		element.textContent = "";

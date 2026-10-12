@@ -229,6 +229,10 @@ class Runner {
 			this.markedElements = docData.markedElements;
 			this.invalidElements = docData.invalidElements;
 		}
+		if (this.options.removeDarkReader) {
+			this.options.adoptedStyleSheets = removeDarkReaderStylesheets(this.options.adoptedStyleSheets);
+			(this.options.shadowRoots || []).forEach(shadowRoot => shadowRoot.adoptedStyleSheets = removeDarkReaderStylesheets(shadowRoot.adoptedStyleSheets));
+		}
 		if (this.options.saveRawPage && !this.options.removeFrames) {
 			this.options.frames = [];
 		}
@@ -472,16 +476,18 @@ const SHADOWROOT_SERIALIZABLE = "shadowrootserializable";
 const SLOT_NAME_PREFIX = "single-file-slot-";
 const UNASSIGNED_SLOT_NAME = SLOT_NAME_PREFIX + "unassigned";
 const SLOT_NAME_SEPARATOR = "-";
-// Dark Reader themes a page by adding to it rather than editing it: a style element of class
-// "darkreader" after each stylesheet, a meta element naming its instance, data-darkreader-*
-// attributes, --darkreader-* custom properties in style attributes, and after each adopted
-// stylesheet one of its own, which opens with a rule naming it. The page's own stylesheets are left
-// as they are, so dropping all of it saves the page as it is without the extension. The lock meta
-// of a site that opts out of the theme is the site's own and stays.
-const DARK_READER_ELEMENTS_SELECTOR = ".darkreader, #dark-reader-svg, meta[name=darkreader]";
+// Dark Reader themes a page by adding to it: a style element of class "darkreader" after each
+// stylesheet, a meta element naming its instance, data-darkreader-* attributes, --darkreader-*
+// custom properties in style attributes, and after each adopted stylesheet one of its own, which
+// opens with a rule naming it. The page's own stylesheets are left as they are, so dropping all of
+// it saves the page as it is without the extension, except for the content of a theme-color meta,
+// which it edits in place. A site's own dark mode built on the Dark Reader library adds the same
+// and goes the same way; the lock meta a site writes to opt out of the theme is the site's own and
+// stays. Each element of the theme has a second class or an id, and only those are matched, so an
+// element a page names "darkreader" itself stays too.
+const DARK_READER_ELEMENTS_SELECTOR = ".darkreader[class*=\"darkreader-\"], #dark-reader-style, #dark-reader-svg, meta[name=darkreader]";
 const DARK_READER_ATTRIBUTE_PREFIX = "data-darkreader-";
 const DARK_READER_PROPERTY_PREFIX = "--darkreader-";
-const DARK_READER_STYLESHEET_MARKER = "#__darkreader__adoptedOverride";
 const SCRIPT_OPTIONS = "data-single-file-options";
 const JAVASCRIPT_URI_PROTOCOL = "javascript:";
 const DISABLED_SCRIPT_URI = "javascript:void(0)";
@@ -873,10 +879,9 @@ class Processor {
 				}
 			});
 		}
-		const adoptedStyleSheets = removeDarkReaderStylesheets(this.options.adoptedStyleSheets, this.options);
-		if (adoptedStyleSheets && adoptedStyleSheets.length) {
+		if (this.options.adoptedStyleSheets && this.options.adoptedStyleSheets.length) {
 			const styleElement = this.doc.createElement("style");
-			styleElement.textContent = adoptedStyleSheets.join("\n");
+			styleElement.textContent = this.options.adoptedStyleSheets.join("\n");
 			this.doc.body.appendChild(styleElement);
 		}
 	}
@@ -1610,9 +1615,8 @@ class Processor {
 						if (shadowRootData.serializable) {
 							templateElement.setAttribute(SHADOWROOT_SERIALIZABLE, shadowRootData.serializable);
 						}
-						const adoptedStyleSheets = removeDarkReaderStylesheets(shadowRootData.adoptedStyleSheets, options);
-						if (adoptedStyleSheets && adoptedStyleSheets.length) {
-							adoptedStyleSheets.forEach(stylesheetContent => {
+						if (shadowRootData.adoptedStyleSheets && shadowRootData.adoptedStyleSheets.length) {
+							shadowRootData.adoptedStyleSheets.forEach(stylesheetContent => {
 								const styleElement = doc.createElement("style");
 								styleElement.textContent = stylesheetContent;
 								templateElement.appendChild(styleElement);
@@ -1665,23 +1669,26 @@ class Processor {
 	}
 
 	removeDarkReaderContents(): void {
-		this.doc.querySelectorAll(DARK_READER_ELEMENTS_SELECTOR).forEach(element => element.remove());
-		this.doc.querySelectorAll("*").forEach(element => {
-			element.getAttributeNames().forEach(name => {
-				if (name.startsWith(DARK_READER_ATTRIBUTE_PREFIX)) {
-					element.removeAttribute(name);
+		const darkReaderElements = this.doc.querySelectorAll(DARK_READER_ELEMENTS_SELECTOR);
+		if (darkReaderElements.length) {
+			darkReaderElements.forEach(element => element.remove());
+			this.doc.querySelectorAll("*").forEach(element => {
+				element.getAttributeNames().forEach(name => {
+					if (name.startsWith(DARK_READER_ATTRIBUTE_PREFIX)) {
+						element.removeAttribute(name);
+					}
+				});
+			});
+			this.doc.querySelectorAll("[style*=\"" + DARK_READER_PROPERTY_PREFIX + "\"]").forEach(element => {
+				const declarationList = cssTree.parse(element.getAttribute("style"), { context: "declarationList" });
+				declarationList.children = declarationList.children.filter(declaration => !(declaration.type == "Declaration" && declaration.property.startsWith(DARK_READER_PROPERTY_PREFIX)));
+				if (declarationList.children.isEmpty) {
+					element.removeAttribute("style");
+				} else {
+					element.setAttribute("style", cssTree.generate(declarationList));
 				}
 			});
-		});
-		this.doc.querySelectorAll("[style*=\"" + DARK_READER_PROPERTY_PREFIX + "\"]").forEach(element => {
-			const declarationList = cssTree.parse(element.getAttribute("style"), { context: "declarationList" });
-			declarationList.children = declarationList.children.filter(declaration => !(declaration.type == "Declaration" && declaration.property.startsWith(DARK_READER_PROPERTY_PREFIX)));
-			if (declarationList.children.isEmpty) {
-				element.removeAttribute("style");
-			} else {
-				element.setAttribute("style", cssTree.generate(declarationList));
-			}
-		});
+		}
 	}
 
 	removeUnusedStyles(): void {
@@ -2051,10 +2058,10 @@ function nameAssignedElements(hostElement: Element): Map<string, number[]> {
 	return splitSlots;
 }
 
-// the adopted stylesheets of a document or of a shadow root, without those Dark Reader adopted
-// next to them when the theme is to be left out
-function removeDarkReaderStylesheets(stylesheets: string[], options: any): string[] {
-	return options.removeDarkReader && stylesheets ? stylesheets.filter(cssText => !cssText.startsWith(DARK_READER_STYLESHEET_MARKER)) : stylesheets;
+// the adopted stylesheets of a document or of a shadow root without those of Dark Reader. An entry
+// is what the page gave replace() or replaceSync(), so not always a string
+function removeDarkReaderStylesheets(stylesheets: any[]): any[] {
+	return stylesheets && stylesheets.filter(cssText => typeof cssText != "string" || !cssText.startsWith(util.DARK_READER_STYLESHEET_MARKER));
 }
 
 function getManifestOptions(options: any): any {
