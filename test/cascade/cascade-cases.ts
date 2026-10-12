@@ -25,7 +25,7 @@ const specificity: Case[] = [
 	{ name: "SP-where-zero :where() adds nothing", html: page("p:where(#t, .c){color:red}p{color:green}", T) },
 	{ name: "SP-forgiving-invalid-zero an invalid item in :is() counts zero", html: page(":is(.c, #t:bogus){color:red}p.c{color:green}", T) },
 	{ name: "SP-webkit-any :-webkit-any() is a flat pseudo-class", html: page(":-webkit-any(#t){color:red}p.c{color:green}", T) },
-	{ name: "SP-clamp-255 specificity components clamp at 255", html: page(".a".repeat(300) + "{color:red}" + ".a".repeat(256) + "{color:green}", "<p id=\"t\" class=\"a\">t</p>"), known: "Blink clamps each specificity component at 255, so 300 classes tie with 256 and the later rule wins; the pass counts without a bound" },
+	{ name: "SP-clamp-255 specificity components clamp at 255", html: page(".a".repeat(300) + "{color:red}" + ".a".repeat(256) + "{color:green}", "<p id=\"t\" class=\"a\">t</p>") },
 	{ name: "SP-clamp-no-carry clamping does not carry into the next component", html: page("#t{color:green}" + ".a".repeat(256) + "{color:red}", "<p id=\"t\" class=\"a\">t</p>") },
 	{ name: "SP-root-vs-html :root beats html", html: page(":root{color:green}html{color:red}", T) },
 	{ name: "SP-attr-id an attribute selector on id is a class", html: page("#t{color:green}[id=t][id=t][id=t]{color:red}", T) },

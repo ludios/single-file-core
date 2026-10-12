@@ -8,6 +8,8 @@
 // save, because pseudo-element and shadow-host selectors never enter an element's cascade in the pass
 // (css-corpus/tmp-aster/specificity/ renders the same before and after in Chromium, Firefox and WebKit),
 // but the values are now the ones the specs give.
+// Each component clamps at 255 as in Chrome (Selectors 4 lets an implementation clamp), also inside
+// an :is() argument before the largest is taken, both measured in Chrome 155.
 import * as cssTree from "../../vendor/css-tree.js";
 import { computeMaxSpecificity } from "../../modules/css-specificity.ts";
 
@@ -37,10 +39,15 @@ const SPEC_CASES = [
 	["::view-transition-group(*)", "0-0-1"], ["::highlight(x)", "0-0-1"], [":not(*)", "0-0-0"],
 	["*|p", "0-0-1"], ["svg|rect", "0-0-1"], ["p:-webkit-autofill", "0-1-1"], ["p::-webkit-scrollbar", "0-0-2"]
 ];
+const CLAMP_CASES = [
+	["300 classes", ".a".repeat(300), "0-255-0"],
+	[":is(300 classes and 2 types, 256 classes and 3 types)", ":is(" + ".a".repeat(300) + " i i, " + ".a".repeat(256) + " i i i)", "0-255-3"]
+];
 
 let failed = false;
 
 [...MDN_EXAMPLES, ...SPEC_CASES].forEach(([selector, expected]) => check(selector, getSpecificity(selector), expected));
+CLAMP_CASES.forEach(([label, selector, expected]) => check(label, getSpecificity(selector), expected));
 
 if (failed) {
 	console.log("FAILED");
