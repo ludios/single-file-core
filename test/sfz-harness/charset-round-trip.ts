@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 /*
  * Copyright 2010-2026 Gildas Lormeau
  * contact : gildas.lormeau <at> gmail.com
@@ -62,7 +63,7 @@ const DISQUALIFIED = [
 
 let failures = 0;
 
-function describe(label) {
+function describe(label: string): { qualifies: boolean, reason?: string, identity?: number, table?: Map<number, number>, points?: string[] } {
 	const points = Array.from(new TextDecoder(label).decode(BYTES));
 	if (points.length != 256) {
 		return { qualifies: false, reason: points.length + " characters" };
@@ -102,7 +103,7 @@ check("every encoding falls on the side of the table §8.4 puts it on, under the
 // §8.4 quotes the extremes of the reverse-table sizes; they bound what an implementation has to
 // carry to support any qualifying charset rather than only the one the reference writer declares
 const qualifying = QUALIFYING.filter(label => described.get(label).qualifies);
-const sizes = qualifying.map(label => [label, described.get(label).table.size]);
+const sizes = qualifying.map(label => [label, described.get(label).table.size] as const);
 const smallest = Math.min(...sizes.map(([, size]) => size));
 const largest = Math.max(...sizes.map(([, size]) => size));
 check("the smallest reverse table is 8 entries, iso-8859-15", smallest == 8 &&
@@ -163,7 +164,7 @@ check("the extractor's characterMap is the derived windows-1252 table plus U+FFF
 console.log(failures ? `\n${failures} check(s) FAILED` : "\nall checks passed");
 Deno.exit(failures ? 1 : 0);
 
-function check(label, condition, detail) {
+function check(label: string, condition: unknown, detail?: string): void {
 	if (!condition) {
 		failures++;
 	}

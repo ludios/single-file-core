@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 import "./dom-stub.ts";
 import { makePageData, makeOptions, runProcess, mulberry32, freezeDate } from "./common.ts";
 import { ZipReader, ZipWriter, BlobReader } from "../../vendor/zip/zip.js";
@@ -9,21 +10,21 @@ const PDF = new TextEncoder().encode("%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n
 
 let failed = false;
 
-function check(label, actual, expected) {
+function check(label: string, actual: any, expected: any): void {
 	const ok = actual === expected;
 	console.log(`${ok ? "PASS" : "FAIL"} ${label}: ${actual}${ok ? "" : " (expected " + expected + ")"}`);
 	failed ||= !ok;
 }
 
-function decodeText(bytes) {
+function decodeText(bytes: Uint8Array): string {
 	return new TextDecoder("windows-1252").decode(bytes);
 }
 
-function decodeReferences(text) {
+function decodeReferences(text: string): string {
 	return text.replace(/&#(\d+);/g, (match, codePoint) => String.fromCodePoint(Number(codePoint)));
 }
 
-function imageResource(url) {
+function imageResource(url: string): any {
 	return { name: "images/0.png", extension: ".png", content: new Uint8Array(1024).fill(0x21), url };
 }
 
@@ -134,12 +135,12 @@ function imageResource(url) {
 	check("ordinary doctype is kept verbatim", decodeText(bytes).startsWith(pageData.doctype), true);
 }
 
-function charsetDeclarationEnd(text) {
+function charsetDeclarationEnd(text: string): number {
 	const index = text.indexOf("<meta charset=");
 	return index == -1 ? -1 : index + text.substring(index).indexOf(">") + 1;
 }
 
-function triggerResource(literals) {
+function triggerResource(literals: string[]): any {
 	const bytes = new Uint8Array(2048).fill(0x21);
 	const encoder = new TextEncoder();
 	let offset = 128;
@@ -150,7 +151,7 @@ function triggerResource(literals) {
 	return { name: "images/trigger.png", extension: ".png", content: bytes };
 }
 
-function countIdentifiers(text) {
+function countIdentifiers(text: string): number {
 	return (text.match(/id=sfz-data|<!--sfz-data/g) || []).length;
 }
 
@@ -239,7 +240,7 @@ function countIdentifiers(text) {
 	check("a relocated archive declares no comment", view.getUint16(bytes.length - 2, true), 0);
 }
 
-function makeNewlinePageData(seed, newlineCount) {
+function makeNewlinePageData(seed: number, newlineCount: number): any {
 	const pageData = makePageData(seed, 4 * 1024);
 	const rand = mulberry32(seed);
 	const newlines = ["\n", "\r", "\r\n"];
@@ -494,7 +495,7 @@ const ALL_FACE_RUNGS = "<!--sfz-data<script<style<noframes<noembed<iframe<xmp<![
 	check("the rung below takes the start-pattern payload", text.includes("<style type=sfz-data id=sfz-data>PK"), true);
 }
 
-function randomPng(seed) {
+function randomPng(seed: number): Uint8Array {
 	const rand = mulberry32(seed);
 	const bytes = new Uint8Array(8 + 25 + 2048 + 12);
 	bytes.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
@@ -537,7 +538,7 @@ for (const seed of [148, 616]) {
 	check("the step off the comment rung takes a usable rung", decodeText(bytes).includes("<script type=sfz-data>"), true);
 }
 
-function readAppendedData(bytes) {
+function readAppendedData(bytes: Uint8Array): { declared?: number, trailing?: number } {
 	const view = new DataView(bytes.buffer, bytes.byteOffset);
 	for (let index = bytes.length - 22; index >= 0; index--) {
 		if (view.getUint32(index, true) == 0x06054b50) {

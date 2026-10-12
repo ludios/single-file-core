@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 // The CSS-removal option runs every declaration through css-tree's lexer and drops the ones it
 // judges invalid. css-tree reports two different failures the same way — a real value mismatch
 // (SyntaxMatchError) and a property it simply has no entry for (SyntaxReferenceError) — so the
@@ -56,13 +57,13 @@ const KNOWN_GOOD = [
 
 let failed = false;
 
-function check(label, actual, expected) {
+function check(label: string, actual: any, expected: any): void {
 	const ok = actual === expected;
 	console.log(`${ok ? "PASS" : "FAIL"} ${label}: ${actual}${ok ? "" : " (expected " + expected + ")"}`);
 	failed ||= !ok;
 }
 
-function isDropped(property, declaration) {
+function isDropped(property: string, declaration: string): boolean {
 	return isUnsupportedPropertyValue(property, cssTree.parse(declaration, { context: "value" }));
 }
 
@@ -108,7 +109,7 @@ check("wrong value reports SyntaxMatchError", wrongValue.error && wrongValue.err
 // whole value, since a function name alone, `-webkit-linear-gradient`, is rejected by every browser.
 const CHROME_SUPPORTS = new Set(["display:-webkit-box", "display:-webkit-inline-box", "-webkit-box-orient:vertical", "background-image:-webkit-linear-gradient(red,blue)"]);
 const originalCSS = globalThis.CSS;
-globalThis.CSS = { supports: (property, value) => CHROME_SUPPORTS.has(property + ":" + value) };
+globalThis.CSS = { supports: (property, value) => CHROME_SUPPORTS.has(property + ":" + value) } as any;
 try {
 	// alive in this browser, and load-bearing
 	check("vendor value kept: display: -webkit-box", validity("display", "-webkit-box"), VALIDITY_VALID);
@@ -132,7 +133,7 @@ check("no browser to ask keeps an unknown property (" + UNKNOWN_PROPERTY + ")", 
 check("no browser to ask keeps a var() value as valid", validity("color", "var(--x, red)"), VALIDITY_VALID);
 check("a broken escape is invalid everywhere", validity("color", "re\\d"), VALIDITY_INVALID);
 
-function validity(property, declaration) {
+function validity(property: string, declaration: string): string {
 	return getValueValidity(property, cssTree.parse(declaration, { context: "value" }));
 }
 

@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 // The compression processor is reached through a whitelist in single-file.ts. An option this
 // module reads but the whitelist omits is undefined at every call site, so the feature works on
 // the multi-page path (which calls createArchive directly) and silently does nothing on every
@@ -25,7 +26,7 @@ const INTERNAL_OPTION_NAMES = [
 
 let failed = false;
 
-function check(label, actual, expected) {
+function check(label: string, actual: any, expected: any): void {
 	const ok = actual === expected;
 	console.log(`${ok ? "PASS" : "FAIL"} ${label}: ${actual}${ok ? "" : " (expected " + expected + ")"}`);
 	failed ||= !ok;

@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 // resizeImage() re-encodes a resized image with OffscreenCanvas.convertToBlob, or with a <canvas>
 // and toBlob when OffscreenCanvas is missing or throws (Firefox, #1831). Neither call passed a
 // quality, and the two APIs do not share a default: in Chromium 151, convertToBlob without a quality
@@ -8,24 +9,29 @@
 //
 // There is no canvas in Deno, so this checks the value handed to the encoder on both paths rather
 // than the bytes it would produce.
-globalThis.window = globalThis;
-globalThis.document = {};
-globalThis.Document = class Document { };
-globalThis.MutationObserver = class MutationObserver { observe() { } };
+globalThis.window = globalThis as any;
+globalThis.document = {} as any;
+globalThis.Document = class Document { } as any;
+globalThis.MutationObserver = class MutationObserver { observe() { } } as any;
 
 const calls = [];
 let offscreenCanvasAvailable = true;
 
 globalThis.Image = class Image {
-	set src(value) {
+	declare naturalWidth: number;
+	declare naturalHeight: number;
+	declare onload: () => void;
+	set src(value: string) {
 		this.naturalWidth = 400;
 		this.naturalHeight = 600;
 		Promise.resolve().then(() => this.onload());
 	}
-};
+} as any;
 
 globalThis.OffscreenCanvas = class OffscreenCanvas {
-	constructor(width, height) {
+	declare width: number;
+	declare height: number;
+	constructor(width: number, height: number) {
 		if (!offscreenCanvasAvailable) {
 			throw new Error("OffscreenCanvas is not available");
 		}
@@ -35,19 +41,19 @@ globalThis.OffscreenCanvas = class OffscreenCanvas {
 	getContext() {
 		return { drawImage() { } };
 	}
-	convertToBlob(options) {
+	convertToBlob(options: ImageEncodeOptions): Promise<Blob> {
 		calls.push({ path: "convertToBlob", type: options.type, quality: options.quality, hasQuality: "quality" in options, width: this.width });
 		return Promise.resolve(new Blob(["resized"], { type: options.type }));
 	}
-};
+} as any;
 
-const doc = {
+const doc: any = {
 	createElement() {
 		return {
 			getContext() {
 				return { drawImage() { } };
 			},
-			toBlob(callback, type, ...rest) {
+			toBlob(callback: BlobCallback, type: string, ...rest: any[]): void {
 				calls.push({ path: "toBlob", type, quality: rest[0], hasQuality: rest.length > 0, width: this.width });
 				callback(new Blob(["resized"], { type }));
 			}
@@ -62,7 +68,7 @@ const WEBP_DATA_URI = "data:image/webp;base64,UklGRgAAAABXRUJQVlA4IA==";
 
 let failed = false;
 
-async function lastCall(dataURI, options) {
+async function lastCall(dataURI: string, options: any): Promise<{ call: any, result: string }> {
 	calls.length = 0;
 	const result = await resizeImage(doc, dataURI, options);
 	return { call: calls[calls.length - 1], result };
@@ -101,7 +107,7 @@ if (failed) {
 	console.log("\nall checks passed");
 }
 
-function check(label, actual, expected) {
+function check(label: string, actual: any, expected: any): void {
 	const pass = actual === expected;
 	console.log((pass ? "PASS " : "FAIL ") + label + ": " + JSON.stringify(actual));
 	if (!pass) {

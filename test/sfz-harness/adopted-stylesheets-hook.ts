@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 /*
  * Copyright 2010-2026 Gildas Lormeau
  * contact : gildas.lormeau <at> gmail.com
@@ -127,11 +128,11 @@ firstRoot.adoptedStyleSheets = [sharedSheet];
 const secondHost = new StubElement();
 const secondRoot = secondHost.attachShadow({ mode: "closed" });
 secondRoot.adoptedStyleSheets = [sharedSheet];
-const readsBeforeSharing = globalThis.CSSStyleSheet.reads;
+const readsBeforeSharing = (globalThis.CSSStyleSheet as any).reads;
 const firstAnswer = request(firstHost, firstRoot);
 const secondAnswer = request(secondHost, secondRoot);
 check("a sheet with no recorded text is walked once for two roots",
-	globalThis.CSSStyleSheet.reads - readsBeforeSharing === 1);
+	(globalThis.CSSStyleSheet as any).reads - readsBeforeSharing === 1);
 check("and both roots are answered with its rules",
 	sameStrings(firstAnswer, [".shared { color: olive }"]) && sameStrings(secondAnswer, [".shared { color: olive }"]));
 
@@ -139,10 +140,10 @@ check("and both roots are answered with its rules",
 // recorded text, and dropping the memo with it is what keeps a mutated sheet from being answered
 // with what it used to say
 sharedSheet.insertRule(".added { color: navy }");
-const readsBeforeMutation = globalThis.CSSStyleSheet.reads;
+const readsBeforeMutation = (globalThis.CSSStyleSheet as any).reads;
 const answerAfterMutation = request(firstHost, firstRoot);
 check("mutating the sheet makes the next request walk it again",
-	globalThis.CSSStyleSheet.reads - readsBeforeMutation === 1);
+	(globalThis.CSSStyleSheet as any).reads - readsBeforeMutation === 1);
 check("and the answer carries the added rule",
 	sameStrings(answerAfterMutation, [".shared { color: olive }\n.added { color: navy }"]));
 
@@ -154,27 +155,27 @@ check("and the answer carries the added rule",
 // reproduces it.
 const clearListener = documentListeners.get(CLEAR_EVENT);
 check("the hook listens for the clear event on the document", Boolean(clearListener));
-sharedSheet.editRule(1, ".added { color: maroon }");
-const readsBeforeEdit = globalThis.CSSStyleSheet.reads;
+(sharedSheet as any).editRule(1, ".added { color: maroon }");
+const readsBeforeEdit = (globalThis.CSSStyleSheet as any).reads;
 check("an edit through the CSSOM is served from the memo within a capture",
 	sameStrings(request(firstHost, firstRoot), [".shared { color: olive }\n.added { color: navy }"]) &&
-	globalThis.CSSStyleSheet.reads - readsBeforeEdit === 0);
+	(globalThis.CSSStyleSheet as any).reads - readsBeforeEdit === 0);
 if (clearListener) {
 	clearListener(new globalThis.CustomEvent(CLEAR_EVENT));
 }
-const readsBeforeClear = globalThis.CSSStyleSheet.reads;
+const readsBeforeClear = (globalThis.CSSStyleSheet as any).reads;
 check("clearing the cache makes the next capture walk the sheet again",
 	sameStrings(request(firstHost, firstRoot), [".shared { color: olive }\n.added { color: maroon }"]) &&
-	globalThis.CSSStyleSheet.reads - readsBeforeClear === 1);
-const readsBeforeRecorded = globalThis.CSSStyleSheet.reads;
+	(globalThis.CSSStyleSheet as any).reads - readsBeforeClear === 1);
+const readsBeforeRecorded = (globalThis.CSSStyleSheet as any).reads;
 check("and the text recorded by replaceSync survives the clear",
 	sameStrings(request(openHost, openRoot), [".open { color: red }"]) &&
-	globalThis.CSSStyleSheet.reads - readsBeforeRecorded === 0);
+	(globalThis.CSSStyleSheet as any).reads - readsBeforeRecorded === 0);
 
 console.log(failures ? `\n${failures} check(s) FAILED` : "\nall checks passed");
 Deno.exit(failures ? 1 : 0);
 
-function request(target, listeningRoot) {
+function request(target: any, listeningRoot: any): string[] {
 	let answer;
 	const responseListener = event => answer = event.detail.adoptedStyleSheets;
 	listeningRoot.addEventListener(RESPONSE_EVENT, responseListener);
@@ -183,17 +184,17 @@ function request(target, listeningRoot) {
 	return answer;
 }
 
-function adopt(root, text) {
+function adopt(root: any, text: string): void {
 	const sheet = new globalThis.CSSStyleSheet();
 	sheet.replaceSync(text);
 	root.adoptedStyleSheets = [sheet];
 }
 
-function sameStrings(value, expected) {
+function sameStrings(value: unknown, expected: string[]): boolean {
 	return Array.isArray(value) && value.length === expected.length && value.every((item, index) => item === expected[index]);
 }
 
-function check(label, condition) {
+function check(label: string, condition: unknown): void {
 	if (!condition) {
 		failures++;
 	}
@@ -202,22 +203,22 @@ function check(label, condition) {
 
 // the stub below models only what the hook touches while it installs itself and
 // while it answers one request; it is deliberately not a DOM
-function StubShadowRoot() {
+function StubShadowRoot(): void {
 	this.adoptedStyleSheets = [];
 	this.listeners = new Map();
 }
 
-function StubElement() {
+function StubElement(): void {
 	this.shadowRoot = null;
 	this.listeners = new Map();
 }
 
-function installStubs() {
+function installStubs(): void {
 	// a listener is identified by type, callback AND capture: adding one that is already
 	// registered is a no-op, and removing one with a different capture flag matches nothing.
 	// The stub has to model both, because those are the two rules the cleanup code got wrong
 	const listenerMethods = {
-		addEventListener(type, listener, options) {
+		addEventListener(type: string, listener: (event: any) => void, options?: any): void {
 			const capture = Boolean(options && options.capture);
 			if (!this.listeners.has(type)) {
 				this.listeners.set(type, []);
@@ -227,7 +228,7 @@ function installStubs() {
 				listeners.push({ listener, capture, once: Boolean(options && options.once) });
 			}
 		},
-		removeEventListener(type, listener, options) {
+		removeEventListener(type: string, listener: (event: any) => void, options?: any): void {
 			const capture = Boolean(options && options.capture);
 			const listeners = this.listeners.get(type) || [];
 			const index = listeners.findIndex(entry => entry.listener === listener && entry.capture === capture);
@@ -235,7 +236,7 @@ function installStubs() {
 				listeners.splice(index, 1);
 			}
 		},
-		dispatchEvent(event) {
+		dispatchEvent(event: any): boolean {
 			event.currentTarget = this;
 			(this.listeners.get(event.type) || []).slice().forEach(entry => {
 				if (entry.once) {
@@ -246,7 +247,7 @@ function installStubs() {
 			event.currentTarget = null;
 			return true;
 		},
-		listenerCount(type) {
+		listenerCount(type: string): number {
 			return (this.listeners.get(type) || []).length;
 		}
 	};
@@ -266,36 +267,40 @@ function installStubs() {
 	// walks it, and insertRule exists so the hook's own invalidation can be exercised
 	const sheetRules = new WeakMap();
 	class StubCSSStyleSheet {
-		replaceSync(text) {
+		declare static reads: number;
+		replaceSync(text: string): void {
 			sheetRules.set(this, [text]);
 		}
-		insertRule(rule) {
+		insertRule(rule: string): void {
 			sheetRules.set(this, (sheetRules.get(this) || []).concat(rule));
 		}
 		// a CSSOM edit the hook does not patch, such as a rule's style being set
-		editRule(index, cssText) {
+		editRule(index: number, cssText: string): void {
 			sheetRules.get(this)[index] = cssText;
 		}
-		get cssRules() {
+		get cssRules(): { cssText: string }[] {
 			StubCSSStyleSheet.reads++;
 			return (sheetRules.get(this) || []).map(cssText => ({ cssText }));
 		}
 	}
 	StubCSSStyleSheet.reads = 0;
 
-	globalThis.Element = StubElement;
-	globalThis.CSSStyleSheet = StubCSSStyleSheet;
+	globalThis.Element = StubElement as any;
+	globalThis.CSSStyleSheet = StubCSSStyleSheet as any;
 	globalThis.CustomEvent = class CustomEvent {
-		constructor(type, init = {}) {
+		declare type: string;
+		declare detail: any;
+		declare bubbles: boolean;
+		constructor(type: string, init: any = {}) {
 			this.type = type;
 			this.detail = init.detail;
 			this.bubbles = Boolean(init.bubbles);
 		}
-	};
-	globalThis.Event = class Event { constructor(type) { this.type = type; } };
-	globalThis.UIEvent = globalThis.Event;
-	globalThis.screen = { width: 0, height: 0 };
-	globalThis.MutationObserver = class MutationObserver { observe() { } };
+	} as any;
+	globalThis.Event = class Event { declare type: string; constructor(type: string) { this.type = type; } } as any;
+	globalThis.UIEvent = globalThis.Event as any;
+	globalThis.screen = { width: 0, height: 0 } as any;
+	globalThis.MutationObserver = class MutationObserver { observe() { } } as any;
 	globalThis.fetch = () => Promise.reject(new Error("the hook test makes no request"));
 	globalThis.document = {
 		addEventListener(type, listener) {
@@ -306,5 +311,5 @@ function installStubs() {
 		querySelectorAll: () => [],
 		documentElement: {},
 		fonts: { add() { }, delete() { }, clear() { }, forEach() { } }
-	};
+	} as any;
 }

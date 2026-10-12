@@ -1,6 +1,7 @@
+// Model-output: Claude Opus 5.5
 import { makePageData, makeOptions, runProcess, mulberry32 } from "./common.ts";
 
-function storedResource(name, literals) {
+function storedResource(name: string, literals: string[]): any {
 	const rand = mulberry32(0xbeef);
 	const bytes = new Uint8Array(Math.max(4096, 256 + literals.length * 512)).map(() => (rand() * 256) | 0);
 	const encoder = new TextEncoder();
@@ -14,7 +15,7 @@ function storedResource(name, literals) {
 
 let failed = false;
 
-function check(label, actual, expected) {
+function check(label: string, actual: any, expected: any): void {
 	const ok = actual === expected;
 	console.log(`${ok ? "PASS" : "FAIL"} ${label}: ${actual}${ok ? "" : " (expected " + expected + ")"}`);
 	failed ||= !ok;

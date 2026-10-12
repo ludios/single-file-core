@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 // The router picks the page a multi-page archive opens on. Nothing drove it until this file: the
 // function is inlined into the archive as source text, so it only ever ran inside a saved page,
 // and the suites around it checked what the packager WROTE rather than what a reader would see.
@@ -79,7 +80,7 @@ Deno.exit(failed ? 1 : 0);
 // the router reads its world out of globalThis and renders through the two functions it is given,
 // so a stub of each is enough to see the page it chose. Only what the first render touches is
 // stubbed here; navigation, scroll restoration and link marking read more of the DOM than this
-async function open(bytes, hash = "") {
+async function open(bytes: Uint8Array<ArrayBuffer>, hash = ""): Promise<string> {
 	let displayed;
 	installEnvironment(hash);
 	await router(new Blob([bytes]), {
@@ -92,7 +93,7 @@ async function open(bytes, hash = "") {
 	return displayed;
 }
 
-function installEnvironment(hash) {
+function installEnvironment(hash: string): void {
 	// the router asks for web workers, which the archive serves from its own extension URL. There
 	// is no such URL here, so the request is answered with the synchronous codec instead
 	globalThis.zip = { ...zip, configure: options => zip.configure({ ...options, useWebWorkers: false }) };
@@ -103,14 +104,14 @@ function installEnvironment(hash) {
 		querySelectorAll: () => [],
 		querySelector: () => null,
 		getElementById: () => null
-	};
+	} as any;
 	globalThis.history = {
 		state: null,
 		scrollRestoration: "auto",
-		replaceState(state) {
+		replaceState(state: any): void {
 			this.state = state;
 		}
-	};
+	} as any;
 	// Deno defines location as a getter that throws without --location, so it is replaced rather
 	// than assigned
 	Object.defineProperty(globalThis, "location", {
@@ -120,14 +121,14 @@ function installEnvironment(hash) {
 	});
 }
 
-async function makePage(seed, { url, title }) {
+async function makePage(seed: number, { url, title }: { url: string, title: string }): Promise<any> {
 	const pageData = makePageData(seed, 2 * 1024);
 	pageData.title = title;
 	const { bytes } = await runProcess(pageData, makeOptions({ url }));
 	return { url, title, getData: async () => bytes };
 }
 
-function packagerOptions(overrides = {}) {
+function packagerOptions(overrides: any = {}): any {
 	return {
 		selfExtractingArchive: true,
 		extractDataFromPage: true,
@@ -136,7 +137,7 @@ function packagerOptions(overrides = {}) {
 	};
 }
 
-function check(label, actual, expected) {
+function check(label: string, actual: any, expected: any): void {
 	const ok = actual === expected;
 	console.log(`${ok ? "PASS" : "FAIL"} ${label}: ${actual}${ok ? "" : " (expected " + expected + ")"}`);
 	failed ||= !ok;

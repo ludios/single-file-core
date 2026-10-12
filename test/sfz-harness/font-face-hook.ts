@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 /*
  * Copyright 2010-2026 Gildas Lormeau
  * contact : gildas.lormeau <at> gmail.com
@@ -55,7 +56,7 @@ let failures = 0, base64Encodings = 0;
 installStubs();
 const NativeFontFace = globalThis.FontFace;
 new Function(stripTypeScriptTypes(await Deno.readTextFile(HOOK_PATH)))();
-const { getFontsData, getWorkletsData } = await import(HOOKS_FRAMES_PATH);
+const { getFontsData, getWorkletsData } = await import(HOOKS_FRAMES_PATH as any);
 
 check("the hook replaces FontFace", globalThis.FontFace !== NativeFontFace);
 check("the replaced FontFace still looks native",
@@ -82,7 +83,7 @@ check("no face is reported before one is created", getFontsData().length === 0);
 // text was drawn at another size. Measured on 2026-10-04 in Chromium 151, Firefox 153 and WebKit 26.5
 // with css-corpus/tmp-aster/fontface/size-adjust-probe.mjs.
 {
-	new globalThis.FontFace("Adjusted", "url(font.woff2)", { sizeAdjust: "90%" });
+	new globalThis.FontFace("Adjusted", "url(font.woff2)", { sizeAdjust: "90%" } as FontFaceDescriptors);
 	const detail = getFontData("\"Adjusted\"");
 	check("size-adjust is reported", detail && detail["size-adjust"] === "90%");
 }
@@ -139,13 +140,13 @@ check("no face is reported before one is created", getFontsData().length === 0);
 		}
 		return results;
 	};
-	Array.prototype.toJSON = function () { return "[" + this.join(",") + "]"; };
+	(Array.prototype as any).toJSON = function () { return "[" + this.join(",") + "]"; };
 	const fontsData = getFontsData();
 	Array.from = from;
 	if (descriptor) {
 		Object.defineProperty(Array.prototype, "toJSON", descriptor);
 	} else {
-		delete Array.prototype.toJSON;
+		delete (Array.prototype as any).toJSON;
 	}
 	check("the faces are reported when the page replaces Array.from and defines Array.prototype.toJSON",
 		Array.isArray(fontsData) && fontsData.some(fontData => fontData["font-family"] === "\"Goudy Bookletter 1911\""));
@@ -174,7 +175,7 @@ check("a document without the page-world hook reports no face", getFontsData(new
 
 {
 	check("no worklet is reported before one is added", getWorkletsData().length === 0);
-	globalThis.CSS.paintWorklet.addModule("worklet.js", { credentials: "include" });
+	(globalThis.CSS as any).paintWorklet.addModule("worklet.js", { credentials: "include" });
 	const worklets = getWorkletsData();
 	check("a worklet is reported with its resolved URL and its options",
 		worklets.length === 1 && worklets[0].moduleURL === "https://example.com/dir/worklet.js" && worklets[0].options.credentials === "include");
@@ -183,15 +184,15 @@ check("a document without the page-world hook reports no face", getFontsData(new
 console.log(failures ? `\n${failures} check(s) FAILED` : "\nall checks passed");
 Deno.exit(failures ? 1 : 0);
 
-function getFontData(family) {
+function getFontData(family: string): any {
 	return getFontsData().find(fontData => fontData["font-family"] === family);
 }
 
-function sameKeys(object, keys) {
+function sameKeys(object: object, keys: string[]): boolean {
 	return Object.keys(object).sort().join() === keys.slice().sort().join();
 }
 
-function check(label, condition) {
+function check(label: string, condition: unknown): void {
 	if (!condition) {
 		failures++;
 	}
@@ -201,9 +202,21 @@ function check(label, condition) {
 // the stub models only what the hook touches while it installs itself and while it reports a face,
 // and a document that calls its listeners, so that a request is answered synchronously the way a
 // browser answers it; it is deliberately not a DOM
-function installStubs() {
+function installStubs(): void {
 	class StubFontFace {
-		constructor(family, source, descriptors = {}) {
+		declare family: string;
+		declare style: string;
+		declare weight: string;
+		declare stretch: string;
+		declare unicodeRange: string;
+		declare featureSettings: string;
+		declare variationSettings: string;
+		declare display: string;
+		declare ascentOverride: string;
+		declare descentOverride: string;
+		declare lineGapOverride: string;
+		declare sizeAdjust: string;
+		constructor(family: string, source: any, descriptors: any = {}) {
 			const parsed = Object.values(descriptors).every(value => value !== "invalid");
 			this.family = parsed ? "\"" + family.replace(/\\/g, "\\\\").replace(/"/g, "\\\"") + "\"" : "";
 			this.style = parsed ? descriptors.style || "normal" : "";
@@ -220,53 +233,59 @@ function installStubs() {
 		}
 	}
 	class StubDocument {
+		declare listeners: Map<string, Set<(event: any) => void>>;
+		declare baseURI: string;
+		declare documentElement: any;
+		declare fonts: any;
 		constructor() {
 			this.listeners = new Map();
 			this.baseURI = "https://example.com/dir/page.html";
 			this.documentElement = {};
 			this.fonts = { add() { }, delete() { return true; }, clear() { }, forEach() { } };
 		}
-		addEventListener(type, listener) {
+		addEventListener(type: string, listener: (event: any) => void): void {
 			if (!this.listeners.has(type)) {
 				this.listeners.set(type, new Set());
 			}
 			this.listeners.get(type).add(listener);
 		}
-		removeEventListener(type, listener) {
+		removeEventListener(type: string, listener: (event: any) => void): void {
 			if (this.listeners.has(type)) {
 				this.listeners.get(type).delete(listener);
 			}
 		}
-		dispatchEvent(event) {
+		dispatchEvent(event: any): boolean {
 			[...(this.listeners.get(event.type) || [])].forEach(listener => listener(event));
 			return true;
 		}
-		querySelectorAll() {
+		querySelectorAll(): any[] {
 			return [];
 		}
 	}
-	function StubElement() { }
+	function StubElement(): void { }
 	StubElement.prototype.attachShadow = function () { return {}; };
-	globalThis.FontFace = StubFontFace;
-	globalThis.Element = StubElement;
-	globalThis.CSSStyleSheet = class CSSStyleSheet { };
-	globalThis.CSS = { paintWorklet: { addModule() { return Promise.resolve(); } } };
+	globalThis.FontFace = StubFontFace as any;
+	globalThis.Element = StubElement as any;
+	globalThis.CSSStyleSheet = class CSSStyleSheet { } as any;
+	globalThis.CSS = { paintWorklet: { addModule() { return Promise.resolve(); } } } as any;
 	globalThis.CustomEvent = class CustomEvent {
-		constructor(type, init = {}) {
+		declare type: string;
+		declare detail: any;
+		constructor(type: string, init: any = {}) {
 			this.type = type;
 			this.detail = init.detail;
 		}
-	};
-	globalThis.Event = class Event { constructor(type) { this.type = type; } };
-	globalThis.UIEvent = globalThis.Event;
-	globalThis.screen = { width: 0, height: 0 };
+	} as any;
+	globalThis.Event = class Event { declare type: string; constructor(type: string) { this.type = type; } } as any;
+	globalThis.UIEvent = globalThis.Event as any;
+	globalThis.screen = { width: 0, height: 0 } as any;
 	globalThis.fetch = () => Promise.reject(new Error("the hook test makes no request"));
 	const btoa = globalThis.btoa;
 	globalThis.btoa = data => {
 		base64Encodings++;
 		return btoa(data);
 	};
-	globalThis.window = globalThis;
-	globalThis.Document = StubDocument;
-	globalThis.document = new StubDocument();
+	globalThis.window = globalThis as any;
+	globalThis.Document = StubDocument as any;
+	globalThis.document = new StubDocument() as any;
 }

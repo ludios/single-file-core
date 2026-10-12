@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 // `core/util.ts` used to trust any Content-Type the server sent and sniff the bytes only when the
 // header was missing or `application/octet-stream`. science.org serves its woff2 files as
 // `text/plain;charset=UTF-8` — 12 of them — and every one was embedded as `data:text/plain`, which
@@ -15,12 +16,12 @@
 import "./dom-stub.ts";
 // util.ts pulls in the page-world hooks, which register a document listener as they are evaluated.
 // None of it is exercised here; the stubs exist so that importing util.ts is possible at all
-globalThis.window = globalThis.window || {};
-globalThis.document = globalThis.document || {};
-globalThis.Document = globalThis.Document || class { };
+globalThis.window = globalThis.window || {} as any;
+globalThis.document = globalThis.document || {} as any;
+globalThis.Document = globalThis.Document || class { } as any;
 globalThis.MutationObserver = globalThis.MutationObserver || class {
 	observe() { }
-};
+} as any;
 const { getInstance } = await import("./../../core/util.ts");
 
 const FONT_URL = "https://example.com/font";
@@ -34,7 +35,7 @@ const NOT_A_TRANSPORT_STREAM = bytes([0x47, 0x53, 0x54, 0x00], 512);
 let failed = false;
 
 // [label, bytes, expectedType, the Content-Type the server sent, the type that must reach the data URI]
-const CASES = [
+const CASES: [string, Uint8Array<ArrayBuffer>, string, string, string][] = [
 	["a woff2 served as text/plain is embedded as font/woff2", WOFF2, "font", "text/plain;charset=UTF-8", "font/woff2"],
 	["a woff2 served as font/woff2 is unchanged", WOFF2, "font", "font/woff2", "font/woff2"],
 	["a woff2 served with no type at all is embedded as font/woff2", WOFF2, "font", undefined, "font/woff2"],
@@ -58,25 +59,25 @@ for (const [label, data, expectedType, sentContentType, expectedContentType] of 
 console.log(failed ? "\nsome checks FAILED" : "\nall checks passed");
 Deno.exit(failed ? 1 : 0);
 
-function fetchContent(data, expectedType, contentType) {
+function fetchContent(data: Uint8Array<ArrayBuffer>, expectedType: string, contentType?: string): Promise<any> {
 	const util = getInstance({
 		fetch: async () => new Response(data, { headers: contentType ? { "content-type": contentType } : {} })
 	});
 	return util.getContent(FONT_URL, { asBinary: true, inline: true, expectedType });
 }
 
-function readDataURIType(dataURI) {
+function readDataURIType(dataURI: string): string {
 	const indexSeparator = dataURI.indexOf(";");
 	return dataURI.substring("data:".length, indexSeparator == -1 ? dataURI.indexOf(",") : indexSeparator);
 }
 
-function bytes(signature, length) {
+function bytes(signature: number[], length: number): Uint8Array<ArrayBuffer> {
 	const value = new Uint8Array(length);
 	value.set(signature);
 	return value;
 }
 
-function check(label, actual, expected) {
+function check(label: string, actual: any, expected: any): void {
 	const ok = actual === expected;
 	console.log(`${ok ? "PASS" : "FAIL"} ${label}: ${actual}${ok ? "" : " (expected " + expected + ")"}`);
 	failed ||= !ok;

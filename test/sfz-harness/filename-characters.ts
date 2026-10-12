@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 // getValidFilename replaced each character class with "[X]+", so a RUN collapsed to one character:
 // "C++" was saved as "C＋" and "Really???" as "Really？". The quantifier was inherited rather than
 // chosen — before a842fe1 (issue #1614) there was a single loop mapping every invalid character to
@@ -28,7 +29,7 @@ const CASES = [
 
 let failed = false;
 
-function check(label, actual, expected) {
+function check(label: string, actual: any, expected: any): void {
 	const ok = actual === expected;
 	console.log(`${ok ? "PASS" : "FAIL"} ${label}: ${actual}${ok ? "" : " (expected " + expected + ")"}`);
 	failed ||= !ok;
@@ -66,10 +67,10 @@ check("the exported fallback is the one a missing lookalike takes", getValidFile
 // every consumer reads these from core/helper.ts, which re-exports them from the leaf. That module
 // pulls in the frame hooks, and they install themselves against window and document as they are
 // evaluated, so the stubs go in before this import and not before the one above
-globalThis.window = globalThis;
-globalThis.document = {};
-globalThis.Document = class Document { };
-globalThis.MutationObserver = class MutationObserver { observe() { } };
+globalThis.window = globalThis as any;
+globalThis.document = {} as any;
+globalThis.Document = class Document { } as any;
+globalThis.MutationObserver = class MutationObserver { observe() { } } as any;
 const helper = await import("./../../core/helper.ts");
 check("core/helper.ts re-exports the same function", helper.getValidFilename === getValidFilename, true);
 check("core/helper.ts re-exports the same tables",

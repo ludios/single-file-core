@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 // §8.2 of doc/singlefile-archive.md is a table of byte offsets. Nothing could check it: the
 // specimen it describes is saved from a live URL through the CLI, so it needs a network and a
 // browser and has never existed in this repository. Three of its rows were wrong for an unknown
@@ -13,14 +14,14 @@ const zipScript = await Deno.readTextFile(new URL("../../vendor/zip/zip.min.js",
 
 let failed = false;
 
-function check(label, actual, expected) {
+function check(label: string, actual: any, expected: any): void {
 	const ok = actual === expected;
 	console.log(`${ok ? "PASS" : "FAIL"} ${label}: ${actual}${ok ? "" : " (expected " + expected + ")"}`);
 	failed ||= !ok;
 }
 
 // a two-entry archive, matching the shape §8.2 documents: index.html and manifest.json only
-function makeSpecimenPageData() {
+function makeSpecimenPageData(): any {
 	return {
 		title: "Example Domain",
 		doctype: "<!DOCTYPE html>",

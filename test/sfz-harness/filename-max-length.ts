@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 // formatFilename truncates an over-long filename to filenameMaxLength and then appends an ellipsis
 // and the extension, but the budget it truncated to only ever subtracted the extension. The
 // ellipsis was never counted, so every truncated filename came out over the limit — by one
@@ -11,10 +12,10 @@
 
 // template-formatter.ts reaches core/helper.ts, which pulls in the frame hooks, and those install
 // themselves against window and document as they are evaluated: the stubs go in before the import
-globalThis.window = globalThis;
-globalThis.document = {};
-globalThis.Document = class Document { };
-globalThis.MutationObserver = class MutationObserver { observe() { } };
+globalThis.window = globalThis as any;
+globalThis.document = {} as any;
+globalThis.Document = class Document { } as any;
+globalThis.MutationObserver = class MutationObserver { observe() { } } as any;
 const { formatFilename } = await import("../../modules/template-formatter.ts");
 
 const LONG_TITLE = "a".repeat(400);
@@ -22,13 +23,13 @@ const MULTIBYTE_TITLE = "é".repeat(400);
 
 let failed = false;
 
-function check(label, actual, expected) {
+function check(label: string, actual: any, expected: any): void {
 	const ok = actual === expected;
 	console.log(`${ok ? "PASS" : "FAIL"} ${label}: ${actual}${ok ? "" : " (expected " + expected + ")"}`);
 	failed ||= !ok;
 }
 
-async function format(filenameTemplate, filenameMaxLengthUnit, filenameMaxLength, formatOptions = {}) {
+async function format(filenameTemplate: string, filenameMaxLengthUnit: string, filenameMaxLength: number, formatOptions: any = {}): Promise<string> {
 	return formatFilename("", null, {
 		url: "https://example.com/page",
 		filenameTemplate,
@@ -42,11 +43,11 @@ async function format(filenameTemplate, filenameMaxLengthUnit, filenameMaxLength
 	});
 }
 
-async function getFilename(title, filenameMaxLengthUnit, filenameMaxLength) {
+async function getFilename(title: string, filenameMaxLengthUnit: string, filenameMaxLength: number): Promise<string> {
 	return format(title + ".html", filenameMaxLengthUnit, filenameMaxLength);
 }
 
-async function getSize(title, unit, maxLength) {
+async function getSize(title: string, unit: string, maxLength: number): Promise<number> {
 	const filename = await getFilename(title, unit, maxLength);
 	return unit == "bytes" ? new Blob([filename]).size : filename.length;
 }
@@ -69,7 +70,7 @@ check("a filename at the limit is left alone", await getFilename("a".repeat(187)
 // #1995: the extension was re-derived from the truncated name with a regex matching ONE trailing
 // segment of 3 or 4 characters, so ".u.zip.html" was cut down to ".html" and an archive stopped
 // looking like one. The options say which extension was appended, so the whole chain is kept
-const FORMATS = [
+const FORMATS: [string, any][] = [
 	[".html", {}],
 	[".zip", { compressContent: true }],
 	[".zip.html", { compressContent: true, selfExtractingArchive: true }],

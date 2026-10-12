@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 // Whether an entry is deflated or stored was decided by its extension alone, and the extension is
 // only a guess: core/index.ts takes it from the content type when the type is in its map and from
 // the URL otherwise. CONTENT_TYPE_EXTENSIONS has no entry for text/javascript, so a module served
@@ -32,13 +33,13 @@ const CASES = [
 
 let failed = false;
 
-function check(label, actual, expected) {
+function check(label: string, actual: any, expected: any): void {
 	const ok = actual === expected;
 	console.log(`${ok ? "PASS" : "FAIL"} ${label}: ${actual}${ok ? "" : " (expected " + expected + ")"}`);
 	failed ||= !ok;
 }
 
-async function getEntries(resource, options = {}) {
+async function getEntries(resource: any, options: any = {}): Promise<any[]> {
 	const pageData = {
 		title: "fixture",
 		doctype: "<!DOCTYPE html>",

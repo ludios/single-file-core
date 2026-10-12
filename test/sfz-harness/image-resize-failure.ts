@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 // resizeImage() falls back to a <canvas> and toBlob when OffscreenCanvas is missing or throws. When
 // the encoder fails, toBlob calls back with null, and the callback threw an Error. That throw runs in
 // the callback, which the browser calls later, not in the Promise executor, so it never rejected the
@@ -6,34 +7,37 @@
 //
 // The stub calls back asynchronously, as browsers do. A synchronous call would run inside the
 // executor, where the throw rejects the promise, and the bug would not show.
-globalThis.window = globalThis;
-globalThis.document = {};
-globalThis.Document = class Document { };
-globalThis.MutationObserver = class MutationObserver { observe() { } };
+globalThis.window = globalThis as any;
+globalThis.document = {} as any;
+globalThis.Document = class Document { } as any;
+globalThis.MutationObserver = class MutationObserver { observe() { } } as any;
 
 globalThis.Image = class Image {
-	set src(value) {
+	declare naturalWidth: number;
+	declare naturalHeight: number;
+	declare onload: () => void;
+	set src(value: string) {
 		this.naturalWidth = 400;
 		this.naturalHeight = 600;
 		Promise.resolve().then(() => this.onload());
 	}
-};
+} as any;
 
 globalThis.OffscreenCanvas = class OffscreenCanvas {
 	constructor() {
 		throw new Error("OffscreenCanvas is not available");
 	}
-};
+} as any;
 
 let encoderFails;
 
-const doc = {
+const doc: any = {
 	createElement() {
 		return {
 			getContext() {
 				return { drawImage() { } };
 			},
-			toBlob(callback, type) {
+			toBlob(callback: BlobCallback, type: string): void {
 				setTimeout(() => callback(encoderFails ? null : new Blob(["resized"], { type })), 0);
 			}
 		};
@@ -47,9 +51,9 @@ const TIMEOUT = "timed out";
 
 let failed = false;
 
-async function resize() {
+async function resize(): Promise<string> {
 	let timeoutId;
-	const timeout = new Promise(resolve => timeoutId = setTimeout(() => resolve(TIMEOUT), 2000));
+	const timeout = new Promise<string>(resolve => timeoutId = setTimeout(() => resolve(TIMEOUT), 2000));
 	const result = await Promise.race([resizeImage(doc, WEBP_DATA_URI, { imageReductionFactor: 2 }), timeout]);
 	globalThis.clearTimeout(timeoutId);
 	return result;
@@ -76,7 +80,7 @@ if (failed) {
 	console.log("\nall checks passed");
 }
 
-function check(label, actual, expected) {
+function check(label: string, actual: any, expected: any): void {
 	const pass = actual === expected;
 	console.log((pass ? "PASS " : "FAIL ") + label + ": " + JSON.stringify(actual));
 	if (!pass) {

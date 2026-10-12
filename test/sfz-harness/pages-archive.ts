@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 // createPagesArchive packs several single-page archives into one. Nothing exercised it until this
 // file: the module was reachable only through a crawl, so a change to the folder layout, the
 // manifest, the deduplication or the table of contents broke nothing that anyone ran.
@@ -272,7 +273,7 @@ Deno.exit(failed ? 1 : 0);
 
 // each page of a multi-page archive is a single-page archive, so the fixtures are built by the
 // writer the rest of the harness already covers
-async function makePage(seed, { url, title, originalUrls }) {
+async function makePage(seed: number, { url, title, originalUrls }: { url: string, title: string, originalUrls?: string[] }): Promise<any> {
 	const pageData = makePageData(seed, 2 * 1024);
 	pageData.title = title;
 	const { bytes } = await runProcess(pageData, makeOptions({ url }));
@@ -283,7 +284,7 @@ async function makePage(seed, { url, title, originalUrls }) {
 // a directory record, a name that needs the language encoding flag, a stored entry beside one
 // deflated at the highest level, unix ownership, a non-default version-made-by spec byte, an
 // extra field zip.js does not interpret, and dates outside the one the packager pins on its writer
-async function makeMetadataPage() {
+async function makeMetadataPage(): Promise<any> {
 	const zipWriter = new ZipWriter(new Uint8ArrayWriter(), { lastModDate: SOURCE_DATE });
 	await zipWriter.add("folder/", null, { directory: true, comment: "a folder" });
 	await zipWriter.add("styles.css", new TextReader("body{font-family:serif}"), {
@@ -306,16 +307,16 @@ async function makeMetadataPage() {
 	return { url: "https://example.com/metadata.html", title: "Metadata", getData: async () => bytes };
 }
 
-function dateOf(value) {
+function dateOf(value?: Date): number {
 	return value === undefined ? undefined : value.getTime();
 }
 
-function extraFieldOf(entry) {
+function extraFieldOf(entry: any): string {
 	const value = entry.extraField && entry.extraField.get(0x7777);
 	return value ? value.data.join(",") : undefined;
 }
 
-function packagerOptions(overrides = {}) {
+function packagerOptions(overrides: any = {}): any {
 	return {
 		selfExtractingArchive: true,
 		extractDataFromPage: true,
@@ -324,26 +325,26 @@ function packagerOptions(overrides = {}) {
 	};
 }
 
-async function readArchive(bytes) {
+async function readArchive(bytes: Uint8Array<ArrayBuffer>): Promise<Map<string, any>> {
 	const zipReader = new ZipReader(new BlobReader(new Blob([bytes])));
 	const entries = await zipReader.getEntries();
 	await zipReader.close();
 	return new Map(entries.map(entry => [entry.filename, entry]));
 }
 
-function readEntry(entries, filename) {
+function readEntry(entries: Map<string, any>, filename: string): Promise<string> {
 	return entries.get(filename).getData(new TextWriter());
 }
 
-function readRawData(entry) {
+function readRawData(entry: any): Promise<Uint8Array> {
 	return entry.getData(new Uint8ArrayWriter(), { passThrough: true, checkCrc32: false });
 }
 
-function equalData(dataLeft, dataRight) {
+function equalData(dataLeft: Uint8Array, dataRight: Uint8Array): boolean {
 	return dataLeft.length == dataRight.length && dataLeft.every((value, index) => value == dataRight[index]);
 }
 
-function check(label, actual, expected) {
+function check(label: string, actual: any, expected: any): void {
 	const ok = actual === expected;
 	console.log(`${ok ? "PASS" : "FAIL"} ${label}: ${actual}${ok ? "" : " (expected " + expected + ")"}`);
 	failed ||= !ok;

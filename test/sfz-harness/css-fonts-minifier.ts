@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 // removeUnusedFonts decides which @font-face rules to keep by reading the font-family declarations
 // out of the stylesheets. When a family is written as var(--name), the value has to be resolved
 // first, and the only resolution the module had was getComputedStyle(body).getPropertyValue(name).
@@ -29,10 +30,10 @@ import * as cssTree from "../../vendor/css-tree.js";
 
 // the module reaches core/helper.ts, which pulls in the frame hooks, and those install themselves
 // against window and document as they are evaluated: the stubs go in before the dynamic import
-globalThis.window = globalThis;
-globalThis.document = {};
-globalThis.Document = class Document { };
-globalThis.MutationObserver = class MutationObserver { observe() { } };
+globalThis.window = globalThis as any;
+globalThis.document = {} as any;
+globalThis.Document = class Document { } as any;
+globalThis.MutationObserver = class MutationObserver { observe() { } } as any;
 const { process: removeUnusedFonts } = await import("../../modules/css-fonts-minifier.ts");
 
 const FONT_FACES = `
@@ -211,7 +212,7 @@ const STYLE_FACES = `
 	@font-face{font-family:"Variable";font-stretch:75% 100%;font-style:oblique 0deg 20deg;font-weight:1 999;src:url(v.woff2)}`;
 const STYLE_RULES = "p{font-family:\"Probe\"}q{font-family:\"Slanted\"}s{font-family:\"Upright\"}b{font-family:\"Ranged\"}u{font-family:\"Steep\"}i{font-family:\"Variable\"}";
 
-function runStyles(usedFonts) {
+function runStyles(usedFonts: string[][]): string[] {
 	const stylesheet = cssTree.parse(STYLE_FACES + STYLE_RULES);
 	removeUnusedFonts(createStubDocument(), [{ stylesheet }], [], { usedFonts });
 	const kept = [];
@@ -477,24 +478,24 @@ check("a face is not dropped for the weight its characters were drawn at",
 console.log(failures ? `\n${failures} check(s) FAILED` : "\nall checks passed");
 Deno.exit(failures ? 1 : 0);
 
-function runDrawn(faces, text, usedFontsCharacters, usedFonts = DRAWN_USED_FONTS) {
+function runDrawn(faces: string, text: string, usedFontsCharacters: any[], usedFonts = DRAWN_USED_FONTS): string[] {
 	return runFaces(faces + RANGE_RULES, text, usedFonts, "unicode-range", usedFontsCharacters);
 }
 
-function runWeights(usedFonts) {
+function runWeights(usedFonts: string[][]): string[] {
 	return runFaces(WEIGHT_FACES + WEIGHT_RULES, "", usedFonts, "font-weight");
 }
 
-function runRanges(faces, text, usedFonts = [["subset", "400", "normal", "normal"]]) {
+function runRanges(faces: string, text: string, usedFonts = [["subset", "400", "normal", "normal"]]): string[] {
 	return runFaces(faces + RANGE_RULES, text, usedFonts, "unicode-range");
 }
 
 // faces of one composite member are told apart by their source, not by a range they do not declare
-function runSources(faces, text, usedFonts = [["subset", "400", "normal", "normal"]]) {
+function runSources(faces: string, text: string, usedFonts = [["subset", "400", "normal", "normal"]]): string[] {
 	return runFaces(faces + RANGE_RULES, text, usedFonts, "src");
 }
 
-function runFaces(source, text, usedFonts, property, usedFontsCharacters) {
+function runFaces(source: string, text: string, usedFonts: string[][], property: string, usedFontsCharacters?: any[]): string[] {
 	const stylesheet = cssTree.parse(source);
 	removeUnusedFonts(createStubDocument(text), [{ stylesheet }], [], { usedFonts, usedFontsCharacters });
 	const kept = [];
@@ -510,13 +511,13 @@ function runFaces(source, text, usedFonts, property, usedFontsCharacters) {
 	return kept;
 }
 
-function run({ rules, computed, faces = FONT_FACES, usedFonts = USED_FONTS }) {
+function run({ rules, computed, faces = FONT_FACES, usedFonts = USED_FONTS }: { rules: string, computed?: Record<string, string>, faces?: string, usedFonts?: string[][] }): string[] {
 	const stylesheet = cssTree.parse(faces + rules);
-	const options = { usedFonts };
+	const options: any = { usedFonts };
 	const originalGetComputedStyle = globalThis.getComputedStyle;
 	if (computed) {
 		options.doc = { body: {} };
-		globalThis.getComputedStyle = () => ({ getPropertyValue: name => computed[name] || "" });
+		globalThis.getComputedStyle = () => ({ getPropertyValue: name => computed[name] || "" }) as any;
 	}
 	try {
 		removeUnusedFonts(createStubDocument(), [{ stylesheet }], [], options);
@@ -533,7 +534,7 @@ function run({ rules, computed, faces = FONT_FACES, usedFonts = USED_FONTS }) {
 	return families;
 }
 
-function check(label, actual, expected) {
+function check(label: string, actual: string[], expected: string[]): void {
 	const ok = actual.length == expected.length && actual.every((family, index) => family == expected[index]);
 	if (!ok) {
 		failures++;
@@ -543,7 +544,7 @@ function check(label, actual, expected) {
 
 // the module only reaches the document to borrow a <style> element for unescaping content values
 // and to read the body text, so a full DOM is not needed here
-function createStubDocument(text = "") {
+function createStubDocument(text = ""): any {
 	return {
 		createElement: () => ({ textContent: "", remove() { } }),
 		body: { appendChild() { }, innerText: text }

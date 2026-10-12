@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 // Several @font-face rules that declare the same family with the same style descriptors are one
 // composite face, not a stack where the last rule wins. CSS Fonts 4 §5.2: "When the matched face is
 // a composite face, user agents must use the procedure above on each of the faces in the composite
@@ -33,10 +34,10 @@ import * as cssTree from "../../vendor/css-tree.js";
 
 // helper.ts reaches the frame hooks, which install themselves against window and document as they
 // are evaluated: the stubs go in before the dynamic import
-globalThis.window = globalThis;
-globalThis.document = {};
-globalThis.Document = class Document { };
-globalThis.MutationObserver = class MutationObserver { observe() { } };
+globalThis.window = globalThis as any;
+globalThis.document = {} as any;
+globalThis.Document = class Document { } as any;
+globalThis.MutationObserver = class MutationObserver { observe() { } } as any;
 const { getProcessorHelperCommonClass } = await import("../../core/lib/processor-helper-common.ts");
 
 const ProcessorHelperCommon = getProcessorHelperCommonClass({}, cssTree);
@@ -45,11 +46,12 @@ const ProcessorHelperCommon = getProcessorHelperCommonClass({}, cssTree);
 // under test is which rules survive and which sources each one is handed, so this records that and
 // keeps every rule
 class TestProcessorHelper extends ProcessorHelperCommon {
+	declare processedRules: any[];
 	constructor() {
 		super();
 		this.processedRules = [];
 	}
-	async processFontFaceRule(ruleData, fontInfo) {
+	async processFontFaceRule(ruleData: any, fontInfo: any[]): Promise<boolean> {
 		this.processedRules.push({
 			family: this.getPropertyValue(ruleData, "font-family"),
 			sources: fontInfo.map(source => source.src)
@@ -58,9 +60,9 @@ class TestProcessorHelper extends ProcessorHelperCommon {
 	}
 }
 
-async function runSheets(sources, helper = new TestProcessorHelper()) {
+async function runSheets(sources: string[], helper = new TestProcessorHelper()): Promise<{ processed: any[], remaining: string[][] }> {
 	const stylesheets = new Map(sources.map((css, index) => [index, { stylesheet: cssTree.parse(css) }]));
-	await helper.removeAlternativeFonts({}, stylesheets, new Map(), new Map());
+	await helper.removeAlternativeFonts({} as any, stylesheets, new Map(), new Map());
 	const remaining = sources.map((css, index) => {
 		const sheetSources = [];
 		stylesheets.get(index).stylesheet.children.forEach(ruleData => {
@@ -73,7 +75,7 @@ async function runSheets(sources, helper = new TestProcessorHelper()) {
 	return { processed: helper.processedRules, remaining };
 }
 
-async function run(css) {
+async function run(css: string): Promise<{ processed: any[], remaining: string[] }> {
 	const { processed, remaining } = await runSheets([css]);
 	return { processed, remaining: remaining[0] };
 }
@@ -82,12 +84,12 @@ let failures = 0;
 
 // a rule that was dropped when it should have been kept leaves a hole in the list, and reporting
 // that as a failed comparison is more use than throwing on the way to the assertion
-function sourcesOf(processedRules, index) {
+function sourcesOf(processedRules: any[], index: number): string[] {
 	const rule = processedRules[index];
 	return rule ? rule.sources : null;
 }
 
-function check(label, actual, expected) {
+function check(label: string, actual: any, expected: any): void {
 	const pass = JSON.stringify(actual) == JSON.stringify(expected);
 	console.log((pass ? "PASS " : "FAIL ") + label + ": " + JSON.stringify(actual));
 	if (!pass) {
@@ -131,11 +133,12 @@ check("and the copy kept is the last one, so the repeat still wins", repeatedAro
 // decided by a race: removeAlternativeFonts walks the stylesheets under Promise.all, and whichever
 // reached the rule first used to claim it. This stub stalls one sheet before it gets there.
 class StallingProcessorHelper extends TestProcessorHelper {
-	constructor(stalledSource) {
+	declare stalledSource: string;
+	constructor(stalledSource: string) {
 		super();
 		this.stalledSource = stalledSource;
 	}
-	async processFontFaceRule(ruleData, fontInfo) {
+	async processFontFaceRule(ruleData: any, fontInfo: any[]): Promise<boolean> {
 		if (fontInfo.some(source => source.src.includes(this.stalledSource))) {
 			await new Promise(resolve => setTimeout(resolve, 50));
 		}

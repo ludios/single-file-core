@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 /*
  * Copyright 2010-2026 Gildas Lormeau
  * contact : gildas.lormeau <at> gmail.com
@@ -74,7 +75,7 @@ check("getContent binds its globals locally",
 console.log(failures ? `\n${failures} check(s) FAILED` : "\nall checks passed");
 Deno.exit(failures ? 1 : 0);
 
-function check(label, condition, detail) {
+function check(label: string, condition: unknown, detail?: string): void {
 	if (!condition) {
 		failures++;
 	}

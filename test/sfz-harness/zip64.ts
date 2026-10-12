@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 // §5.7 states that the page.pdf central-record injection applies its accounting to the zip64
 // end of central directory record when one is present, and claimed the combination "has been
 // verified on a forced-zip64 build". No such build existed here: the writer has no zip64 lever
@@ -17,7 +18,7 @@ const EOCD_SIGNATURE = 0x06054b50;
 
 let failed = false;
 
-function check(label, actual, expected) {
+function check(label: string, actual: any, expected: any): void {
 	const ok = actual === expected;
 	console.log(`${ok ? "PASS" : "FAIL"} ${label}: ${actual}${ok ? "" : " (expected " + expected + ")"}`);
 	failed ||= !ok;

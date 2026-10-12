@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 // §5.2 of doc/singlefile-archive.md quantifies what relocating the extra-data element costs. The
 // figures it carried until 2026-09-12 came from two live captures and one fixture, and two of the
 // three did not reconstruct: the paragraph subtracted the 17 bytes of terminator and end tags from
@@ -14,17 +15,19 @@ const END_TAGS_LENGTH = "</body></html>".length;
 
 let failed = false;
 
-function check(label, actual, expected) {
+function check(label: string, actual: any, expected: any): void {
 	const ok = actual === expected;
 	console.log(`${ok ? "PASS" : "FAIL"} ${label}: ${actual}${ok ? "" : " (expected " + expected + ")"}`);
 	failed ||= !ok;
 }
 
-function reservationSize(length) {
+function reservationSize(length: number): number {
 	return Math.ceil(length * 1.01) + 32;
 }
 
-function inspect(bytes) {
+type Inspection = { total: number, element: number, relocated: boolean };
+
+function inspect(bytes: Uint8Array): Inspection {
 	const text = DECODER.decode(bytes);
 	const open = text.indexOf(OPEN_TAG);
 	const firstHeader = text.indexOf("PK\x03\x04");
@@ -35,7 +38,7 @@ function inspect(bytes) {
 	};
 }
 
-async function build(seed, targetLength, overrides) {
+async function build(seed: number, targetLength: number, overrides: any): Promise<{ appended: Inspection, relocated: Inspection, cost: number }> {
 	const restoreDate = freezeDate();
 	const appended = inspect((await runProcess(makePageData(seed, targetLength), makeOptions(overrides))).bytes);
 	const relocated = inspect((await runProcess(makePageData(seed, targetLength), makeOptions({ ...overrides, preventAppendedData: true }))).bytes);
@@ -54,7 +57,7 @@ async function build(seed, targetLength, overrides) {
 for (const [label, seed, targetLength, closeTagLength] of [
 	["comment rung", 1, 64 * 1024, "-->".length],
 	["comment rung, larger", 2, 147 * 1024, "-->".length]
-]) {
+] as const) {
 	const { appended, relocated, cost } = await build(seed, targetLength, {});
 	check(`${label}: the element fits its reservation`, relocated.element <= reservationSize(appended.element), true);
 	check(`${label}: relocates`, relocated.relocated, true);

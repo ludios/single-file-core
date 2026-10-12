@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 // With imageReductionFactor set, resizeImage kept the re-encoded image even when it was larger than
 // the original, so asking for a smaller file could make some images bigger. It happens on small images,
 // where the encoder's fixed overhead outweighs the pixels removed. Measured on 2026-09-27 in Chrome for
@@ -5,31 +6,34 @@
 // e.g. 134 -> 628 bytes) and 6 of 15 on a GitHub repository page (420x420 PNG identicons, about
 // 1.5KB -> 1.9KB) came out larger. Keeping the smaller one saved a further 3.6% and 7.6% of the
 // images' total size. The original is now kept unless the resized image is smaller.
-globalThis.window = globalThis;
-globalThis.document = {};
-globalThis.Document = class Document { };
-globalThis.MutationObserver = class MutationObserver { observe() { } };
+globalThis.window = globalThis as any;
+globalThis.document = {} as any;
+globalThis.Document = class Document { } as any;
+globalThis.MutationObserver = class MutationObserver { observe() { } } as any;
 
 const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
 
 let encodedLength;
 
 globalThis.Image = class Image {
-	set src(value) {
+	declare naturalWidth: number;
+	declare naturalHeight: number;
+	declare onload: () => void;
+	set src(value: string) {
 		this.naturalWidth = 400;
 		this.naturalHeight = 600;
 		Promise.resolve().then(() => this.onload());
 	}
-};
+} as any;
 
 globalThis.OffscreenCanvas = class OffscreenCanvas {
 	getContext() {
 		return { drawImage() { } };
 	}
-	convertToBlob(options) {
+	convertToBlob(options: ImageEncodeOptions): Promise<Blob> {
 		return Promise.resolve(new Blob([new Uint8Array(encodedLength)], { type: options.type }));
 	}
-};
+} as any;
 
 const { resizeImage } = await import("../../core/lib/processor-helper-common.ts");
 
@@ -38,7 +42,7 @@ const ORIGINAL = "data:image/webp;base64," + globalThis.btoa("x".repeat(ORIGINAL
 
 let failed = false;
 
-function unsizedSVGImage() {
+function unsizedSVGImage(): any {
 	const values = new Map();
 	return {
 		namespaceURI: SVG_NAMESPACE,
@@ -49,9 +53,9 @@ function unsizedSVGImage() {
 	};
 }
 
-async function resize(length, element) {
+async function resize(length: number, element?: any): Promise<string> {
 	encodedLength = length;
-	return resizeImage({}, ORIGINAL, { imageReductionFactor: 2 }, element);
+	return resizeImage({} as any, ORIGINAL, { imageReductionFactor: 2 }, element);
 }
 
 {
@@ -78,7 +82,7 @@ if (failed) {
 	console.log("\nall checks passed");
 }
 
-function check(label, actual, expected) {
+function check(label: string, actual: any, expected: any): void {
 	const pass = actual === expected;
 	console.log((pass ? "PASS " : "FAIL ") + label + ": " + JSON.stringify(actual));
 	if (!pass) {

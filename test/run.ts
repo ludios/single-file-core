@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 // Runs every suite under test/, so that adding one means adding a file rather than editing a chain
 // of shell commands. Two failure modes are worth naming, because this exists to remove the first
 // without introducing the second: a suite nobody added to a hand-written list is never run and
@@ -62,7 +63,7 @@ if (failures.length) {
 }
 console.log("all suites passed");
 
-async function findSuites() {
+async function findSuites(): Promise<string[]> {
 	const found = [];
 	for (const directory of SUITE_DIRECTORIES) {
 		const names = [];
@@ -82,7 +83,7 @@ async function findSuites() {
 	return found;
 }
 
-async function runSuite(suite) {
+async function runSuite(suite: string): Promise<{ code: number, ok: boolean, output: string, failedLines: string, passed: number, failed: number }> {
 	const command = new Deno.Command(Deno.execPath(), {
 		// --allow-env is for happy-dom, which pulls ws, whose buffer-util.js reads process.env at
 		// module scope. Nothing in a suite needs it; widen no further than this.
@@ -106,6 +107,6 @@ async function runSuite(suite) {
 	};
 }
 
-function indent(text) {
+function indent(text: string): string {
 	return text.split("\n").map(line => "  " + line).join("\n");
 }

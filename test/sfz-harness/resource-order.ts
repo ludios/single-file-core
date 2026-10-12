@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 // Two captures of an unchanged page produced archives with the same entries in a different order, so
 // an SFZ could never be hashed to answer "did this page change". The names were never the problem:
 // indexResource is assigned synchronously in BatchRequest.run before the first await, in the order the
@@ -20,16 +21,16 @@ import * as cssTree from "../../vendor/css-tree.js";
 
 // helper.ts reaches the frame hooks, which install themselves against window and document as they are
 // evaluated: the stubs go in before the dynamic import
-globalThis.window = globalThis;
-globalThis.document = {};
-globalThis.Document = class Document { };
-globalThis.MutationObserver = class MutationObserver { observe() { } };
+globalThis.window = globalThis as any;
+globalThis.document = {} as any;
+globalThis.Document = class Document { } as any;
+globalThis.MutationObserver = class MutationObserver { observe() { } } as any;
 const { getProcessorHelperClass } = await import("../../core/lib/processor-helper.ts");
 
 const util = {
 	getDoctypeString: () => "<!DOCTYPE html>"
 };
-const ProcessorHelper = getProcessorHelperClass(util, cssTree);
+const ProcessorHelper = (getProcessorHelperClass as any)(util, cssTree);
 const helper = new ProcessorHelper();
 
 const DOC = { head: { querySelector: () => null } };
@@ -38,15 +39,15 @@ let failed = false;
 
 // the keys are the indexResource values the fetches were registered under, the insertion order is the
 // order they came back in
-function resourceMap(entries) {
+function resourceMap(entries: [number, string][]): Map<number, any> {
 	return new Map(entries.map(([indexResource, name]) => [indexResource, { name, content: "" }]));
 }
 
-function emptyResources() {
+function emptyResources(): any {
 	return { cssVariables: new Map(), fonts: new Map(), worklets: new Map(), stylesheets: new Map(), scripts: new Map(), images: new Map(), frames: new Map() };
 }
 
-function namesOf(resources, content) {
+function namesOf(resources: any, content: string): any {
 	return helper.getAdditionalPageData(DOC, content, resources).resources;
 }
 
@@ -102,7 +103,7 @@ if (failed) {
 	console.log("\nall checks passed");
 }
 
-function check(label, actual, expected) {
+function check(label: string, actual: any, expected: any): void {
 	const pass = JSON.stringify(actual) == JSON.stringify(expected);
 	console.log((pass ? "PASS " : "FAIL ") + label + ": " + JSON.stringify(actual));
 	if (!pass) {

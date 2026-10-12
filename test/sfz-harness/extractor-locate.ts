@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 // §4.5's locate step, run against pages the writer produced, with the bootstrap those pages carry.
 // The bootstrap is lifted out of the page text and evaluated here with the globals it binds from
 // globalThis: a happy-dom document parsed from the page, happy-dom's NodeFilter, the vendor
@@ -53,13 +54,14 @@ const PDF = new TextEncoder().encode("%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n
 
 let failed = false;
 
-function check(label, actual, expected) {
+function check(label: string, actual: any, expected: any): void {
 	const ok = actual === expected;
 	console.log(`${ok ? "PASS" : "FAIL"} ${label}: ${actual}${ok ? "" : " (expected " + expected + ")"}`);
 	failed ||= !ok;
 }
 
 class FailingXMLHttpRequest {
+	declare onerror: () => void;
 	open() { }
 	send() {
 		setTimeout(() => this.onerror());
@@ -67,13 +69,13 @@ class FailingXMLHttpRequest {
 	abort() { }
 }
 
-function bootstrapOf(text) {
+function bootstrapOf(text: string): () => Promise<any> {
 	const start = text.indexOf("async function getContent()");
 	const end = text.indexOf(")().then(globalThis.bootstrap)", start);
 	return new Function("return " + text.slice(start, end))();
 }
 
-function parseHTML(text) {
+function parseHTML(text: string): any {
 	const contents = [];
 	const source = text.replace(REGEXP_RAW_TEXT_ELEMENT, (_, startTag, tagName, content, endTag) => {
 		contents.push(content);
@@ -82,14 +84,14 @@ function parseHTML(text) {
 	const document = new window.DOMParser().parseFromString(source, "text/html");
 	const restore = value => value.replace(REGEXP_RAW_TEXT_PLACEHOLDER, (_, index) => contents[index]);
 	document.querySelectorAll(RAW_TEXT_ELEMENTS.join(",")).forEach(element => element.textContent = restore(element.textContent));
-	const walker = document.createTreeWalker(document, window.NodeFilter.SHOW_COMMENT);
+	const walker: any = document.createTreeWalker(document, window.NodeFilter.SHOW_COMMENT);
 	while (walker.nextNode()) {
 		walker.currentNode.data = restore(walker.currentNode.data);
 	}
 	return document;
 }
 
-async function locate(text) {
+async function locate(text: string): Promise<{ blob?: Blob, bytes?: Uint8Array, error?: string }> {
 	const document = parseHTML(text.replace(/\r\n?/g, "\n"));
 	Object.assign(globalThis, { document, NodeFilter: window.NodeFilter, zip: { inflateRaw }, XMLHttpRequest: FailingXMLHttpRequest });
 	const { error: consoleError } = console;
@@ -109,7 +111,7 @@ async function locate(text) {
 	}
 }
 
-function isFilesBytes(recovered, bytes) {
+function isFilesBytes(recovered: Uint8Array, bytes: Uint8Array): boolean {
 	const start = recovered.findIndex(byte => byte != 0);
 	return start > 0 && recovered.length <= bytes.length &&
 		DECODER.decode(recovered.subarray(start, start + 4)) == LOCAL_HEADER &&
@@ -118,13 +120,13 @@ function isFilesBytes(recovered, bytes) {
 
 // a stored resource carrying --> pushes the ZIP region off the comment rung and onto the script
 // element rung, the first element rung of the ladder
-function triggerResource(literal) {
+function triggerResource(literal: string): any {
 	const content = new Uint8Array(2048).fill(0x21);
 	content.set(new TextEncoder().encode(literal), 128);
 	return { name: "images/trigger.png", extension: ".png", content, url: "https://example.com/trigger.png" };
 }
 
-async function page(seed, resources = [], overrides) {
+async function page(seed: number, resources: any[] = [], overrides?: any): Promise<{ bytes: Uint8Array, text: string }> {
 	const pageData = makePageData(seed, 4 * 1024);
 	pageData.resources.images = resources;
 	const { bytes } = await runProcess(pageData, makeOptions(overrides));
@@ -144,7 +146,7 @@ for (const [label, { bytes, text }, appended, expected] of [
 	["element rung", element, "", "region"],
 	["element rung, a comment appended: the element wins", element, "<!--sfz-data-->", "region"],
 	["element rung, a second rung element appended", element, "<script type=sfz-data id=sfz-data></script>", "refused"]
-]) {
+] as const) {
 	const result = await locate(text + appended);
 	if (expected == "region") {
 		check(`${label}: extracts`, result.error, undefined);
@@ -182,13 +184,13 @@ check("padding: no end of central directory record", getPrependedDataLength(regi
 check("padding: a zip64 region", getPrependedDataLength(zip64Region()), SHIFT);
 check("padding: a zip64 record with an extensible data sector", getPrependedDataLength(zip64Region({ extensibleDataLength: 4 })), 0);
 
-function helperOf(source, name) {
+function helperOf(source: string, name: string): (...args: any[]) => any {
 	const start = source.indexOf("\tfunction " + name + "(");
 	const end = source.indexOf("\n\t}\n", start) + 3;
 	return new Function("return " + source.slice(start, end))();
 }
 
-function region({ shift = SHIFT, directorySignature = 0x02014b50 } = {}) {
+function region({ shift = SHIFT, directorySignature = 0x02014b50 } = {}): Uint8Array {
 	const directoryOffset = 10, directoryLength = 46;
 	const bytes = new Uint8Array(directoryOffset + directoryLength + 22);
 	const view = new DataView(bytes.buffer);
@@ -200,7 +202,7 @@ function region({ shift = SHIFT, directorySignature = 0x02014b50 } = {}) {
 	return bytes;
 }
 
-function zip64Region({ extensibleDataLength = 0 } = {}) {
+function zip64Region({ extensibleDataLength = 0 } = {}): Uint8Array {
 	const recordOffset = 10, recordLength = 56 + extensibleDataLength;
 	const locatorOffset = recordOffset + recordLength;
 	const bytes = new Uint8Array(locatorOffset + 20 + 22);

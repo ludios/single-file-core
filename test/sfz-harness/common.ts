@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 import { process } from "../../processors/compression/compression.ts";
 import { configure, ZipWriter, BlobWriter, TextReader } from "../../vendor/zip/zip.js";
 
@@ -28,7 +29,7 @@ export {
 	scanDelimiters
 };
 
-function mulberry32(seed) {
+function mulberry32(seed: number): () => number {
 	let state = seed >>> 0;
 	return () => {
 		state = (state + 0x6D2B79F5) >>> 0;
@@ -39,7 +40,7 @@ function mulberry32(seed) {
 	};
 }
 
-function generateContent(seed, targetLength) {
+function generateContent(seed: number, targetLength: number): string {
 	const rand = mulberry32(seed);
 	const parts = ["seed " + seed];
 	let length = 0;
@@ -57,7 +58,7 @@ function generateContent(seed, targetLength) {
 	return parts.join(" ");
 }
 
-function makePageData(seed, targetLength) {
+function makePageData(seed: number, targetLength: number): any {
 	return {
 		title: "fixture " + seed,
 		doctype: "<!DOCTYPE html>",
@@ -69,7 +70,7 @@ function makePageData(seed, targetLength) {
 	};
 }
 
-function makeOptions(overrides = {}) {
+function makeOptions(overrides: any = {}): any {
 	return {
 		selfExtractingArchive: true,
 		extractDataFromPage: true,
@@ -79,7 +80,7 @@ function makeOptions(overrides = {}) {
 	};
 }
 
-async function runProcess(pageData, options, lastModDate = FIXED_DATE) {
+async function runProcess(pageData: any, options: any, lastModDate = FIXED_DATE): Promise<{ bytes: Uint8Array<ArrayBuffer>, fallbackTag: string, extractionDisabled: boolean }> {
 	const blob = await process(pageData, options, lastModDate);
 	return {
 		bytes: await blobBytes(blob),
@@ -88,26 +89,26 @@ async function runProcess(pageData, options, lastModDate = FIXED_DATE) {
 	};
 }
 
-function freezeDate() {
-	class FrozenDate extends RealDate {
-		constructor(...args) {
+function freezeDate(): () => void {
+	class FrozenDate extends (RealDate as any) {
+		constructor(...args: any[]) {
 			if (args.length) {
 				super(...args);
 			} else {
 				super(FIXED_TIME);
 			}
 		}
-		static now() {
+		static now(): number {
 			return FIXED_TIME;
 		}
 	}
-	globalThis.Date = FrozenDate;
+	globalThis.Date = FrozenDate as any;
 	return () => {
 		globalThis.Date = RealDate;
 	};
 }
 
-async function buildZip(content, { useCompressionStream, level }) {
+async function buildZip(content: string, { useCompressionStream, level }: { useCompressionStream: boolean, level?: number }): Promise<Uint8Array<ArrayBuffer>> {
 	const writer = new ZipWriter(new BlobWriter("application/zip"), {
 		useCompressionStream,
 		level,
@@ -117,18 +118,18 @@ async function buildZip(content, { useCompressionStream, level }) {
 	return blobBytes(await writer.close());
 }
 
-async function blobBytes(blob) {
+async function blobBytes(blob: Blob): Promise<Uint8Array<ArrayBuffer>> {
 	return new Uint8Array(await blob.arrayBuffer());
 }
 
-function sameBytes(a, b) {
+function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
 	if (a.length != b.length) {
 		return false;
 	}
 	return firstDifference(a, b) == -1;
 }
 
-function firstDifference(a, b) {
+function firstDifference(a: Uint8Array, b: Uint8Array): number {
 	const length = Math.min(a.length, b.length);
 	for (let index = 0; index < length; index++) {
 		if (a[index] != b[index]) {
@@ -138,7 +139,7 @@ function firstDifference(a, b) {
 	return a.length == b.length ? -1 : length;
 }
 
-function scanDelimiters(bytes) {
+function scanDelimiters(bytes: Uint8Array): { name: string, index: number }[] {
 	const text = new TextDecoder("windows-1252").decode(bytes);
 	const found = [];
 	for (const [name, regExp] of [

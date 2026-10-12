@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 // imageReductionFactor resized the images fetched from HTML attributes, but not the snapshots SingleFile
 // takes of <canvas> elements: they were saved as full-size PNG, the format where resizing saves the
 // most. A 1200x1300 canvas saved with factor 2 by the CLI was a 1.6MB PNG before and 324KB after.
@@ -6,44 +7,48 @@
 //
 // Processor.loadPage resizes the snapshots before any stage runs, because the sequential tasks,
 // replaceCanvasElements among them, are not awaited.
-globalThis.window = globalThis;
-globalThis.document = {};
-globalThis.Document = class Document { };
-globalThis.MutationObserver = class MutationObserver { observe() { } };
+globalThis.window = globalThis as any;
+globalThis.document = {} as any;
+globalThis.Document = class Document { } as any;
+globalThis.MutationObserver = class MutationObserver { observe() { } } as any;
 
 const widths = [];
 
 globalThis.Image = class Image {
-	set src(value) {
+	declare naturalWidth: number;
+	declare naturalHeight: number;
+	declare onload: () => void;
+	set src(value: string) {
 		this.naturalWidth = 1200;
 		this.naturalHeight = 1300;
 		Promise.resolve().then(() => this.onload());
 	}
-};
+} as any;
 
 globalThis.OffscreenCanvas = class OffscreenCanvas {
-	constructor(width) {
+	declare width: number;
+	constructor(width: number) {
 		this.width = width;
 	}
 	getContext() {
 		return { drawImage() { } };
 	}
-	convertToBlob(options) {
+	convertToBlob(options: ImageEncodeOptions): Promise<Blob> {
 		widths.push(this.width);
 		return Promise.resolve(new Blob(["resized"], { type: options.type }));
 	}
-};
+} as any;
 
 const cssTree = await import("../../vendor/css-tree.js");
 const { getProcessorHelperClass } = await import("../../core/lib/processor-helper.ts");
-const ProcessorHelper = getProcessorHelperClass({}, cssTree);
+const ProcessorHelper = (getProcessorHelperClass as any)({}, cssTree);
 const helper = new ProcessorHelper();
 
 const PNG_DATA_URI = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB";
 
 let failed = false;
 
-function canvases() {
+function canvases(): any[] {
 	return [{ dataURI: PNG_DATA_URI, backgroundColor: "red" }, { blank: true }, {}];
 }
 
@@ -84,7 +89,7 @@ if (failed) {
 	console.log("\nall checks passed");
 }
 
-function check(label, actual, expected) {
+function check(label: string, actual: any, expected: any): void {
 	const pass = actual === expected;
 	console.log((pass ? "PASS " : "FAIL ") + label + ": " + JSON.stringify(actual));
 	if (!pass) {

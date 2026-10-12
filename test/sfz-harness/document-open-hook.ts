@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 /*
  * Copyright 2010-2026 Gildas Lormeau
  * contact : gildas.lormeau <at> gmail.com
@@ -43,7 +44,7 @@ let failures = 0, mutationObservers = 0, addedListeners = 0;
 const StubDocument = installStubs();
 const { open, write, writeln } = StubDocument.prototype;
 new Function(stripTypeScriptTypes(await Deno.readTextFile(HOOK_PATH)))();
-const document = globalThis.document;
+const document = globalThis.document as any;
 
 check("the hook creates no MutationObserver", mutationObservers === 0);
 check("the hook answers a request once loaded", isAnswered());
@@ -149,7 +150,7 @@ check("the hook answers a request once loaded", isAnswered());
 console.log(failures ? `\n${failures} check(s) FAILED` : "\nall checks passed");
 Deno.exit(failures ? 1 : 0);
 
-function isAnswered() {
+function isAnswered(): boolean {
 	let answered = false;
 	const onResponse = () => answered = true;
 	document.addEventListener(FETCH_SUPPORTED_RESPONSE_EVENT, onResponse);
@@ -158,17 +159,17 @@ function isAnswered() {
 	return answered;
 }
 
-function countAnnouncements(doc) {
+function countAnnouncements(doc: any): () => number {
 	let count = 0;
 	doc.addEventListener(DOCUMENT_OPEN_EVENT, () => count++);
 	return () => count;
 }
 
-function nextMicrotask() {
-	return new Promise(resolve => setTimeout(resolve, 0));
+function nextMicrotask(): Promise<void> {
+	return new Promise<void>(resolve => setTimeout(resolve, 0));
 }
 
-function check(label, condition) {
+function check(label: string, condition: unknown): void {
 	if (!condition) {
 		failures++;
 	}
@@ -178,8 +179,12 @@ function check(label, condition) {
 // the stub models only what the hook touches while it installs itself, and a document whose open(),
 // write() and writeln() follow the rules above; it is deliberately not a DOM
 function installStubs() {
-	class StubDocumentBase {
-		open() {
+	abstract class StubDocumentBase {
+		declare xml: boolean;
+		declare currentScript: any;
+		declare readyState: string;
+		abstract reopen(): void;
+		open(): this {
 			if (this.xml) {
 				const error = new Error("open() is not supported on XML documents");
 				error.name = "InvalidStateError";
@@ -188,19 +193,23 @@ function installStubs() {
 			this.reopen();
 			return this;
 		}
-		write() {
+		write(): void {
 			if (!this.currentScript) {
 				this.reopen();
 			}
 		}
-		writeln() {
+		writeln(): void {
 			this.write();
 		}
-		close() {
+		close(): void {
 			this.readyState = "complete";
 		}
 	}
 	class StubDocument extends StubDocumentBase {
+		declare listeners: Map<string, Set<(event: any) => void>>;
+		declare documentElement: any;
+		declare fonts: any;
+		declare failToListen: boolean;
 		constructor() {
 			super();
 			this.listeners = new Map();
@@ -209,15 +218,15 @@ function installStubs() {
 			this.documentElement = {};
 			this.fonts = { add() { }, delete() { return true; }, clear() { }, forEach() { } };
 		}
-		reopen() {
+		reopen(): void {
 			this.listeners.clear();
 			this.readyState = "loading";
 		}
-		addEventListener(type, listener) {
+		addEventListener(type: string, listener: (event: any) => void): void {
 			if (this.failToListen) {
 				throw new Error("the page broke addEventListener");
 			}
-			if (this == globalThis.document) {
+			if (this == (globalThis.document as any)) {
 				addedListeners++;
 			}
 			if (!this.listeners.has(type)) {
@@ -225,37 +234,39 @@ function installStubs() {
 			}
 			this.listeners.get(type).add(listener);
 		}
-		removeEventListener(type, listener) {
+		removeEventListener(type: string, listener: (event: any) => void): void {
 			if (this.listeners.has(type)) {
 				this.listeners.get(type).delete(listener);
 			}
 		}
-		dispatchEvent(event) {
+		dispatchEvent(event: any): boolean {
 			Array.from(this.listeners.get(event.type) || []).forEach(listener => listener(event));
 			return true;
 		}
-		querySelectorAll() {
+		querySelectorAll(): any[] {
 			return [];
 		}
 	}
-	function StubElement() { }
+	function StubElement(): void { }
 	StubElement.prototype.attachShadow = function () { return {}; };
-	globalThis.Element = StubElement;
-	globalThis.CSSStyleSheet = class CSSStyleSheet { };
+	globalThis.Element = StubElement as any;
+	globalThis.CSSStyleSheet = class CSSStyleSheet { } as any;
 	globalThis.CustomEvent = class CustomEvent {
-		constructor(type, init = {}) {
+		declare type: string;
+		declare detail: any;
+		constructor(type: string, init: any = {}) {
 			this.type = type;
 			this.detail = init.detail;
 		}
-	};
-	globalThis.Event = class Event { constructor(type) { this.type = type; } };
-	globalThis.UIEvent = globalThis.Event;
-	globalThis.screen = { width: 0, height: 0 };
+	} as any;
+	globalThis.Event = class Event { declare type: string; constructor(type: string) { this.type = type; } } as any;
+	globalThis.UIEvent = globalThis.Event as any;
+	globalThis.screen = { width: 0, height: 0 } as any;
 	globalThis.MutationObserver = class MutationObserver {
 		constructor() { mutationObservers++; }
 		observe() { }
-	};
+	} as any;
 	globalThis.fetch = () => Promise.reject(new Error("the hook test makes no request"));
-	globalThis.document = new StubDocument();
+	globalThis.document = new StubDocument() as any;
 	return StubDocument;
 }

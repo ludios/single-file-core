@@ -1,10 +1,11 @@
+// Model-output: Claude Opus 5.5
 import { makePageData, makeOptions, runProcess, freezeDate, buildZip, generateContent, sameBytes, firstDifference } from "./common.ts";
 
 const SEED = 1;
 const SIZE = 512 * 1024;
 let failed = false;
 
-function report(label, ok, detail = "") {
+function report(label: string, ok: boolean, detail = ""): void {
 	console.log(`${ok ? "PASS" : "FAIL"} ${label}${detail ? " — " + detail : ""}`);
 	failed ||= !ok;
 }
@@ -61,7 +62,7 @@ report("no silent store fallback without CompressionStream", !storeFallback, `${
 const levelLever = !storeFallback && !sameBytes(await rawEntryData(outputs[1].bytes), await rawEntryData(outputs[2].bytes));
 console.log(`INFO level lever ${levelLever ? "AVAILABLE (levels produce distinct streams)" : "ABSENT (native streams ignore level; perturbation levers: store/deflate flip + text input tweaks)"}`);
 
-async function rawEntryData(bytes) {
+async function rawEntryData(bytes: Uint8Array<ArrayBuffer>): Promise<Uint8Array> {
 	const { ZipReader, BlobReader, Uint8ArrayWriter } = await import("../../vendor/zip/zip.js");
 	const reader = new ZipReader(new BlobReader(new Blob([bytes])));
 	const [entry] = await reader.getEntries();

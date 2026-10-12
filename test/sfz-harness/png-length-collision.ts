@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 // §5.1: the tEXt "ZIP" chunk's length field is patched after the wrapper test, and a big-endian
 // length can spell a three-byte close pattern in its low three bytes under any top byte below the
 // 0x2D refusal, so every 16 MiB: --> is xx 2D 2D 3E, first at a chunk of exactly 2,960,702 bytes,
@@ -27,13 +28,13 @@ const CRC32_TABLE = new Uint32Array(256).map((_, indexTable) => {
 
 let failed = false;
 
-function check(label, actual, expected) {
+function check(label: string, actual: any, expected: any): void {
 	const ok = actual === expected;
 	console.log(`${ok ? "PASS" : "FAIL"} ${label}: ${actual}${ok ? "" : " (expected " + expected + ")"}`);
 	failed ||= !ok;
 }
 
-function crc32(bytes) {
+function crc32(bytes: Uint8Array): number {
 	let crc = -1;
 	for (const byte of bytes) {
 		crc = (crc >>> 8) ^ CRC32_TABLE[(crc ^ byte) & 0xff];
@@ -41,7 +42,7 @@ function crc32(bytes) {
 	return (crc ^ -1) >>> 0;
 }
 
-function embeddedImage(facePayload) {
+function embeddedImage(facePayload?: string): Uint8Array {
 	const bytes = new Uint8Array(8 + 25 + 512 + 12);
 	bytes.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 	bytes.fill(0x41, 33, 33 + 512);
@@ -51,7 +52,7 @@ function embeddedImage(facePayload) {
 	return bytes;
 }
 
-async function build(imageLength, closePattern, facePayload) {
+async function build(imageLength: number, closePattern: string, facePayload?: string): Promise<any> {
 	const pageData = makePageData(30, 4 * 1024);
 	pageData.resources.images = [{ name: "images/0.png", extension: ".png", content: new Uint8Array(imageLength).fill(0x21), url: "https://example.com/0.png" }];
 	const { bytes } = await runProcess(pageData, makeOptions({ embeddedImage: embeddedImage(facePayload) }));
@@ -75,7 +76,7 @@ async function build(imageLength, closePattern, facePayload) {
 // can move by a quantum of 4 between two sizes, which is what the extra passes absorb. The date
 // is frozen because manifest.json carries the archive time and deflates to a length that moves
 // with its digits, which would make the one-byte controls below measure the clock
-async function steer(target, closePattern, facePayload) {
+async function steer(target: number, closePattern: string, facePayload?: string): Promise<{ imageLength: number, result: any }> {
 	let imageLength = target - 64 * 1024;
 	let result = await build(imageLength, closePattern, facePayload);
 	let passes = 1;
@@ -94,7 +95,7 @@ for (const [label, target, closePattern, facePayload] of [
 	["--> on the comment rung", 0x002D2D3E, "-->"],
 	["--> one family member up, 16 MiB later", 0x012D2D3E, "-->"],
 	["]]> on the CDATA rung", 0x005D5D3E, "]]>", RUNGS_ABOVE_CDATA]
-]) {
+] as const) {
 	const { result } = await steer(target, closePattern, facePayload);
 	if (facePayload) {
 		check(`${label}: the face took the CDATA rung`, result.cdataFace, true);
