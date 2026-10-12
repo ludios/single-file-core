@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 /*
 /*
  * Copyright 2010-2025 Gildas Lormeau
@@ -62,7 +63,7 @@ export {
 	sanitizeSelector,
 };
 
-function sanitizeSelector(selector, docContext) {
+function sanitizeSelector(selector: any, docContext: any): string {
 	if (!docContext.normalizedSelectorText) {
 		docContext.normalizedSelectorText = new WeakMap();
 	}
@@ -79,13 +80,13 @@ function sanitizeSelector(selector, docContext) {
 	return normalized;
 }
 
-function copySelectorNode(node) {
+function copySelectorNode(node: any): any {
 	// A node with no children is a Raw one, which clone would hand back raw where the round-trip
 	// parses it into the selector list the rest of this module walks.
 	return node.children ? cssTree.clone(node) : cssTree.parse(cssTree.generate(node), { context: "selectorList" });
 }
 
-function normalizeSelectorNode(selector) {
+function normalizeSelectorNode(selector: any): void {
 	let current = selector.children.head;
 	while (current) {
 		const next = current.next;
@@ -113,7 +114,7 @@ function normalizeSelectorNode(selector) {
 	}
 }
 
-function removeNode(list, item) {
+function removeNode(list: any, item: any): void {
 	if (item.prev == null || item.prev.data.type == "Combinator" || item.prev.data.type == "WhiteSpace") {
 		list.replace(item, cssTree.parse("*", { context: "selector" }).children.head);
 	} else {
@@ -121,11 +122,11 @@ function removeNode(list, item) {
 	}
 }
 
-function matchUnqueryableAttributeSelector(attributeSelector) {
+function matchUnqueryableAttributeSelector(attributeSelector: any): boolean {
 	return Boolean(attributeSelector.name) && STATE_ATTRIBUTE_NAMES.includes(decodeName(attributeSelector.name.name));
 }
 
-function matchUnqueryablePseudoClass(pseudoClass) {
+function matchUnqueryablePseudoClass(pseudoClass: any): boolean {
 	// A functional pseudo-class is compared by spelling on purpose: css-tree recognises the known
 	// names by spelling too, so it parses the argument of an escaped one as Raw rather than as a
 	// selector list, and reading `:i\73 (…)` as `:is(…)` would hand the rest of the pass an argument

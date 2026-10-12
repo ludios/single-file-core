@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 /*
  * Copyright 2010-2022 Gildas Lormeau
  * contact : gildas.lormeau <at> gmail.com
@@ -35,7 +36,7 @@ export {
 	decodeName
 };
 
-function decodeIdentifier(identifier) {
+function decodeIdentifier(identifier: string): string {
 	if (identifier.indexOf(ESCAPE_CHARACTER) === -1) {
 		return identifier;
 	}
@@ -50,6 +51,6 @@ function decodeIdentifier(identifier) {
 	});
 }
 
-function decodeName(name) {
+function decodeName(name: any): any {
 	return typeof name === "string" ? decodeIdentifier(name).toLowerCase() : name;
 }

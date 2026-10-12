@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 /*
  * Copyright 2010-2022 Gildas Lormeau
  * contact : gildas.lormeau <at> gmail.com
@@ -16869,7 +16870,7 @@ enterprisecloud.nu
 
 export { formatFilename, evalTemplate };
 
-async function formatFilename(content, doc, options) {
+async function formatFilename(content: string, doc: Document, options: any): Promise<string> {
 	let filename = (await evalTemplate(options.filenameTemplate, options, content, doc)) || "";
 	filename = filename.trim();
 	if (options.replaceEmojisInFilename) {
@@ -16908,7 +16909,7 @@ async function formatFilename(content, doc, options) {
 	return filename.trim();
 }
 
-async function evalTemplate(template = "", options, content, doc, context = {}) {
+async function evalTemplate(template = "", options: any, content?: string, doc?: Document, context: { dontReplaceSlash?: boolean, currentDate?: Date } = {}): Promise<string> {
 	const { dontReplaceSlash } = context;
 	context.currentDate = new Date();
 	const url = new URL(options.saveUrl || options.url);
@@ -16990,7 +16991,7 @@ async function evalTemplate(template = "", options, content, doc, context = {}) 
 	if (options.visitDate) {
 		addDateVariables(options.visitDate, "visit-");
 	}
-	const functions = {
+	const functions: Record<string, any> = {
 		"if-empty": (...values) => {
 			const defaultValue = values.pop();
 			const foundValue = values.find(value => value);
@@ -17044,7 +17045,7 @@ async function evalTemplate(template = "", options, content, doc, context = {}) 
 		"encode-base64": value => {
 			// can be replaced with Uint8Array.toBase64() which should already be supported by most browsers
 			// function taken from https://developer.mozilla.org/en-US/docs/Web/API/Window/btoa
-			function bytesToBase64(bytes) {
+			function bytesToBase64(bytes: Uint8Array): string {
 				const binString = Array.from(bytes, (byte) =>
 					String.fromCodePoint(byte),
 				).join("");
@@ -17057,7 +17058,7 @@ async function evalTemplate(template = "", options, content, doc, context = {}) 
 		"decode-base64": value => {
 			// can be replaced with Uint8Array.fromBase64() which should already be supported by most browsers
 			// function taken from https://developer.mozilla.org/en-US/docs/Web/API/Window/btoa
-			function base64ToBytes(base64) {
+			function base64ToBytes(base64: string): Uint8Array {
 				const binString = atob(base64);
 				return Uint8Array.from(binString, (m) => m.codePointAt(0));
 			}
@@ -17083,7 +17084,7 @@ async function evalTemplate(template = "", options, content, doc, context = {}) 
 		"datetime-locale": locales => context.currentDate.toLocaleString(locales),
 		"datetime-custom": (locale, year, month, day, weekday, hour, minute, second, hour12, timeZone, fractionalSecondDigits, timeZoneName, dayPeriod, era, localeMatcher) => {
 			const date = context.currentDate;
-			const options = {};
+			const options: Intl.DateTimeFormatOptions = {};
 			setOption(options, "year", year);
 			setOption(options, "month", month);
 			setOption(options, "day", day);
@@ -17101,7 +17102,7 @@ async function evalTemplate(template = "", options, content, doc, context = {}) 
 			setOption(options, "localeMatcher", localeMatcher);
 			return new Intl.DateTimeFormat(locale, options).format(date);
 
-			function setOption(options, name, value) {
+			function setOption(options: Intl.DateTimeFormatOptions, name: string, value: string): void {
 				if (value == " ") {
 					options[name] = undefined;
 				} else if (value) {
@@ -17178,7 +17179,7 @@ async function evalTemplate(template = "", options, content, doc, context = {}) 
 	result = replaceAll(result, "\\\\>", ">");
 	return result;
 
-	function addDateVariables(date, prefix = "") {
+	function addDateVariables(date: Date, prefix = ""): void {
 		variables[prefix + "datetime-iso"] = { getter: () => date.toISOString() };
 		variables[prefix + "date-iso"] = { getter: () => date.toISOString().split("T")[0] };
 		variables[prefix + "time-iso"] = { getter: () => date.toISOString().split("T")[1].split("Z")[0] };
@@ -17206,7 +17207,7 @@ async function evalTemplate(template = "", options, content, doc, context = {}) 
 	}
 }
 
-function replaceAll(string, search, replacement) {
+function replaceAll(string: string, search: string, replacement: string): string {
 	if (typeof string.replaceAll == "function") {
 		return string.replaceAll(search, replacement);
 	} else {
@@ -17215,7 +17216,7 @@ function replaceAll(string, search, replacement) {
 	}
 }
 
-async function getValue(valueGetter, dontReplaceSlash, replacementCharacter, lengthData) {
+async function getValue(valueGetter: () => any, dontReplaceSlash: boolean, replacementCharacter: string, lengthData: any): Promise<string> {
 	const { maxLength, maxCharLength } = extractMaxLength(lengthData);
 	let value = (await valueGetter()) || "";
 	if (!dontReplaceSlash) {
@@ -17229,7 +17230,7 @@ async function getValue(valueGetter, dontReplaceSlash, replacementCharacter, len
 	return value;
 }
 
-function extractMaxLength(lengthData) {
+function extractMaxLength(lengthData: any): { maxLength?: number, maxCharLength?: number } {
 	if (lengthData) {
 		const { unit, length } = lengthData;
 		let maxLength, maxCharLength;
@@ -17244,7 +17245,7 @@ function extractMaxLength(lengthData) {
 	}
 }
 
-function decode(value) {
+function decode(value: string): string {
 	try {
 		return decodeURI(value);
 		// eslint-disable-next-line no-unused-vars
@@ -17253,7 +17254,7 @@ function decode(value) {
 	}
 }
 
-function getLastSegment(url, replacementCharacter) {
+function getLastSegment(url: URL, replacementCharacter: string): string {
 	let lastSegmentMatch = url.pathname.match(/\/([^/]+)$/),
 		lastSegment = lastSegmentMatch && lastSegmentMatch[0];
 	if (!lastSegment) {
@@ -17275,7 +17276,7 @@ function getLastSegment(url, replacementCharacter) {
 	return lastSegment;
 }
 
-async function truncateText(content, maxSize) {
+async function truncateText(content: string, maxSize: number): Promise<string> {
 	const blob = new Blob([content]);
 	const truncatedBlob = blob.slice(0, maxSize);
 	let result;
@@ -17296,7 +17297,7 @@ async function truncateText(content, maxSize) {
 	}
 }
 
-function getFilenameExtension(options) {
+function getFilenameExtension(options: any): string {
 	if (options.compressContent) {
 		if (options.selfExtractingArchive) {
 			if (options.extractDataFromPage) {
@@ -17312,7 +17313,7 @@ function getFilenameExtension(options) {
 	}
 }
 
-function getFilteredOptions(options) {
+function getFilteredOptions(options: any): any {
 	const filteredOptions = Object.assign({}, options);
 	delete filteredOptions.content;
 	delete filteredOptions.usedFonts;
@@ -17350,7 +17351,7 @@ function getFilteredOptions(options) {
 	return filteredOptions;
 }
 
-function optionsToText(options) {
+function optionsToText(options: any): string {
 	const csv = [];
 	for (const key in options) {
 		const value = options[key];

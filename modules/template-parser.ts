@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 /*
  * Copyright 2010-2022 Gildas Lormeau
  * contact : gildas.lormeau <at> gmail.com
@@ -42,15 +43,15 @@ function peg$subclass(child, parent) {
 	child.prototype = new ctor();
 }
 
-function peg$SyntaxError(message, expected, found, location) {
+function peg$SyntaxError(message: string, expected: any[], found: string, location: any): void {
 	this.message = message;
 	this.expected = expected;
 	this.found = found;
 	this.location = location;
 	this.name = "SyntaxError";
 
-	if (typeof Error.captureStackTrace === "function") {
-		Error.captureStackTrace(this, peg$SyntaxError);
+	if (typeof (Error as any).captureStackTrace === "function") {
+		(Error as any).captureStackTrace(this, peg$SyntaxError);
 	}
 }
 
@@ -163,7 +164,7 @@ peg$SyntaxError.buildMessage = function (expected, found) {
 	return "Expected " + describeExpected(expected) + " but " + describeFound(found) + " found.";
 };
 
-async function peg$parse(input, options) {
+async function peg$parse(input: string, options?: any): Promise<string> {
 	options = options !== void 0 ? options : {};
 
 	var peg$FAILED = {},

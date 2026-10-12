@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 /*
  * Copyright 2010-2022 Gildas Lormeau
  * contact : gildas.lormeau <at> gmail.com
@@ -29,7 +30,7 @@ export {
 	process
 };
 
-function process(doc) {
+function process(doc: Document): void {
 	doc.querySelectorAll("picture").forEach(pictureElement => {
 		const imgElement = pictureElement.querySelector("img");
 		if (imgElement) {
@@ -47,7 +48,7 @@ function process(doc) {
 	doc.querySelectorAll(":not(picture) > img[srcset]").forEach(imgElement => setSrc(getImgSrcData(imgElement), imgElement));
 }
 
-function getImgSrcData(imgElement) {
+function getImgSrcData(imgElement: Element): { src: string, srcset: string } {
 	let src = imgElement.getAttribute("src");
 	if (src == EMPTY_RESOURCE) {
 		src = null;
@@ -59,7 +60,7 @@ function getImgSrcData(imgElement) {
 	return { src, srcset };
 }
 
-function getSourceSrcData(sources) {
+function getSourceSrcData(sources: HTMLSourceElement[]): { src: string, srcset: string } {
 	let source = sources.find(source => source.src);
 	let src = source && source.src;
 	let srcset = source && source.srcset;
@@ -80,7 +81,7 @@ function getSourceSrcData(sources) {
 	return { src, srcset };
 }
 
-function setSrc(srcData, imgElement, pictureElement) {
+function setSrc(srcData: { src: string, srcset: string }, imgElement: Element, pictureElement?: Element): void {
 	if (srcData.src) {
 		imgElement.setAttribute("src", srcData.src);
 		imgElement.removeAttribute("srcset");
@@ -99,7 +100,7 @@ function setSrc(srcData, imgElement, pictureElement) {
 	}
 }
 
-function getSourceSrc(sourceSrcSet) {
+function getSourceSrc(sourceSrcSet: string): string {
 	if (sourceSrcSet) {
 		try {
 			const srcset = srcsetParser.process(sourceSrcSet);

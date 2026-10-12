@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 /*
  * Copyright 2010-2022 Gildas Lormeau
  * contact : gildas.lormeau <at> gmail.com
@@ -59,8 +60,8 @@ export {
 	process
 };
 
-function process(doc, compressHTML, omittedEndTagElements) {
-	const docType = doc.doctype;
+function process(doc: Document, compressHTML?: boolean, omittedEndTagElements?: Set<Element>): string {
+	const docType: DocumentType & { internalSubset?: string } = doc.doctype;
 	let docTypeString = "";
 	if (docType) {
 		docTypeString = "<!DOCTYPE " + docType.nodeName;
@@ -77,7 +78,7 @@ function process(doc, compressHTML, omittedEndTagElements) {
 	return docTypeString + serialize(doc.documentElement, compressHTML, omittedEndTagElements);
 }
 
-function serialize(node, compressHTML, omittedEndTagElements) {
+function serialize(node: any, compressHTML: boolean, omittedEndTagElements: Set<Element>): string {
 	if (node.nodeType == Node_TEXT_NODE) {
 		return serializeTextNode(node);
 	} else if (node.nodeType == Node_COMMENT_NODE) {
@@ -87,8 +88,8 @@ function serialize(node, compressHTML, omittedEndTagElements) {
 	}
 }
 
-function serializeTextNode(textNode) {
-	const parentNode = textNode.parentNode;
+function serializeTextNode(textNode: Text): string {
+	const parentNode: any = textNode.parentNode;
 	let parentTagName;
 	if (parentNode && parentNode.nodeType == Node_ELEMENT_NODE) {
 		parentTagName = getTagName(parentNode);
@@ -103,11 +104,11 @@ function serializeTextNode(textNode) {
 	}
 }
 
-function serializeCommentNode(commentNode) {
+function serializeCommentNode(commentNode: Comment): string {
 	return "<!--" + commentNode.textContent + "-->";
 }
 
-function serializeElement(element, compressHTML, omittedEndTagElements) {
+function serializeElement(element: Element, compressHTML: boolean, omittedEndTagElements: Set<Element>): string {
 	const tagName = getTagName(element);
 	const omittedStartTag = compressHTML && OMITTED_START_TAGS.find(omittedStartTag => tagName == getTagName(omittedStartTag) && omittedStartTag.accept(element));
 	let content = "";
@@ -128,7 +129,7 @@ function serializeElement(element, compressHTML, omittedEndTagElements) {
 	return content;
 }
 
-function serializeAttribute(attribute, element, compressHTML) {
+function serializeAttribute(attribute: Attr, element: Element, compressHTML: boolean): string {
 	const name = attribute.name;
 	let content = "";
 	if (!name.match(/["'>/=]/)) {
@@ -180,10 +181,10 @@ function serializeAttribute(attribute, element, compressHTML) {
 	return content;
 }
 
-function startsWithSpaceChar(textContent) {
+function startsWithSpaceChar(textContent: string): boolean {
 	return Boolean(textContent.match(/^[ \t\n\f\r]/));
 }
 
-function getTagName(element) {
+function getTagName(element: any): string {
 	return element.tagName && element.tagName.toUpperCase();
 }

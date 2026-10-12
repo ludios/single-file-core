@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 /*
  * Copyright 2010-2025 Gildas Lormeau
  * contact : gildas.lormeau <at> gmail.com
@@ -28,13 +29,23 @@ const PSEUDO_ELEMENT_SYNONYMS = new Set(["after", "before", "first-letter", "fir
 const SELECTOR_ARGUMENT_PSEUDO_CLASSES = new Set(["host", "host-context"]);
 const SELECTOR_ARGUMENT_PSEUDO_ELEMENTS = new Set(["slotted"]);
 
+interface Specificity {
+	a: number;
+	b: number;
+	c: number;
+}
+
 export {
 	computeSpecificity,
 	computeMaxSpecificity,
 	PSEUDO_ELEMENT_SYNONYMS
 };
 
-function computeSpecificity(selector, specificity = { a: 0, b: 0, c: 0 }) {
+export type {
+	Specificity
+};
+
+function computeSpecificity(selector: any, specificity: Specificity = { a: 0, b: 0, c: 0 }): Specificity {
 	if (!selector || !selector.type) {
 		return specificity;
 	}
@@ -123,7 +134,7 @@ function computeSpecificity(selector, specificity = { a: 0, b: 0, c: 0 }) {
 	return specificity;
 }
 
-function addArgumentSpecificity(specificity, selector) {
+function addArgumentSpecificity(specificity: Specificity, selector: any): void {
 	traverseChildren(selector.children, (child) => {
 		if (child.type === "Selector") {
 			addMaxSpecificity(specificity, computeSpecificity(child, { a: 0, b: 0, c: 0 }));
@@ -131,13 +142,13 @@ function addArgumentSpecificity(specificity, selector) {
 	});
 }
 
-function addMaxSpecificity(specificity, maxSpec) {
+function addMaxSpecificity(specificity: Specificity, maxSpec: Specificity): void {
 	specificity.a += maxSpec.a;
 	specificity.b += maxSpec.b;
 	specificity.c += maxSpec.c;
 }
 
-function traverseChildren(children, callback) {
+function traverseChildren(children: any, callback: (child: any) => void): void {
 	if (!children) return;
 
 	let current = children.head;
@@ -147,7 +158,7 @@ function traverseChildren(children, callback) {
 	}
 }
 
-function getMaxSpecificityFromList(selectorList) {
+function getMaxSpecificityFromList(selectorList: any): Specificity {
 	let maxSpec = { a: 0, b: 0, c: 0 };
 
 	traverseChildren(selectorList.children, (selector) => {
@@ -162,7 +173,7 @@ function getMaxSpecificityFromList(selectorList) {
 	return maxSpec;
 }
 
-function computeMaxSpecificity(selector) {
+function computeMaxSpecificity(selector: any): Specificity {
 	let maxSpecificity = { a: 0, b: 0, c: 0 };
 	const stack = [];
 	cssTree.walk(selector, {

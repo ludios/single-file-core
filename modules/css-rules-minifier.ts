@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 /*
  * Copyright 2010-2025 Gildas Lormeau
  * contact : gildas.lormeau <at> gmail.com
@@ -23,6 +24,7 @@
 
 import * as cssTree from "./../vendor/css-tree.js";
 import { computeMaxSpecificity, PSEUDO_ELEMENT_SYNONYMS } from "./css-specificity.ts";
+import type { Specificity } from "./css-specificity.ts";
 import { parsePrelude } from "./css-scope-prelude-parser.ts";
 import { sanitizeSelector, matchUnqueryableAttributeSelector, matchUnqueryablePseudoClass } from "./css-selector-sanitizer.ts";
 import { ESCAPE_CHARACTER, decodeIdentifier, decodeName } from "./css-identifier.ts";
@@ -99,6 +101,24 @@ const ANONYMOUS_LAYER_PREFIX = "\u0000";
 const UNCERTAIN_LAYER_ORDER = null;
 const UNDECLARED_LAYER_POSITION = Infinity;
 
+interface ConditionalContext {
+	name: string;
+	prelude: string;
+}
+
+interface LayerContext {
+	layerStack: string[];
+	conditionalStack: ConditionalContext[];
+}
+
+interface ScopeContext {
+	id: number;
+	rootElements: Set<Element>;
+	stopElements: Map<Element, Set<Element>>;
+	hasUnqueryableSelector: boolean;
+	hasNestedUnqueryablePseudoClass: boolean;
+}
+
 export {
 	process,
 	isUnsupportedPropertyValue,
@@ -108,12 +128,12 @@ export {
 	VALIDITY_INVALID
 };
 
-function isUnsupportedPropertyValue(property, value) {
+function isUnsupportedPropertyValue(property: string, value: any): boolean {
 	const match = cssTree.lexer.matchProperty(property, value);
 	return Boolean(!match.matched && match.error && match.error.name !== UNKNOWN_PROPERTY_ERROR_NAME);
 }
 
-function getValueValidity(property, value) {
+function getValueValidity(property: string, value: any): string {
 	const singleNode = value.children.size === 1 ? value.children.head.data : null;
 	const name = singleNode && typeof singleNode.name === "string" ? singleNode.name : null;
 	if (name && INVALID_CSS_ESCAPE_TEST.test(name)) {
@@ -150,7 +170,7 @@ function getValueValidity(property, value) {
 	return VALIDITY_UNKNOWN;
 }
 
-function process(doc, stylesheets) {
+function process(doc: any, stylesheets: Map<any, any>): { processed: number, discarded: number } {
 	const docContext = {
 		doc,
 		stats: { processed: 0, discarded: 0 },
@@ -186,7 +206,7 @@ function process(doc, stylesheets) {
 	return docContext.stats;
 }
 
-function collectLayerOrder(stylesheets, docContext) {
+function collectLayerOrder(stylesheets: Map<any, any>, docContext: any): void {
 	stylesheets.forEach((stylesheetInfo, key) => {
 		if (!stylesheetInfo.scoped && stylesheetInfo.stylesheet && !key.urlNode) {
 			if (hasChildNodes(stylesheetInfo.stylesheet)) {
@@ -196,11 +216,11 @@ function collectLayerOrder(stylesheets, docContext) {
 	});
 }
 
-function getTopConditionalStack(stylesheetInfo) {
+function getTopConditionalStack(stylesheetInfo: any): ConditionalContext[] {
 	return stylesheetInfo.mediaText ? [{ name: MEDIA_AT_RULE_NAME, prelude: stylesheetInfo.mediaText }] : [];
 }
 
-function minifyRules(stylesheets, docContext) {
+function minifyRules(stylesheets: Map<any, any>, docContext: any): void {
 	stylesheets.forEach((stylesheetInfo, key) => {
 		if (!stylesheetInfo.scoped && stylesheetInfo.stylesheet && !key.urlNode) {
 			if (hasChildNodes(stylesheetInfo.stylesheet)) {
@@ -217,7 +237,7 @@ function minifyRules(stylesheets, docContext) {
 	});
 }
 
-function computeCascade(docContext) {
+function computeCascade(docContext: any): void {
 	const winningDeclarations = new Set();
 	docContext.matchedElements.forEach(element => computeCascadedStylesForElement(element, winningDeclarations, docContext));
 	if (!docContext.hasIndeterminateRevertLayer) {
@@ -225,7 +245,7 @@ function computeCascade(docContext) {
 	}
 }
 
-function removeEmptyRules(stylesheets, docContext) {
+function removeEmptyRules(stylesheets: Map<any, any>, docContext: any): void {
 	stylesheets.forEach((stylesheetInfo, key) => {
 		if (!stylesheetInfo.scoped && stylesheetInfo.stylesheet && !key.urlNode) {
 			if (hasChildNodes(stylesheetInfo.stylesheet)) {
@@ -235,7 +255,7 @@ function removeEmptyRules(stylesheets, docContext) {
 	});
 }
 
-function collectStylesheetLayerOrder(cssRules, layerContext, docContext) {
+function collectStylesheetLayerOrder(cssRules: any, layerContext: LayerContext, docContext: any): void {
 	const { layerStack, conditionalStack } = layerContext;
 	for (let cssRule = cssRules.head; cssRule; cssRule = cssRule.next) {
 		const ruleData = cssRule.data;
@@ -252,7 +272,7 @@ function collectStylesheetLayerOrder(cssRules, layerContext, docContext) {
 	}
 }
 
-function collectStylesheetLayerRule(ruleData, layerStack, conditionalStack, docContext) {
+function collectStylesheetLayerRule(ruleData: any, layerStack: string[], conditionalStack: ConditionalContext[], docContext: any): void {
 	if (ruleData.block) {
 		const layerSegments = getLayerSegments(ruleData, docContext);
 		registerLayerDeclaration(layerStack, layerSegments, conditionalStack, docContext);
@@ -262,7 +282,7 @@ function collectStylesheetLayerRule(ruleData, layerStack, conditionalStack, docC
 	}
 }
 
-function collectImportLayerOrder(ruleData, layerContext, docContext) {
+function collectImportLayerOrder(ruleData: any, layerContext: LayerContext, docContext: any): void {
 	const urlNode = ruleData.prelude.children.head.data;
 	const conditionalStack = buildImportConditionalStack(layerContext.conditionalStack, urlNode);
 	const layerSegments = getImportLayerSegments(ruleData, urlNode, docContext);
@@ -274,14 +294,14 @@ function collectImportLayerOrder(ruleData, layerContext, docContext) {
 	collectStylesheetLayerOrder(urlNode.importedChildren, { layerStack, conditionalStack }, docContext);
 }
 
-function getLayerSegments(ruleData, docContext) {
+function getLayerSegments(ruleData: any, docContext: any): string[] {
 	if (!ruleData.layerSegments) {
 		ruleData.layerSegments = ruleData.prelude ? splitLayerName(getPreludeText(ruleData.prelude, docContext)) : [createAnonymousLayerSegment(docContext)];
 	}
 	return ruleData.layerSegments;
 }
 
-function splitLayerName(layerName) {
+function splitLayerName(layerName: string): string[] {
 	const name = layerName.trim();
 	const segments = [];
 	let segment = EMPTY_STRING;
@@ -301,18 +321,18 @@ function splitLayerName(layerName) {
 	return segments;
 }
 
-function createAnonymousLayerSegment(docContext) {
+function createAnonymousLayerSegment(docContext: any): string {
 	return ANONYMOUS_LAYER_PREFIX + docContext.anonymousLayerCounter++;
 }
 
-function buildConditionalStack(conditionalStack, ruleData, docContext) {
+function buildConditionalStack(conditionalStack: ConditionalContext[], ruleData: any, docContext: any): ConditionalContext[] {
 	const isConditional = !UNCONDITIONAL_AT_RULE_NAMES.has(decodeName(ruleData.name));
 	return isConditional
 		? [...conditionalStack, { name: ruleData.name, prelude: getPreludeText(ruleData.prelude, docContext) }]
 		: conditionalStack;
 }
 
-function buildImportConditionalStack(conditionalStack, urlNode) {
+function buildImportConditionalStack(conditionalStack: ConditionalContext[], urlNode: any): ConditionalContext[] {
 	const importConditionalStack = [...conditionalStack];
 	if (urlNode.importedMediaText) {
 		importConditionalStack.push({ name: MEDIA_AT_RULE_NAME, prelude: urlNode.importedMediaText });
@@ -323,7 +343,7 @@ function buildImportConditionalStack(conditionalStack, urlNode) {
 	return importConditionalStack;
 }
 
-function getImportLayerSegments(ruleData, urlNode, docContext) {
+function getImportLayerSegments(ruleData: any, urlNode: any, docContext: any): string[] {
 	if (urlNode.importedLayerName !== undefined) {
 		return splitLayerName(urlNode.importedLayerName);
 	}
@@ -334,11 +354,11 @@ function getImportLayerSegments(ruleData, urlNode, docContext) {
 	return urlNode.anonymousLayerSegments;
 }
 
-function isImportRule(ruleData) {
+function isImportRule(ruleData: any): boolean {
 	return ruleData.type === AT_RULE_TYPE && decodeName(ruleData.name) === IMPORT_NAME && hasChildNodes(ruleData.prelude) && Boolean(ruleData.prelude.children.head.data.importedChildren);
 }
 
-function registerLayerDeclaration(layerStack, layerSegments, conditionalStack, docContext) {
+function registerLayerDeclaration(layerStack: string[], layerSegments: string[], conditionalStack: ConditionalContext[], docContext: any): void {
 	const position = docContext.layerDeclarationCounter++;
 	const certain = !conditionalStack.some(context => !CERTAIN_CONDITIONAL_AT_RULE_NAMES.has(decodeName(context.name)));
 	const segments = [...layerStack, ...layerSegments];
@@ -353,7 +373,7 @@ function registerLayerDeclaration(layerStack, layerSegments, conditionalStack, d
 	}
 }
 
-function minifyStylesheetRules(cssRules, stylesheets, processingContext, docContext) {
+function minifyStylesheetRules(cssRules: any, stylesheets: Map<any, any>, processingContext: any, docContext: any): void {
 	const removedRules = new Set();
 	let nestedRuleSeen = false;
 	let declarationsOrder;
@@ -375,7 +395,7 @@ function minifyStylesheetRules(cssRules, stylesheets, processingContext, docCont
 	removedRules.forEach(cssRule => cssRules.remove(cssRule));
 }
 
-function minifyRule(ruleData, cssRule, stylesheets, processingContext, removedRules, docContext) {
+function minifyRule(ruleData: any, cssRule: any, stylesheets: Map<any, any>, processingContext: any, removedRules: Set<any>, docContext: any): void {
 	const atRuleName = decodeName(ruleData.name);
 	if (isImportRule(ruleData)) {
 		minifyImportRule(ruleData, cssRule, stylesheets, processingContext, removedRules, docContext);
@@ -390,7 +410,7 @@ function minifyRule(ruleData, cssRule, stylesheets, processingContext, removedRu
 	}
 }
 
-function minifyImportRule(ruleData, _cssRule, stylesheets, processingContext, _removedRules, docContext) {
+function minifyImportRule(ruleData: any, _cssRule: any, stylesheets: Map<any, any>, processingContext: any, _removedRules: Set<any>, docContext: any): void {
 	const urlNode = ruleData.prelude.children.head.data;
 	const conditionalStack = buildImportConditionalStack(processingContext.conditionalStack, urlNode);
 	const layerSegments = getImportLayerSegments(ruleData, urlNode, docContext);
@@ -403,7 +423,7 @@ function minifyImportRule(ruleData, _cssRule, stylesheets, processingContext, _r
 	}, docContext);
 }
 
-function minifyLayerRule(ruleData, cssRule, stylesheets, processingContext, removedRules, docContext) {
+function minifyLayerRule(ruleData: any, cssRule: any, stylesheets: Map<any, any>, processingContext: any, removedRules: Set<any>, docContext: any): void {
 	const layerSegments = getLayerSegments(ruleData, docContext);
 	const layerStack = [...processingContext.layerStack, ...layerSegments];
 	if (!docContext.layerOrder.has(getFullLayerName(layerStack))) {
@@ -417,7 +437,7 @@ function minifyLayerRule(ruleData, cssRule, stylesheets, processingContext, remo
 	}
 }
 
-function removeEmptyLayerRule(ruleData, cssRule, removedRules, docContext) {
+function removeEmptyLayerRule(ruleData: any, cssRule: any, removedRules: Set<any>, docContext: any): void {
 	if (hasChildNodes(ruleData.prelude)) {
 		ruleData.block = null;
 	} else {
@@ -426,7 +446,7 @@ function removeEmptyLayerRule(ruleData, cssRule, removedRules, docContext) {
 	}
 }
 
-function getScopePrelude(ruleData) {
+function getScopePrelude(ruleData: any): any {
 	const { prelude } = ruleData;
 	if (prelude && prelude.type === RAW_TYPE) {
 		return cssTree.parse(cssTree.generate(prelude), SCOPE_PRELUDE_OPTIONS);
@@ -434,7 +454,7 @@ function getScopePrelude(ruleData) {
 	return prelude;
 }
 
-function minifyScopeRule(ruleData, cssRule, stylesheets, processingContext, removedRules, docContext) {
+function minifyScopeRule(ruleData: any, cssRule: any, stylesheets: Map<any, any>, processingContext: any, removedRules: Set<any>, docContext: any): void {
 	let scopeContext;
 	try {
 		const parsedPrelude = parsePrelude(getScopePrelude(ruleData));
@@ -464,7 +484,7 @@ function minifyScopeRule(ruleData, cssRule, stylesheets, processingContext, remo
 	}
 }
 
-function buildScopeContext(parsedPrelude, processingContext, docContext) {
+function buildScopeContext(parsedPrelude: any, processingContext: any, docContext: any): ScopeContext {
 	const scopeStack = processingContext.scopeStack || [];
 	const includeSelectors = parsedPrelude && parsedPrelude.include ? parsedPrelude.include : [];
 	const excludeSelectors = parsedPrelude && parsedPrelude.exclude ? parsedPrelude.exclude : [];
@@ -493,7 +513,7 @@ function buildScopeContext(parsedPrelude, processingContext, docContext) {
 	};
 }
 
-function analyzeScopeSelectors(selectors, defaultNamespace) {
+function analyzeScopeSelectors(selectors: any[], defaultNamespace: boolean): { hasUnqueryableSelector: boolean, hasNestedUnqueryablePseudoClass: boolean } {
 	const analysis = { hasUnqueryableSelector: false, hasNestedUnqueryablePseudoClass: false };
 	selectors.forEach(selectorInfo => {
 		const { hasUnqueryableSelector, hasNestedUnqueryablePseudoClass } = analyzeSelector(selectorInfo.data, defaultNamespace);
@@ -503,8 +523,8 @@ function analyzeScopeSelectors(selectors, defaultNamespace) {
 	return analysis;
 }
 
-function collectScopeRootElements(includeSelectors, scopeStack, docContext) {
-	const roots = new Set();
+function collectScopeRootElements(includeSelectors: any[], scopeStack: ScopeContext[], docContext: any): Element[] {
+	const roots: Set<Element> = new Set();
 	includeSelectors.forEach(selectorInfo => {
 		const selectorText = sanitizeSelector(selectorInfo, docContext);
 		const matchedNodes = scopeStack.length
@@ -515,7 +535,7 @@ function collectScopeRootElements(includeSelectors, scopeStack, docContext) {
 	return Array.from(roots);
 }
 
-function collectScopeBoundaryElements(excludeSelectors, rootElements, docContext, defaultNamespace) {
+function collectScopeBoundaryElements(excludeSelectors: any[], rootElements: Element[], docContext: any, defaultNamespace: boolean): Map<Element, Set<Element>> {
 	const boundaries = new Map();
 	if (!excludeSelectors.length || !rootElements.length) {
 		return boundaries;
@@ -536,7 +556,7 @@ function collectScopeBoundaryElements(excludeSelectors, rootElements, docContext
 	return boundaries;
 }
 
-function hasDefaultNamespace(cssRules) {
+function hasDefaultNamespace(cssRules: any): boolean {
 	for (let cssRule = cssRules.head; cssRule; cssRule = cssRule.next) {
 		const ruleData = cssRule.data;
 		if (ruleData.type === AT_RULE_TYPE && ruleData.name && decodeName(ruleData.name) === NAMESPACE_AT_RULE_NAME) {
@@ -549,21 +569,21 @@ function hasDefaultNamespace(cssRules) {
 	return false;
 }
 
-function getStylesheetOwnerElement(key) {
+function getStylesheetOwnerElement(key: any): Element {
 	if (key && key.element) {
 		return key.element;
 	}
 	return key && key.nodeType === 1 ? key : null;
 }
 
-function getImplicitScopeRoots(ownerElement, docContext) {
+function getImplicitScopeRoots(ownerElement: Element, docContext: any): Element[] {
 	if (ownerElement && ownerElement.parentElement) {
 		return [ownerElement.parentElement];
 	}
 	return getDefaultScopeRoots(docContext);
 }
 
-function getDefaultScopeRoots(docContext) {
+function getDefaultScopeRoots(docContext: any): Element[] {
 	const roots = [];
 	if (docContext.doc && docContext.doc.documentElement) {
 		roots.push(docContext.doc.documentElement);
@@ -572,12 +592,12 @@ function getDefaultScopeRoots(docContext) {
 		roots.push(docContext.doc.body);
 	}
 	if (!roots.length && docContext.doc && docContext.doc.children) {
-		roots.push(...Array.from(docContext.doc.children).filter(node => node.nodeType === 1));
+		roots.push(...Array.from<Element>(docContext.doc.children).filter(node => node.nodeType === 1));
 	}
 	return roots;
 }
 
-function minifyAtRule(ruleData, cssRule, stylesheets, processingContext, removedRules, docContext) {
+function minifyAtRule(ruleData: any, cssRule: any, stylesheets: Map<any, any>, processingContext: any, removedRules: Set<any>, docContext: any): void {
 	const newConditionalStack = buildConditionalStack(processingContext.conditionalStack, ruleData, docContext);
 	const newProcessingContext = { ...processingContext, conditionalStack: newConditionalStack };
 	expandRawCssRules(ruleData);
@@ -588,7 +608,7 @@ function minifyAtRule(ruleData, cssRule, stylesheets, processingContext, removed
 	}
 }
 
-function minifyStylesheetRule(ruleData, cssRule, stylesheets, processingContext, removedRules, docContext) {
+function minifyStylesheetRule(ruleData: any, cssRule: any, stylesheets: Map<any, any>, processingContext: any, removedRules: Set<any>, docContext: any): void {
 	ruleData.order = docContext.rulesCounter++;
 	if (!isPreludeSupported(ruleData.prelude, docContext)) {
 		return;
@@ -601,7 +621,7 @@ function minifyStylesheetRule(ruleData, cssRule, stylesheets, processingContext,
 	}
 }
 
-function processSelectors(ruleData, processingContext, docContext) {
+function processSelectors(ruleData: any, processingContext: any, docContext: any): any[] {
 	const removedSelectors = [];
 	const { ancestorsSelectors, scopeStack } = processingContext;
 	for (let selector = ruleData.prelude.children.head, selectorIndex = 0; selector; selector = selector.next, selectorIndex++) {
@@ -635,7 +655,7 @@ function processSelectors(ruleData, processingContext, docContext) {
 	return removedSelectors;
 }
 
-function getRemovableSelectors(ruleData, removedSelectors, docContext) {
+function getRemovableSelectors(ruleData: any, removedSelectors: any[], docContext: any): any[] {
 	if (!removedSelectors.length || removedSelectors.length === ruleData.prelude.children.size || !hasNestedRules(ruleData)) {
 		return removedSelectors;
 	}
@@ -652,7 +672,7 @@ function getRemovableSelectors(ruleData, removedSelectors, docContext) {
 	return removedSelectors.filter(selector => compareSpecificities(docContext.selectorData.get(selector).specificity, keptSpecificity) <= 0);
 }
 
-function hasNestedRules(ruleData) {
+function hasNestedRules(ruleData: any): boolean {
 	if (hasChildNodes(ruleData.block)) {
 		for (let child = ruleData.block.children.head; child; child = child.next) {
 			if (child.data.type !== DECLARATION_TYPE) {
@@ -663,11 +683,11 @@ function hasNestedRules(ruleData) {
 	return false;
 }
 
-function compareSpecificities(specificityA, specificityB) {
+function compareSpecificities(specificityA: Specificity, specificityB: Specificity): number {
 	return (specificityA.a - specificityB.a) || (specificityA.b - specificityB.b) || (specificityA.c - specificityB.c);
 }
 
-function analyzeSelector(selector, defaultNamespace) {
+function analyzeSelector(selector: any, defaultNamespace: boolean): { hasUnqueryableSelector: boolean, hasNestedUnqueryablePseudoClass: boolean, startsWithCombinator: boolean } {
 	let hasUnqueryableSelector = Boolean(defaultNamespace);
 	let hasNestedUnqueryablePseudoClass = false;
 	let startsWithCombinator = false;
@@ -712,7 +732,7 @@ function analyzeSelector(selector, defaultNamespace) {
 	return { hasUnqueryableSelector, hasNestedUnqueryablePseudoClass, startsWithCombinator };
 }
 
-function isPreludeSupported(prelude, docContext) {
+function isPreludeSupported(prelude: any, docContext: any): boolean {
 	if (!globalThis.CSS || !globalThis.CSS.supports) {
 		return true;
 	}
@@ -724,7 +744,7 @@ function isPreludeSupported(prelude, docContext) {
 	return true;
 }
 
-function isSelectorSupported(selector, docContext) {
+function isSelectorSupported(selector: any, docContext: any): boolean {
 	const selectorNode = cssTree.clone(selector);
 	cssTree.walk(selectorNode, {
 		visit: TYPE_SELECTOR_TYPE,
@@ -751,20 +771,20 @@ function isSelectorSupported(selector, docContext) {
 	return docContext.supportedSelectors.get(selectorText);
 }
 
-function updateMatchingSelectors(matchedElements, selector, docContext) {
+function updateMatchingSelectors(matchedElements: Element[], selector: any, docContext: any): void {
 	matchedElements.forEach(element => {
 		docContext.matchedElements.add(element);
 		let matchingSelectors = docContext.matchingSelectors.get(element);
 		if (!matchingSelectors) {
 			matchingSelectors = [];
 			docContext.matchingSelectors.set(element, matchingSelectors);
-			element.matchingSelectors = matchingSelectors;
+			(element as any).matchingSelectors = matchingSelectors;
 		}
 		matchingSelectors.push(selector);
 	});
 }
 
-function processNestedRules(ruleData, stylesheets, processingContext, docContext) {
+function processNestedRules(ruleData: any, stylesheets: Map<any, any>, processingContext: any, docContext: any): void {
 	const newProcessingContext = {
 		...processingContext,
 		ancestorsSelectors: [...processingContext.ancestorsSelectors, ruleData.prelude],
@@ -774,7 +794,7 @@ function processNestedRules(ruleData, stylesheets, processingContext, docContext
 	minifyStylesheetRules(ruleData.block.children, stylesheets, newProcessingContext, docContext);
 }
 
-function registerSelector(selector, nestedSelector, ruleData, processingContext, docContext) {
+function registerSelector(selector: any, nestedSelector: any, ruleData: any, processingContext: any, docContext: any): void {
 	const {
 		layerStack,
 		scopeStack,
@@ -789,7 +809,7 @@ function registerSelector(selector, nestedSelector, ruleData, processingContext,
 	});
 }
 
-function computeCascadedStylesForElement(element, winningDeclarations, docContext) {
+function computeCascadedStylesForElement(element: Element, winningDeclarations: Set<any>, docContext: any): void {
 	const allDeclarations = collectDeclarationItemsForElement(element, docContext);
 	const contextGroups = new Map();
 	allDeclarations.forEach(declarationData => {
@@ -834,7 +854,7 @@ function computeCascadedStylesForElement(element, winningDeclarations, docContex
 	}
 }
 
-function hasUncertainLayerOrder(candidates, docContext) {
+function hasUncertainLayerOrder(candidates: any[], docContext: any): boolean {
 	const layerStacks = [new Map(), new Map()];
 	candidates.forEach(({ declaration, selector }) => {
 		if (selector) {
@@ -855,19 +875,19 @@ function hasUncertainLayerOrder(candidates, docContext) {
 	});
 }
 
-function registerRevertLayerElements(ruleData, matchedElements, docContext) {
+function registerRevertLayerElements(ruleData: any, matchedElements: Element[], docContext: any): void {
 	if (hasRevertLayerDeclaration(ruleData, docContext)) {
 		matchedElements.forEach(element => docContext.revertLayerElements.add(element));
 	}
 }
 
-function registerIndeterminateRevertLayer(ruleData, docContext) {
+function registerIndeterminateRevertLayer(ruleData: any, docContext: any): void {
 	if (hasRevertLayerDeclaration(ruleData, docContext)) {
 		docContext.hasIndeterminateRevertLayer = true;
 	}
 }
 
-function hasRevertLayerDeclaration(ruleData, docContext) {
+function hasRevertLayerDeclaration(ruleData: any, docContext: any): boolean {
 	let found = docContext.revertLayerRules.get(ruleData);
 	if (found === undefined) {
 		found = findRevertLayerDeclaration(ruleData, docContext);
@@ -876,7 +896,7 @@ function hasRevertLayerDeclaration(ruleData, docContext) {
 	return found;
 }
 
-function findRevertLayerDeclaration(ruleData, docContext) {
+function findRevertLayerDeclaration(ruleData: any, docContext: any): boolean {
 	if (!hasChildNodes(ruleData.block)) {
 		return false;
 	}
@@ -888,7 +908,7 @@ function findRevertLayerDeclaration(ruleData, docContext) {
 	return false;
 }
 
-function hasRevertLayerKeyword(declaration, docContext) {
+function hasRevertLayerKeyword(declaration: any, docContext: any): boolean {
 	let found = docContext.revertLayerDeclarations.get(declaration);
 	if (found === undefined) {
 		found = findRevertLayerKeyword(declaration);
@@ -897,7 +917,7 @@ function hasRevertLayerKeyword(declaration, docContext) {
 	return found;
 }
 
-function findRevertLayerKeyword(declaration) {
+function findRevertLayerKeyword(declaration: any): boolean {
 	const { value } = declaration.data;
 	if (!value) {
 		return false;
@@ -908,11 +928,11 @@ function findRevertLayerKeyword(declaration) {
 	return Boolean(cssTree.find(value, node => node.type === IDENTIFIER_TYPE && REVERT_LAYER_KEYWORDS.includes(decodeIdentifier(node.name).toLowerCase())));
 }
 
-function createContextKey(conditionalStack) {
+function createContextKey(conditionalStack: ConditionalContext[]): string {
 	return conditionalStack.map(context => `${context.name}:${context.prelude}`).join(CONTEXT_KEY_SEPARATOR);
 }
 
-function collectDeclarationItemsForElement(element, docContext) {
+function collectDeclarationItemsForElement(element: Element, docContext: any): any[] {
 	const matchingSelectors = docContext.matchingSelectors.get(element);
 	const allDeclarations = [];
 	matchingSelectors.forEach(selector => {
@@ -935,7 +955,7 @@ function collectDeclarationItemsForElement(element, docContext) {
 	}
 	return allDeclarations;
 
-	function addDeclaration(declaration, specificity, isInline, selector, order, proximity) {
+	function addDeclaration(declaration: any, specificity: Specificity, isInline: boolean, selector?: any, order?: number, proximity?: number): void {
 		const { property, value } = declaration.data;
 		if (value.type === VALUE_TYPE && hasChildNodes(value)) {
 			const validity = getCachedValueValidity(property, value, docContext);
@@ -954,7 +974,7 @@ function collectDeclarationItemsForElement(element, docContext) {
 	}
 }
 
-function isBaselineValue(declaration, docContext) {
+function isBaselineValue(declaration: any, docContext: any): boolean {
 	const { property, value } = declaration.data;
 	if (property.startsWith(CUSTOM_PROPERTY_PREFIX)) {
 		return true;
@@ -965,7 +985,7 @@ function isBaselineValue(declaration, docContext) {
 	return docContext.baselineValues.get(value);
 }
 
-function getBaselineValue(property, value) {
+function getBaselineValue(property: string, value: any): boolean {
 	if (cssTree.find(value, node => node.type === FUNCTION_TYPE && decodeName(node.name) === VAR_FUNCTION_NAME)) {
 		return true;
 	}
@@ -976,7 +996,7 @@ function getBaselineValue(property, value) {
 	}
 }
 
-function getCachedValueValidity(property, value, docContext) {
+function getCachedValueValidity(property: string, value: any, docContext: any): string {
 	if (property.startsWith(CUSTOM_PROPERTY_PREFIX)) {
 		return VALIDITY_VALID;
 	}
@@ -986,13 +1006,13 @@ function getCachedValueValidity(property, value, docContext) {
 	return docContext.valueValidities.get(value);
 }
 
-function getScopeProximity(element, selector, docContext) {
+function getScopeProximity(element: Element, selector: any, docContext: any): number {
 	const proximities = docContext.scopeProximities.get(docContext.scopeProximityKeys.get(selector));
 	const proximity = proximities && proximities.get(element);
 	return proximity === undefined ? UNSCOPED_PROXIMITY : proximity;
 }
 
-function getConditionalStackForSelector(selector, docContext) {
+function getConditionalStackForSelector(selector: any, docContext: any): ConditionalContext[] {
 	let conditionalStack = [];
 	if (selector) {
 		const selectorData = docContext.selectorData.get(selector);
@@ -1003,7 +1023,7 @@ function getConditionalStackForSelector(selector, docContext) {
 	return conditionalStack;
 }
 
-function matchElements(selector, nestedSelector, scopeStack, docContext, relativeToScope) {
+function matchElements(selector: any, nestedSelector: any, scopeStack: ScopeContext[], docContext: any, relativeToScope: boolean): Element[] {
 	let selectorText = sanitizeSelector(nestedSelector === null ? selector : nestedSelector, docContext);
 	if (relativeToScope) {
 		selectorText = SCOPE_PSEUDO_CLASS + selectorText;
@@ -1031,7 +1051,7 @@ function matchElements(selector, nestedSelector, scopeStack, docContext, relativ
 	return nodes;
 }
 
-function getScopedSelectorText(selectorText, docContext) {
+function getScopedSelectorText(selectorText: string, docContext: any): string {
 	if (!docContext.scopedSelectorTexts.has(selectorText)) {
 		let scopedSelectorText = selectorText;
 		try {
@@ -1051,7 +1071,7 @@ function getScopedSelectorText(selectorText, docContext) {
 	return docContext.scopedSelectorTexts.get(selectorText);
 }
 
-function createScopeCacheKey(selectorText, scopeStack) {
+function createScopeCacheKey(selectorText: string, scopeStack: ScopeContext[]): string {
 	if (!scopeStack || !scopeStack.length) {
 		return selectorText;
 	}
@@ -1059,13 +1079,13 @@ function createScopeCacheKey(selectorText, scopeStack) {
 	return `${selectorText}${CONTEXT_KEY_SEPARATOR}${signature}`;
 }
 
-function matchElementsInScope(selectorText, scopeStack, proximities) {
+function matchElementsInScope(selectorText: string, scopeStack: ScopeContext[], proximities?: Map<Element, number>): Element[] {
 	const currentScope = scopeStack[scopeStack.length - 1];
 	const roots = Array.from(currentScope.rootElements);
 	if (!roots.length) {
 		return [];
 	}
-	const matchedNodes = new Set();
+	const matchedNodes: Set<Element> = new Set();
 	roots.forEach(root => {
 		const stopElements = currentScope.stopElements && currentScope.stopElements.get(root);
 		matchSelectorWithinRoot(root, selectorText).forEach(node => {
@@ -1084,8 +1104,8 @@ function matchElementsInScope(selectorText, scopeStack, proximities) {
 	return Array.from(matchedNodes);
 }
 
-function matchSelectorWithinRoot(root, selectorText) {
-	const matchedNodes = new Set();
+function matchSelectorWithinRoot(root: Element, selectorText: string): Element[] {
+	const matchedNodes: Set<Element> = new Set();
 	if (!root || root.nodeType !== 1) {
 		return [];
 	}
@@ -1108,7 +1128,7 @@ function matchSelectorWithinRoot(root, selectorText) {
 	return Array.from(matchedNodes);
 }
 
-function matches(element, selectorText) {
+function matches(element: Element, selectorText: string): boolean {
 	if (!element || element.nodeType !== 1) {
 		return false;
 	}
@@ -1119,7 +1139,7 @@ function matches(element, selectorText) {
 	}
 }
 
-function matchByTraversal(roots, selectorText, skipFirst) {
+function matchByTraversal(roots: Element[], selectorText: string, skipFirst: boolean): Element[] {
 	const results = [];
 	const visited = new Set();
 	const stack = [];
@@ -1144,7 +1164,7 @@ function matchByTraversal(roots, selectorText, skipFirst) {
 	return results;
 }
 
-function getTraversalRoots(root) {
+function getTraversalRoots(root: any): Element[] {
 	if (!root) {
 		return [];
 	}
@@ -1152,19 +1172,19 @@ function getTraversalRoots(root) {
 		if (root.documentElement) {
 			return [root.documentElement];
 		}
-		return root.children ? Array.from(root.children).filter(node => node.nodeType === 1) : [];
+		return root.children ? Array.from<Element>(root.children).filter(node => node.nodeType === 1) : [];
 	}
 	return [root];
 }
 
-function filterElementsByScopes(elements, scopeStack) {
+function filterElementsByScopes(elements: Element[], scopeStack: ScopeContext[]): Element[] {
 	if (!scopeStack || !scopeStack.length) {
 		return elements;
 	}
 	return elements.filter(element => isElementWithinScopes(element, scopeStack));
 }
 
-function isElementWithinScopes(element, scopeStack) {
+function isElementWithinScopes(element: Element, scopeStack: ScopeContext[]): boolean {
 	if (!element) {
 		return false;
 	}
@@ -1176,7 +1196,7 @@ function isElementWithinScopes(element, scopeStack) {
 	return true;
 }
 
-function isElementWithinScope(element, scopeContext) {
+function isElementWithinScope(element: Element, scopeContext: ScopeContext): boolean {
 	const { rootElements, stopElements } = scopeContext;
 	for (let current = element; current && current.nodeType === 1; current = current.parentElement) {
 		if (rootElements.has(current) && getRootProximity(element, current, stopElements && stopElements.get(current)) !== UNSCOPED_PROXIMITY) {
@@ -1186,7 +1206,7 @@ function isElementWithinScope(element, scopeContext) {
 	return false;
 }
 
-function getRootProximity(element, root, stopElements) {
+function getRootProximity(element: Element, root: Element, stopElements: Set<Element>): number {
 	const ancestors = [];
 	for (let current = element; current && current.nodeType === 1; current = current.parentElement) {
 		ancestors.push(current);
@@ -1197,11 +1217,11 @@ function getRootProximity(element, root, stopElements) {
 	return UNSCOPED_PROXIMITY;
 }
 
-function isPathBlocked(ancestors, stopElements) {
+function isPathBlocked(ancestors: Element[], stopElements: Set<Element>): boolean {
 	return Boolean(stopElements) && ancestors.some(ancestor => stopElements.has(ancestor));
 }
 
-function getNestedSelector(selector, ancestorsSelectors, docContext) {
+function getNestedSelector(selector: any, ancestorsSelectors: any[], docContext: any): { data: any } {
 	if (!ancestorsSelectors || !ancestorsSelectors.length) {
 		return null;
 	}
@@ -1209,7 +1229,7 @@ function getNestedSelector(selector, ancestorsSelectors, docContext) {
 	return { data: parseCss(nestedSelectorText, SELECTOR_LIST_CONTEXT) };
 }
 
-function getNestingParentText(ancestorsSelectors, docContext) {
+function getNestingParentText(ancestorsSelectors: any[], docContext: any): string {
 	const prelude = ancestorsSelectors[ancestorsSelectors.length - 1];
 	if (!docContext.nestingParentTexts.has(prelude)) {
 		const grandParentText = ancestorsSelectors.length > 1 ? getNestingParentText(ancestorsSelectors.slice(0, -1), docContext) : null;
@@ -1225,11 +1245,11 @@ function getNestingParentText(ancestorsSelectors, docContext) {
 	return docContext.nestingParentTexts.get(prelude);
 }
 
-function hasPseudoElement(selector) {
+function hasPseudoElement(selector: any): boolean {
 	return Boolean(cssTree.find(selector, node => node.type === PSEUDO_ELEMENT_SELECTOR_TYPE || (node.type === PSEUDO_CLASS_SELECTOR_TYPE && PSEUDO_ELEMENT_SYNONYMS.has(decodeName(node.name)))));
 }
 
-function nestSelectorText(selectorText, parentText, docContext) {
+function nestSelectorText(selectorText: string, parentText: string, docContext: any): string {
 	const selector = parseCss(selectorText);
 	let hasNestingSelector = false;
 	cssTree.walk(selector, {
@@ -1247,14 +1267,14 @@ function nestSelectorText(selectorText, parentText, docContext) {
 	return parentText + (startsWithCombinator ? EMPTY_STRING : DESCENDANT_COMBINATOR) + selectorText;
 }
 
-function getNestingParentNode(parentText, docContext) {
+function getNestingParentNode(parentText: string, docContext: any): any {
 	if (!docContext.nestingParentNodes.has(parentText)) {
 		docContext.nestingParentNodes.set(parentText, parseCss(parentText).children.head.data);
 	}
 	return cssTree.clone(docContext.nestingParentNodes.get(parentText));
 }
 
-function compareDeclarations(declarationA, declarationB, docContext) {
+function compareDeclarations(declarationA: any, declarationB: any, docContext: any): number {
 	const importantA = declarationA.declaration.data.important ? CSS_IMPORTANCE_IMPORTANT : CSS_IMPORTANCE_NOT_IMPORTANT;
 	const importantB = declarationB.declaration.data.important ? CSS_IMPORTANCE_IMPORTANT : CSS_IMPORTANCE_NOT_IMPORTANT;
 	if (importantA !== importantB) {
@@ -1303,7 +1323,7 @@ function compareDeclarations(declarationA, declarationB, docContext) {
 	}
 }
 
-function compareLayers(layersA, layersB, docContext) {
+function compareLayers(layersA: string[], layersB: string[], docContext: any): number | null {
 	const isUnlayeredA = layersA.length === 0;
 	const isUnlayeredB = layersB.length === 0;
 	if (isUnlayeredA && isUnlayeredB) {
@@ -1327,7 +1347,7 @@ function compareLayers(layersA, layersB, docContext) {
 	return docContext.layerComparisons.get(comparisonKey);
 }
 
-function compareLayerNames(layersA, layersB, docContext) {
+function compareLayerNames(layersA: string[], layersB: string[], docContext: any): number | null {
 	const minLength = Math.min(layersA.length, layersB.length);
 	for (let indexLayer = 0; indexLayer < minLength; indexLayer++) {
 		if (layersA[indexLayer] !== layersB[indexLayer]) {
@@ -1348,7 +1368,7 @@ function compareLayerNames(layersA, layersB, docContext) {
 	return layersB.length - layersA.length;
 }
 
-function removeStylesheetEmptyRules(cssRules, docContext) {
+function removeStylesheetEmptyRules(cssRules: any, docContext: any): void {
 	const removedRules = new Set();
 	for (let cssRule = cssRules.head; cssRule; cssRule = cssRule.next) {
 		const ruleData = cssRule.data;
@@ -1377,7 +1397,7 @@ function removeStylesheetEmptyRules(cssRules, docContext) {
 	removedRules.forEach(cssRule => cssRules.remove(cssRule));
 }
 
-function removeUnmatchedSelectors(ruleData, removedSelectors, removedRules, cssRule, docContext) {
+function removeUnmatchedSelectors(ruleData: any, removedSelectors: any[], removedRules: Set<any>, cssRule: any, docContext: any): boolean {
 	if (removedSelectors && removedSelectors.length) {
 		removedSelectors.forEach(selector => ruleData.prelude.children.remove(selector));
 	}
@@ -1389,7 +1409,7 @@ function removeUnmatchedSelectors(ruleData, removedSelectors, removedRules, cssR
 	return false;
 }
 
-function removeLosingDeclarations(winningDeclarations, docContext) {
+function removeLosingDeclarations(winningDeclarations: Set<any>, docContext: any): void {
 	const allDeclarations = new Map();
 	const protectedDeclarations = new Set();
 	docContext.matchedElements.forEach(element => {
@@ -1419,7 +1439,7 @@ function removeLosingDeclarations(winningDeclarations, docContext) {
 	});
 }
 
-function expandRawCssRules(ruleData) {
+function expandRawCssRules(ruleData: any): void {
 	const ruleChildren = [];
 	if (hasChildNodes(ruleData.block)) {
 		for (let cssRuleNode = ruleData.block.children.head; cssRuleNode; cssRuleNode = cssRuleNode.next) {
@@ -1445,7 +1465,7 @@ function expandRawCssRules(ruleData) {
 	ruleChildren.forEach(ruleChild => ruleData.block.children.appendData(ruleChild.data));
 }
 
-function getRawRuleText(node) {
+function getRawRuleText(node: any): string {
 	if (node.type === RAW_TYPE && holdsBlock(node.value)) {
 		return node.value;
 	}
@@ -1455,23 +1475,23 @@ function getRawRuleText(node) {
 	return null;
 }
 
-function holdsBlock(text) {
+function holdsBlock(text: string): boolean {
 	const blockOpenIndex = text.indexOf(BLOCK_OPEN);
 	return blockOpenIndex !== -1 && blockOpenIndex < text.indexOf(BLOCK_CLOSE);
 }
 
-function hasChildNodes(node) {
+function hasChildNodes(node: any): boolean {
 	return Boolean(node && node.children && node.children.head);
 }
 
-function getSelectorText(selector, docContext) {
+function getSelectorText(selector: any, docContext: any): string {
 	if (!docContext.selectorTexts.has(selector)) {
 		docContext.selectorTexts.set(selector, cssTree.generate(selector));
 	}
 	return docContext.selectorTexts.get(selector);
 }
 
-function getPreludeText(prelude, docContext) {
+function getPreludeText(prelude: any, docContext: any): string {
 	if (prelude) {
 		if (!docContext.preludeTexts.has(prelude)) {
 			docContext.preludeTexts.set(prelude, cssTree.generate(prelude));
@@ -1482,16 +1502,16 @@ function getPreludeText(prelude, docContext) {
 	}
 }
 
-function getFullLayerName(layers) {
+function getFullLayerName(layers: string[]): string {
 	return layers.join(LAYER_NAME_KEY_SEPARATOR);
 }
 
-function parseCss(text, context = SELECTOR_CONTEXT) {
+function parseCss(text: string, context = SELECTOR_CONTEXT): any {
 	const options = { context };
 	return cssTree.parse(text, options);
 }
 
-function querySelectorAll(root, selectorText) {
+function querySelectorAll(root: any, selectorText: string): Element[] {
 	if (!root) {
 		return [];
 	}
@@ -1512,19 +1532,19 @@ function querySelectorAll(root, selectorText) {
 	}
 }
 
-function matchDocumentScopeSelector(root, selectorText) {
+function matchDocumentScopeSelector(root: any, selectorText: string): Element[] {
 	const traversalRoots = getTraversalRoots(root);
 	if (!traversalRoots.length) {
 		return [];
 	}
-	const matchedNodes = new Set();
+	const matchedNodes: Set<Element> = new Set();
 	traversalRoots.forEach(scopeRoot => {
 		matchSelectorWithinRoot(scopeRoot, selectorText).forEach(node => matchedNodes.add(node));
 	});
 	return Array.from(matchedNodes);
 }
 
-function getInlineStyleDeclarations(element) {
+function getInlineStyleDeclarations(element: Element): { declaration: any, specificity: Specificity, isInline: boolean }[] {
 	const style = element.getAttribute(STYLE_ATTRIBUTE_NAME);
 	if (style) {
 		let declarationNodes;

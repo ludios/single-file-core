@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 /*
  * Copyright 2010-2022 Gildas Lormeau
  * contact : gildas.lormeau <at> gmail.com
@@ -135,9 +136,9 @@ export {
 	process
 };
 
-function process(doc, options) {
+function process(doc: Document, options: any): void {
 	removeEmptyInlineElements(doc);
-	const nodesWalker = doc.createTreeWalker(doc.documentElement, NodeFilter_SHOW_ALL, null, false);
+	const nodesWalker = (doc.createTreeWalker as any)(doc.documentElement, NodeFilter_SHOW_ALL, null, false);
 	let node = nodesWalker.nextNode();
 	while (node) {
 		const deletedNode = modules.find(module => module(node, options));
@@ -149,9 +150,9 @@ function process(doc, options) {
 	}
 }
 
-function collapseBooleanAttributes(node) {
+function collapseBooleanAttributes(node: any): void {
 	if (node.nodeType == Node_ELEMENT_NODE) {
-		Array.from(node.attributes).forEach(attribute => {
+		Array.from(node.attributes).forEach((attribute: Attr) => {
 			if (booleanAttributes.includes(attribute.name)) {
 				node.setAttribute(attribute.name, "");
 			}
@@ -159,7 +160,7 @@ function collapseBooleanAttributes(node) {
 	}
 }
 
-function mergeTextNodes(node) {
+function mergeTextNodes(node: any): void {
 	if (node.nodeType == Node_TEXT_NODE) {
 		if (node.previousSibling && node.previousSibling.nodeType == Node_TEXT_NODE) {
 			node.textContent = node.previousSibling.textContent + node.textContent;
@@ -168,7 +169,7 @@ function mergeTextNodes(node) {
 	}
 }
 
-function collapseWhitespace(node, options) {
+function collapseWhitespace(node: any, options: any): void {
 	if (node.nodeType == Node_TEXT_NODE) {
 		let element = node.parentElement;
 		const spacePreserved = element.getAttribute(options.PRESERVED_SPACE_ELEMENT_ATTRIBUTE_NAME) == "";
@@ -196,23 +197,23 @@ function collapseWhitespace(node, options) {
 	}
 }
 
-function getWhiteSpace(node) {
+function getWhiteSpace(node: Node): string {
 	return node.parentElement && getTagName(node.parentElement) == "HEAD" ? "\n" : " ";
 }
 
-function noWhitespaceCollapse(element) {
+function noWhitespaceCollapse(element: Element): boolean {
 	return element && !noWhitespaceCollapseElements.includes(getTagName(element));
 }
 
-function removeComments(node) {
+function removeComments(node: any): boolean {
 	if (node.nodeType == Node_COMMENT_NODE && getTagName(node.parentElement) != "HTML") {
 		return !node.textContent.toLowerCase().trim().startsWith("[if");
 	}
 }
 
-function removeEmptyAttributes(node) {
+function removeEmptyAttributes(node: any): void {
 	if (node.nodeType == Node_ELEMENT_NODE) {
-		Array.from(node.attributes).forEach(attribute => {
+		Array.from(node.attributes).forEach((attribute: Attr) => {
 			if (safeToRemoveAttrs.includes(attribute.name.toLowerCase())) {
 				const attributeValue = node.getAttribute(attribute.name);
 				if (attributeValue == "" || (attributeValue || "").match(REGEXP_ENDS_WHITESPACE)) {
@@ -223,7 +224,7 @@ function removeEmptyAttributes(node) {
 	}
 }
 
-function removeRedundantAttributes(node) {
+function removeRedundantAttributes(node: any): void {
 	if (node.nodeType == Node_ELEMENT_NODE) {
 		const tagRedundantAttributes = redundantAttributes[getTagName(node)];
 		if (tagRedundantAttributes) {
@@ -237,7 +238,7 @@ function removeRedundantAttributes(node) {
 	}
 }
 
-function compressJSONLD(node) {
+function compressJSONLD(node: any): void {
 	if (node.nodeType == Node_ELEMENT_NODE && getTagName(node) == "SCRIPT" && node.type == "application/ld+json" && node.textContent.trim()) {
 		try {
 			node.textContent = JSON.stringify(JSON.parse(node.textContent));
@@ -248,7 +249,7 @@ function compressJSONLD(node) {
 	}
 }
 
-function removeEmptyInlineElements(doc) {
+function removeEmptyInlineElements(doc: Document): void {
 	doc.querySelectorAll("style, script:not([src])").forEach(element => {
 		if (!element.textContent.trim() && element.parentElement == doc.head) {
 			element.remove();
@@ -256,6 +257,6 @@ function removeEmptyInlineElements(doc) {
 	});
 }
 
-function getTagName(element) {
+function getTagName(element: Element): string {
 	return element.tagName && element.tagName.toUpperCase();
 }

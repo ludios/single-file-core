@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 /*
  * Copyright 2010-2022 Gildas Lormeau
  * contact : gildas.lormeau <at> gmail.com
@@ -43,7 +44,7 @@ export {
 	process
 };
 
-function process(stylesheets, { keepPrintStyleSheets } = {}) {
+function process(stylesheets: Map<any, any>, { keepPrintStyleSheets }: { keepPrintStyleSheets?: boolean } = {}): { processed: number, discarded: number } {
 	const stats = { processed: 0, discarded: 0 };
 	stylesheets.forEach((stylesheetInfo, key) => {
 		if (stylesheetInfo.stylesheet) {
@@ -61,7 +62,7 @@ function process(stylesheets, { keepPrintStyleSheets } = {}) {
 	return stats;
 }
 
-function processRules(cssRules, stats, keepPrintStyleSheets, removedRules = []) {
+function processRules(cssRules: any, stats: { processed: number, discarded: number }, keepPrintStyleSheets: boolean, removedRules: { cssRules: any, cssRule: any }[] = []): { cssRules: any, cssRule: any }[] {
 	for (let cssRule = cssRules.head; cssRule; cssRule = cssRule.next) {
 		const ruleData = cssRule.data;
 		if (ruleData.type == "Atrule" && ruleData.name == "media" && ruleData.block && ruleData.block.children && ruleData.prelude && ruleData.prelude.children) {
@@ -79,7 +80,7 @@ function processRules(cssRules, stats, keepPrintStyleSheets, removedRules = []) 
 	return removedRules;
 }
 
-function matchesMediaType(mediaText, keepPrintStyleSheets) {
+function matchesMediaType(mediaText: string, keepPrintStyleSheets: boolean): boolean {
 	let parsed;
 	try {
 		parsed = parseMediaListSafe(mediaText);

@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 /*
  * Copyright 2010-2022 Gildas Lormeau
  * contact : gildas.lormeau <at> gmail.com
@@ -33,7 +34,7 @@ export {
 	getNestedChildren
 };
 
-function getNestedChildren(ruleData) {
+function getNestedChildren(ruleData: any): any {
 	if (ruleData.block && ruleData.block.children) {
 		if (ruleData.type == RULE_TYPE) {
 			return ruleData.block.children;

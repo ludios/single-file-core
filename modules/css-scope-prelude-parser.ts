@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 /*
  * Copyright 2010-2025 Gildas Lormeau
  * contact : gildas.lormeau <at> gmail.com
@@ -28,7 +29,7 @@ export {
 	parsePrelude
 };
 
-function parsePrelude(prelude) {
+function parsePrelude(prelude: any): { include: { data: any, text: string }[], exclude: { data: any, text: string }[] } {
 	if (!prelude) {
 		return { include: [], exclude: [] };
 	}
@@ -42,7 +43,7 @@ function parsePrelude(prelude) {
 	const exclude = extractSelectorList(scopeNode.limit);
 
 	// Validate: pseudo-elements are not allowed in scope start/end selectors
-	function containsPseudoElement(selectorAst) {
+	function containsPseudoElement(selectorAst: any): boolean {
 		let found = false;
 		cssTree.walk(selectorAst, {
 			visit: "PseudoElementSelector",
@@ -78,7 +79,7 @@ function parsePrelude(prelude) {
 	return { include, exclude };
 }
 
-function findScopeNode(prelude) {
+function findScopeNode(prelude: any): any {
 	if (!prelude || !prelude.children) {
 		return null;
 	}
@@ -90,7 +91,7 @@ function findScopeNode(prelude) {
 	return null;
 }
 
-function extractSelectorList(selectorList) {
+function extractSelectorList(selectorList: any): { data: any, text: string }[] {
 	if (!selectorList || !selectorList.children) {
 		return [];
 	}

@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 /*
  * Copyright 2010-2022 Gildas Lormeau
  * contact : gildas.lormeau <at> gmail.com
@@ -80,11 +81,21 @@ const MAX_NON_GLYPH_CHAR_CODE = 13;
 // survives the substitution below and marks the fonts as undetermined instead of unused
 const UNRESOLVED_CUSTOM_PROPERTY_FAMILY = "var(--)";
 
+interface ParsedFontStyle {
+	italic: boolean;
+	range: number[];
+}
+
+interface FontDistance {
+	distance: number;
+	value?: number;
+}
+
 export {
 	process
 };
 
-function process(doc, stylesheets, styles, options) {
+function process(doc: any, stylesheets: Map<any, any> | any[], styles: Map<any, any> | any[], options: any): { rules: { processed: number, discarded: number }, fonts: { processed: number, discarded: number } } {
 	const stats = { rules: { processed: 0, discarded: 0 }, fonts: { processed: 0, discarded: 0 } };
 	const fontsInfo = { declared: [], used: [] };
 	const customProperties = new Map();
@@ -100,12 +111,12 @@ function process(doc, stylesheets, styles, options) {
 	});
 	styles.forEach(declarations => getCustomProperties(declarations.children, customProperties));
 	options = Object.assign({}, options, { customProperties });
-	helper.getStylesheetsInCascadeOrder(stylesheets).forEach(({ stylesheetInfo }) => {
+	helper.getStylesheetsInCascadeOrder(stylesheets as Map<any, any>).forEach(({ stylesheetInfo }) => {
 		if (stylesheetInfo.stylesheet) {
 			const cssRules = stylesheetInfo.stylesheet.children;
 			if (cssRules) {
-				stats.processed += cssRules.size;
-				stats.discarded += cssRules.size;
+				(stats as any).processed += cssRules.size;
+				(stats as any).discarded += cssRules.size;
 				getFontsInfo(cssRules, fontsInfo, options);
 				docContent = getRulesTextContent(doc, cssRules, workStyleElement, docContent);
 			}
@@ -169,7 +180,7 @@ function process(doc, stylesheets, styles, options) {
 
 // a face is kept when the page declares it and the browser reports having drawn with it: the
 // stylesheets say what exists, the rendered list says what was needed
-function keepDeclaredFontIfRendered(familyName, fontsInfo, filteredUsedFonts, options) {
+function keepDeclaredFontIfRendered(familyName: string, fontsInfo: any, filteredUsedFonts: Map<string, any[]>, options: any): void {
 	if (fontsInfo.declared.find(fontInfo => fontInfo.fontFamily == familyName)) {
 		const optionalData = options.usedFonts.filter(fontInfo => fontInfo[0] == familyName);
 		if (optionalData.length) {
@@ -178,7 +189,7 @@ function keepDeclaredFontIfRendered(familyName, fontsInfo, filteredUsedFonts, op
 	}
 }
 
-function getFontsInfo(cssRules, fontsInfo, options, fontFaceAllowed = true) {
+function getFontsInfo(cssRules: any, fontsInfo: any, options: any, fontFaceAllowed = true): void {
 	cssRules.forEach(ruleData => {
 		if (ruleData.type == "Atrule" && ruleData.name == "font-face") {
 			if (fontFaceAllowed) {
@@ -207,11 +218,11 @@ function getFontsInfo(cssRules, fontsInfo, options, fontFaceAllowed = true) {
 	});
 }
 
-function testFontFaceParent(ruleData) {
+function testFontFaceParent(ruleData: any): boolean {
 	return ruleData.type == "Atrule" && typeof ruleData.name == "string" && FONT_FACE_PARENT_AT_RULE_NAMES.includes(decodeName(ruleData.name));
 }
 
-function getCustomPropertiesInfo(cssRules, customProperties) {
+function getCustomPropertiesInfo(cssRules: any, customProperties: Map<string, Set<string>>): void {
 	cssRules.forEach(ruleData => {
 		if (ruleData.type == "Atrule" && ruleData.name == "import" && ruleData.prelude && ruleData.prelude.children && ruleData.prelude.children.head.data.importedChildren) {
 			getCustomPropertiesInfo(ruleData.prelude.children.head.data.importedChildren, customProperties);
@@ -225,7 +236,7 @@ function getCustomPropertiesInfo(cssRules, customProperties) {
 	});
 }
 
-function getCustomProperties(declarations, customProperties) {
+function getCustomProperties(declarations: any, customProperties: Map<string, Set<string>>): void {
 	if (declarations) {
 		declarations.forEach(declaration => {
 			if (declaration.property && declaration.property.match(REGEXP_CUSTOM_PROPERTY_NAME)) {
@@ -248,8 +259,8 @@ function getCustomProperties(declarations, customProperties) {
 	}
 }
 
-function getCustomPropertyValues(name, options) {
-	const values = new Set();
+function getCustomPropertyValues(name: string, options: any): string[] {
+	const values: Set<string> = new Set();
 	if (globalThis.getComputedStyle && options.doc) {
 		const computedValue = globalThis.getComputedStyle(options.doc.body).getPropertyValue(name);
 		if (computedValue && computedValue.trim()) {
@@ -265,7 +276,7 @@ function getCustomPropertyValues(name, options) {
 	}
 }
 
-function resolveFamilyName(familyName, options, resolvedProperties = new Set()) {
+function resolveFamilyName(familyName: string, options: any, resolvedProperties: Set<string> = new Set()): string | string[] {
 	const matchedVar = familyName.match(REGEXP_CUSTOM_PROPERTY_FAMILY);
 	if (matchedVar) {
 		const propertyName = matchedVar[1];
@@ -291,11 +302,11 @@ function resolveFamilyName(familyName, options, resolvedProperties = new Set()) 
 	return familyName;
 }
 
-function testUnresolvedFamilyName(familyName) {
+function testUnresolvedFamilyName(familyName: any): boolean {
 	return typeof familyName == "string" && familyName.startsWith("var(");
 }
 
-function splitFamilyNames(value, options, resolvedProperties) {
+function splitFamilyNames(value: string, options?: any, resolvedProperties?: Set<string>): string[] {
 	const familyNames = splitValues(value).map(familyName => normalizeFamilyName(familyName)).filter(familyName => familyName);
 	return options
 		? helper.flatten(familyNames.map(familyName => resolveFamilyName(familyName, options, resolvedProperties)))
@@ -305,7 +316,7 @@ function splitFamilyNames(value, options, resolvedProperties) {
 // a family list is split on its top-level commas only: the commas inside a var() belong to that
 // var(), and the ones inside a quoted name belong to the name. Splitting on every comma is what
 // made a var() nested in a fallback unreadable, and it also broke a family named "Foo, Bar"
-function splitValues(value) {
+function splitValues(value: string): string[] {
 	const values = [];
 	let depth = 0, quote, start = 0;
 	for (let index = 0; index < value.length; index++) {
@@ -329,7 +340,7 @@ function splitValues(value) {
 	return values;
 }
 
-function filterUnusedFonts(cssRules, declaredFonts, unusedFonts, selectedFonts, docChars, usedFontsCharacters) {
+function filterUnusedFonts(cssRules: any, declaredFonts: any[], unusedFonts: any[], selectedFonts: Map<string, any>, docChars: number[], usedFontsCharacters: Map<string, any[]>): void {
 	const removedRules = [];
 	for (let cssRule = cssRules.head; cssRule; cssRule = cssRule.next) {
 		const ruleData = cssRule.data;
@@ -364,7 +375,7 @@ function filterUnusedFonts(cssRules, declaredFonts, unusedFonts, selectedFonts, 
 	removedRules.forEach(cssRule => cssRules.remove(cssRule));
 }
 
-function getUsedFontsCharacters(options) {
+function getUsedFontsCharacters(options: any): Map<string, any[]> {
 	const usedFontsCharacters = new Map();
 	if (options.usedFontsCharacters && options.usedFontsCharacters.length) {
 		options.usedFontsCharacters.forEach(([fontFamily, fontStyle, ranges, unknown]) => {
@@ -379,7 +390,7 @@ function getUsedFontsCharacters(options) {
 	return usedFontsCharacters;
 }
 
-function testDrawnUnicodeRange(ruleData, familyName, unicodeRange, usedFontsCharacters, selectedFonts) {
+function testDrawnUnicodeRange(ruleData: any, familyName: string, unicodeRange: string, usedFontsCharacters: Map<string, any[]>, selectedFonts: Map<string, any>): boolean {
 	if (!unicodeRange || !usedFontsCharacters || !usedFontsCharacters.size) {
 		return true;
 	}
@@ -412,7 +423,7 @@ function testDrawnUnicodeRange(ruleData, familyName, unicodeRange, usedFontsChar
 // laid out. Google Fonts symbol subsets are exactly that shape: measured on a capture of
 // techcrunch.com, two Roboto faces worth 23,505 bytes matched the document in U+0009 and U+000A and
 // nothing more.
-function testDrawnGlyph(drawnRange, range) {
+function testDrawnGlyph(drawnRange: number[], range: number[]): boolean {
 	const fromCharCode = Math.max(drawnRange[0], range[0]);
 	const toCharCode = Math.min(drawnRange[1], range[1]);
 	if (fromCharCode > toCharCode) {
@@ -429,12 +440,12 @@ function testDrawnGlyph(drawnRange, range) {
 	return false;
 }
 
-function testUsedFont(ruleData, familyName, selectedFonts) {
+function testUsedFont(ruleData: any, familyName: string, selectedFonts: Map<string, any>): boolean {
 	const selection = selectedFonts && selectedFonts.get(familyName);
 	return !selection || !selection.candidates.has(ruleData) || selection.rules.has(ruleData);
 }
 
-function getSelectedFonts(declaredFonts, filteredUsedFonts) {
+function getSelectedFonts(declaredFonts: any[], filteredUsedFonts: Map<string, any[]>): Map<string, any> {
 	const selectedFonts = new Map();
 	filteredUsedFonts.forEach((usedFonts, familyName) => {
 		const familyFonts = declaredFonts.filter(fontInfo => fontInfo.fontFamily == familyName);
@@ -464,7 +475,7 @@ function getSelectedFonts(declaredFonts, filteredUsedFonts) {
 	return selectedFonts;
 }
 
-function selectFonts(fonts, fontWeight, fontStyle, fontStretch, algorithm) {
+function selectFonts(fonts: any[], fontWeight: string | number, fontStyle: string, fontStretch: string, algorithm: any): any[] {
 	const stretchBounds = getBounds(fonts.map(fontInfo => fontInfo.stretch));
 	const styleBounds = getBounds(fonts.map(fontInfo => fontInfo.style.range));
 	const weightBounds = getBounds(fonts.map(fontInfo => fontInfo.weight));
@@ -483,7 +494,7 @@ function selectFonts(fonts, fontWeight, fontStyle, fontStretch, algorithm) {
 	return fonts;
 }
 
-function filterFonts(fonts, getRange, getDistance) {
+function filterFonts(fonts: any[], getRange: (fontInfo: any) => number[], getDistance: (fontInfo: any) => FontDistance): any[] {
 	const results = fonts.map(getDistance);
 	const distance = Math.min(...results.map(result => result.distance));
 	const values = results
@@ -492,11 +503,11 @@ function filterFonts(fonts, getRange, getDistance) {
 	return fonts.filter((fontInfo, index) => results[index].distance == distance || values.some(value => testRange(getRange(fontInfo), value)));
 }
 
-function getBounds(ranges) {
+function getBounds(ranges: number[][]): number[] {
 	return [Math.min(...ranges.map(([min]) => min)), Math.max(...ranges.map(([, max]) => max))];
 }
 
-function getWebKitStretchDistance([min, max], stretch, [boundsMin, boundsMax]) {
+function getWebKitStretchDistance([min, max]: number[], stretch: number, [boundsMin, boundsMax]: number[]): FontDistance {
 	if (testRange([min, max], stretch)) {
 		return { distance: 0, value: stretch };
 	} else if (stretch > NORMAL_FONT_STRETCH) {
@@ -506,7 +517,7 @@ function getWebKitStretchDistance([min, max], stretch, [boundsMin, boundsMax]) {
 	}
 }
 
-function getWebKitStyleDistance({ range: [min, max] }, { range: [slope] }, [boundsMin, boundsMax]) {
+function getWebKitStyleDistance({ range: [min, max] }: ParsedFontStyle, { range: [slope] }: ParsedFontStyle, [boundsMin, boundsMax]: number[]): FontDistance {
 	if (testRange([min, max], slope)) {
 		return { distance: 0, value: slope };
 	} else if (slope >= DEFAULT_OBLIQUE_ANGLE) {
@@ -528,7 +539,7 @@ function getWebKitStyleDistance({ range: [min, max] }, { range: [slope] }, [boun
 	}
 }
 
-function getWebKitObliqueStyleDistance(fontStyle, style, bounds) {
+function getWebKitObliqueStyleDistance(fontStyle: ParsedFontStyle, style: ParsedFontStyle, bounds: number[]): FontDistance {
 	if (fontStyle.italic && !style.italic) {
 		return { distance: Infinity };
 	} else {
@@ -536,7 +547,7 @@ function getWebKitObliqueStyleDistance(fontStyle, style, bounds) {
 	}
 }
 
-function getWebKitWeightDistance([min, max], weight, [boundsMin, boundsMax]) {
+function getWebKitWeightDistance([min, max]: number[], weight: number, [boundsMin, boundsMax]: number[]): FontDistance {
 	if (testRange([min, max], weight)) {
 		return { distance: 0, value: weight };
 	} else if (weight >= LOWER_WEIGHT_SEARCH_THRESHOLD && weight <= UPPER_WEIGHT_SEARCH_THRESHOLD) {
@@ -552,7 +563,7 @@ function getWebKitWeightDistance([min, max], weight, [boundsMin, boundsMax]) {
 	}
 }
 
-function getGeckoStretchDistance([min, max], stretch) {
+function getGeckoStretchDistance([min, max]: number[], stretch: number): FontDistance {
 	if (stretch < min) {
 		return { distance: min - stretch + (stretch > NORMAL_FONT_STRETCH ? 0 : GECKO_REVERSE_STRETCH_DISTANCE) };
 	} else if (stretch > max) {
@@ -562,7 +573,7 @@ function getGeckoStretchDistance([min, max], stretch) {
 	}
 }
 
-function getGeckoStyleDistance({ italic, range: [min, max] }, style) {
+function getGeckoStyleDistance({ italic, range: [min, max] }: ParsedFontStyle, style: ParsedFontStyle): FontDistance {
 	const [angle] = style.range;
 	if (italic ? style.italic : !style.italic && (angle == min || angle == max)) {
 		return { distance: 0 };
@@ -609,7 +620,7 @@ function getGeckoStyleDistance({ italic, range: [min, max] }, style) {
 	}
 }
 
-function getGeckoWeightDistance([min, max], weight) {
+function getGeckoWeightDistance([min, max]: number[], weight: number): FontDistance {
 	if (testRange([min, max], weight)) {
 		return { distance: 0 };
 	} else if (weight < LOWER_WEIGHT_SEARCH_THRESHOLD) {
@@ -623,22 +634,22 @@ function getGeckoWeightDistance([min, max], weight) {
 	}
 }
 
-function testRange([min, max], value) {
+function testRange([min, max]: number[], value: number): boolean {
 	return min <= value && value <= max;
 }
 
-function parseFontWeight(fontWeight) {
+function parseFontWeight(fontWeight: string): number[] {
 	return parseRange(fontWeight, value => Number(helper.getFontWeight(value)));
 }
 
-function parseFontStretch(fontStretch) {
+function parseFontStretch(fontStretch: string): number[] {
 	return parseRange(fontStretch, value => {
 		value = helper.getFontStretch(value.toLowerCase());
 		return value.endsWith("%") ? Number(value.slice(0, -1)) : NaN;
 	});
 }
 
-function parseFontStyle(fontStyle) {
+function parseFontStyle(fontStyle: string): ParsedFontStyle {
 	const values = String(fontStyle).trim().toLowerCase().split(REGEXP_SPACES);
 	if (values.length == 1 && values[0] == NORMAL_FONT_STYLE) {
 		return { italic: false, range: [0, 0] };
@@ -652,7 +663,7 @@ function parseFontStyle(fontStyle) {
 	}
 }
 
-function parseAngle(angle) {
+function parseAngle(angle: string): number {
 	const match = angle.match(REGEXP_ANGLE);
 	if (match && (match[2] || Number(match[1]) == 0)) {
 		return Number(match[1]) * ANGLE_UNITS[match[2] || "deg"];
@@ -661,21 +672,21 @@ function parseAngle(angle) {
 	}
 }
 
-function parseRange(value, parseValue) {
+function parseRange(value: string, parseValue: (value: string) => number): number[] {
 	const values = String(value).trim().split(REGEXP_SPACES).map(parseValue);
 	if (values.length && values.length <= 2 && values.every(Number.isFinite)) {
 		return [Math.min(...values), Math.max(...values)];
 	}
 }
 
-function getDeclarationValue(declarations, propertyName) {
+function getDeclarationValue(declarations: any, propertyName: string | string[]): string {
 	const value = getDeclarationText(declarations, propertyName);
 	if (value !== undefined) {
 		return value.toLowerCase();
 	}
 }
 
-function getDeclarationText(declarations, propertyName) {
+function getDeclarationText(declarations: any, propertyName: string | string[]): string {
 	const propertyNames = Array.isArray(propertyName) ? propertyName : [propertyName];
 	let property;
 	if (declarations) {
@@ -691,7 +702,7 @@ function getDeclarationText(declarations, propertyName) {
 	}
 }
 
-function getFontFamilyNames(declarations, options) {
+function getFontFamilyNames(declarations: any, options: any): string[] {
 	let fontFamilyName = declarations.children.filter(node => node.property == "font-family").tail;
 	let fontFamilyNames = [];
 	if (fontFamilyName) {
@@ -727,7 +738,7 @@ function getFontFamilyNames(declarations, options) {
 	return fontFamilyNames;
 }
 
-function resolveCustomProperties(value, options) {
+function resolveCustomProperties(value: string, options: any): string {
 	return value.replace(REGEXP_CUSTOM_PROPERTY, (property, name) => {
 		const values = getCustomPropertyValues(name, options);
 		// the shorthand is parsed as a whole, so it can only be substituted with a single value:
@@ -736,12 +747,12 @@ function resolveCustomProperties(value, options) {
 	});
 }
 
-function normalizeFamilyName(familyName = "") {
+function normalizeFamilyName(familyName = ""): string {
 	// custom property names are case-sensitive, unlike family names
 	return familyName.match(REGEXP_CUSTOM_PROPERTY_FAMILY) ? familyName.trim() : helper.normalizeFontFamily(familyName);
 }
 
-function parseFamilyNames(fontFamilyNameTokenData, fontFamilyNames) {
+function parseFamilyNames(fontFamilyNameTokenData: any, fontFamilyNames: string[]): void {
 	let nextToken = fontFamilyNameTokenData.children.head;
 	while (nextToken) {
 		if (nextToken.data.type == "Identifier") {
@@ -786,7 +797,7 @@ function parseFamilyNames(fontFamilyNameTokenData, fontFamilyNames) {
 	}
 }
 
-function getRulesTextContent(doc, cssRules, workStylesheet, content) {
+function getRulesTextContent(doc: any, cssRules: any, workStylesheet: HTMLStyleElement, content: string): string {
 	cssRules.forEach(ruleData => {
 		const children = getNestedChildren(ruleData);
 		if (children) {
@@ -797,7 +808,7 @@ function getRulesTextContent(doc, cssRules, workStylesheet, content) {
 	return content;
 }
 
-function getDeclarationsTextContent(declarations, workStylesheet, content) {
+function getDeclarationsTextContent(declarations: any, workStylesheet: HTMLStyleElement, content: string): string {
 	const contentText = getDeclarationUnescapedValue(declarations, "content", workStylesheet);
 	const quotesText = getDeclarationUnescapedValue(declarations, "quotes", workStylesheet);
 	if (!content.includes(contentText)) {
@@ -809,12 +820,12 @@ function getDeclarationsTextContent(declarations, workStylesheet, content) {
 	return content;
 }
 
-function getDeclarationUnescapedValue(declarations, property, workStylesheet) {
+function getDeclarationUnescapedValue(declarations: any, property: string, workStylesheet: HTMLStyleElement): string {
 	const rawValue = getDeclarationText(declarations, property) || "";
 	if (rawValue) {
 		workStylesheet.textContent = "tmp { content:\"" + rawValue + "\"}";
 		if (workStylesheet.sheet && workStylesheet.sheet.cssRules) {
-			return helper.removeQuotes(workStylesheet.sheet.cssRules[0].style.getPropertyValue("content"));
+			return helper.removeQuotes((workStylesheet.sheet.cssRules[0] as CSSStyleRule).style.getPropertyValue("content"));
 		} else {
 			return rawValue;
 		}
@@ -822,11 +833,11 @@ function getDeclarationUnescapedValue(declarations, property, workStylesheet) {
 	return "";
 }
 
-function testUnicodeRange(docCharCodes, unicodeRange) {
+function testUnicodeRange(docCharCodes: number[], unicodeRange: string): boolean {
 	if (unicodeRange) {
 		const unicodeRanges = unicodeRange.split(REGEXP_COMMA);
 		const result = unicodeRanges.filter(rangeValue => {
-			const range = rangeValue.split(REGEXP_DASH);
+			const range: any[] = rangeValue.split(REGEXP_DASH);
 			if (range.length == 2) {
 				range[0] = transformRange(range[0]);
 				range[1] = transformRange(range[1]);
@@ -849,7 +860,7 @@ function testUnicodeRange(docCharCodes, unicodeRange) {
 	return true;
 }
 
-function getLaterUnicodeRanges(declaredFonts, ruleData) {
+function getLaterUnicodeRanges(declaredFonts: any[], ruleData: any): string[] {
 	const index = declaredFonts.findIndex(fontInfo => fontInfo.ruleData == ruleData);
 	if (index == -1) {
 		return [];
@@ -866,7 +877,7 @@ function getLaterUnicodeRanges(declaredFonts, ruleData) {
 		.map(fontInfo => fontInfo.unicodeRange);
 }
 
-function testReachableUnicodeRange(docCharCodes, unicodeRange, laterUnicodeRanges) {
+function testReachableUnicodeRange(docCharCodes: number[], unicodeRange: string, laterUnicodeRanges: string[]): boolean {
 	if (!laterUnicodeRanges.length) {
 		return true;
 	}
@@ -880,11 +891,11 @@ function testReachableUnicodeRange(docCharCodes, unicodeRange, laterUnicodeRange
 		!laterRanges.find(range => testCharCodeInRange(charCode, range))));
 }
 
-function testCharCodeInRange(charCode, range) {
+function testCharCodeInRange(charCode: number, range: number[]): boolean {
 	return charCode >= range[0] && charCode <= range[1];
 }
 
-function parseUnicodeRanges(unicodeRange) {
+function parseUnicodeRanges(unicodeRange: string): number[][] {
 	const ranges = [];
 	if (unicodeRange) {
 		unicodeRange.split(REGEXP_COMMA).forEach(rangeValue => {
@@ -909,7 +920,7 @@ function parseUnicodeRanges(unicodeRange) {
 	return ranges;
 }
 
-function transformRange(range) {
+function transformRange(range: string): number {
 	range = range.replace(REGEXP_STARTS_U_PLUS, "");
 	return parseInt(range, 16);
 }
