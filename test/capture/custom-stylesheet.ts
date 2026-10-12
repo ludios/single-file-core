@@ -1,6 +1,6 @@
 // Model-output: Claude Opus 5.5
-import "./dom.ts";
-import { Window } from "npm:happy-dom@20.14.5";
+// Model-output: Claude Fable 5.1
+import { createWindow } from "./dom.ts";
 
 // customStylesheet is CSS the user wants applied to the page before it is saved: a chat site clamps
 // its prompts to two lines, and the saved page has no script to expand them. The rules have to be
@@ -19,31 +19,27 @@ let failed = false;
 
 // the live-document half
 {
-	const window = new Window();
-	const document = window.document;
-	globalThis.HTMLElement = window.HTMLElement as any;
-	globalThis.SVGElement = window.SVGElement as any;
+	const { window, document } = createWindow();
 	document.body.innerHTML = `
 		<style>.x{color:red}</style>
 		<div id="revealed" style="display:none"><p id="revealed-content">kept</p></div>
 		<div id="hidden" style="display:none"><p id="hidden-content">removed</p></div>
 	`;
-	const docData = helper.preProcessDoc(document as any, window as any, { removeHiddenElements: true, customStylesheet: CUSTOM_CSS });
+	const docData = helper.preProcessDoc(document, window, { removeHiddenElements: true, customStylesheet: CUSTOM_CSS });
 	const styleElement = document.querySelector("style[" + ATTRIBUTE + "]");
 	check("the stylesheet is inserted into the live document", Boolean(styleElement), true);
 	check("as the last element of the body", document.body.lastElementChild == styleElement, true);
 	check("with the given rules", styleElement && styleElement.textContent, CUSTOM_CSS);
 	check("an element the stylesheet reveals is not marked removed", marked(document, "revealed-content"), false);
 	check("control: an element it leaves hidden is still marked removed", marked(document, "hidden-content"), true);
-	helper.postProcessDoc(document as any, docData.markedElements, docData.invalidElements);
+	helper.postProcessDoc(document, docData.markedElements, docData.invalidElements);
 	check("postProcessDoc removes the stylesheet from the live document", document.querySelector("style[" + ATTRIBUTE + "]"), null);
 	check("and leaves the page's own stylesheets", document.querySelectorAll("style").length, 1);
 }
 {
-	const window = new Window();
-	const document = window.document;
+	const { window, document } = createWindow();
 	document.body.innerHTML = "<p>x</p>";
-	helper.preProcessDoc(document as any, window as any, { removeHiddenElements: true });
+	helper.preProcessDoc(document, window, { removeHiddenElements: true });
 	check("control: nothing is inserted without the option", document.querySelector("style[" + ATTRIBUTE + "]"), null);
 }
 
@@ -61,7 +57,7 @@ if (failed) {
 }
 console.log("OK");
 
-function marked(document: any, id: string): boolean {
+function marked(document: Document, id: string): boolean {
 	const element = document.getElementById(id);
 	return Boolean(element) && element.hasAttribute(REMOVED);
 }

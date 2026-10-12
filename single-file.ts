@@ -32,7 +32,7 @@ import * as util from "./core/util.ts";
 import type { LegacyCaptureOptions } from "./core/helper.ts";
 import type { CompressedPageData, PageData, UtilOptions } from "./core/types.ts";
 
-let SingleFile;
+let SingleFile: ReturnType<typeof core.getClass>;
 
 export {
 	init,

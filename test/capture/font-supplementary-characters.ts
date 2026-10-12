@@ -1,4 +1,5 @@
 // Model-output: Claude Opus 5.5
+// Model-output: Claude Fable 5.1
 // removeUnusedFonts tests each unicode-range against the characters of the page. They were read with
 // charCodeAt, which gives the first UTF-16 code unit, so a character above U+FFFF was seen as its high
 // surrogate: 😀 became U+D83D, a face declaring unicode-range:U+1F600 matched nothing on the page and
@@ -6,10 +7,12 @@
 // serves its emoji and CJK Extension B subsets this way. The characters are now read with codePointAt.
 
 import { capture, html } from "./common.ts";
+import type { UsedFont } from "../../core/types.ts";
+import type { TestResource } from "./common.ts";
 
 const PAGE_URL = "https://example.com/fonts.html";
 const FONT_CONTENT_TYPE = "font/woff2";
-const USED_FONTS = [["s", "400", "normal", "normal", "100%"]];
+const USED_FONTS: UsedFont[] = [["s", "400", "normal", "normal", "100%"]];
 
 let failed = false;
 
@@ -43,7 +46,7 @@ async function run(faces: string[], text: string): Promise<number[]> {
 		"@font-face{font-family:\"S\";src:url(" + fontURLs[index] + ") format(\"woff2\");" + descriptors + "}").join("") +
 		"p{font-family:\"S\",sans-serif}";
 	const page = html("<p>" + text + "</p>", "<style>" + style + "</style>");
-	const pageResources = new Map<string, any>([[PAGE_URL, { body: page, contentType: "text/html" }]]);
+	const pageResources = new Map<string, TestResource>([[PAGE_URL, { body: page, contentType: "text/html" }]]);
 	fontURLs.forEach((url, index) => pageResources.set(url, { body: new Uint8Array(512).fill(65 + index), contentType: FONT_CONTENT_TYPE }));
 	const content = await capture(pageResources, { url: PAGE_URL, content: page, removeUnusedFonts: true, usedFonts: USED_FONTS });
 	const keptSources = Array.from(content.matchAll(/@font-face\s*\{[^}]*\}/g)).map(match => match[0]);

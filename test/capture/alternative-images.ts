@@ -1,7 +1,9 @@
 // Model-output: Claude Opus 5.5
 // Model-output: Claude Fable 5.1
+import { createWindow } from "./dom.ts";
 import { capture, helper, html } from "./common.ts";
-import { Window } from "npm:happy-dom@20.14.5";
+import type { TestResource } from "./common.ts";
+import type { DocData, KeptImage } from "../../core/types.ts";
 
 const PAGE_URL = "https://example.com/page.html";
 const IMAGE_ATTRIBUTE_NAME = helper.IMAGE_ATTRIBUTE_NAME;
@@ -59,10 +61,7 @@ let failed = false;
 // not from the img, which only describes the fallback: measured on broadinstitute.org, 559x393 live
 // against 499x351 saved, the same JPEG in both.
 {
-	const window = new Window({ url: PAGE_URL });
-	const document = window.document;
-	globalThis.HTMLElement = window.HTMLElement as any;
-	globalThis.SVGElement = window.SVGElement as any;
+	const { window, document } = createWindow(PAGE_URL);
 	document.body.innerHTML = `
 		<picture id="matched"><source srcset="phone.png 1x, phone@2x.png 2x" media="(max-width: 600px)" width="300" height="150"><source srcset="large.png 1x, large@2x.png 2x" media="(min-width: 800px)" width="200" height="100"><img src="small.png" width="100" height="50"></picture>
 		<picture id="unsized"><source srcset="large.png" media="(min-width: 800px)"><img src="small.png" width="100" height="50"></picture>
@@ -90,7 +89,7 @@ let failed = false;
 	setCurrentSrc("invalid", "https://example.com/c.png");
 	setCurrentSrc("plain", "https://example.com/a.png");
 	setCurrentSrc("script", "blob:https://example.com/1234");
-	const data = helper.preProcessDoc(document as any, window as any, { removeAlternativeImages: true });
+	const data = helper.preProcessDoc(document, window, { removeAlternativeImages: true });
 	check("the matched source is found from currentSrc, skipping the one whose media does not match; its largest candidate is kept with its size", json(kept(data, "matched")), json({ url: "https://example.com/large@2x.png", d: 2, source: { width: "200", height: "100" } }));
 	check("a matched source without width or height gives none", json(kept(data, "unsized")), json({ url: "https://example.com/large.png" }));
 	check("the fallback src of the img matches no source, and the img has no srcset", kept(data, "fallback"), undefined);
@@ -103,13 +102,13 @@ let failed = false;
 	check("a candidate with a descriptor the browser rejects is left out", json(kept(data, "invalid")), json({ url: "https://example.com/c.png", d: 1 }));
 	check("an img without srcset has nothing to choose from", kept(data, "plain"), undefined);
 	check("an img displayed from outside its set has nothing to choose from", kept(data, "script"), undefined);
-	check("nothing is chosen when the option is off", helper.preProcessDoc(document as any, window as any, {}).images.every(imageData => !imageData.kept), true);
+	check("nothing is chosen when the option is off", helper.preProcessDoc(document, window, {}).images.every(imageData => !imageData.kept), true);
 
 	function setCurrentSrc(id: string, currentSrc: string): void {
 		Object.defineProperty(document.getElementById(id).querySelector("img") || document.getElementById(id), "currentSrc", { value: currentSrc });
 	}
 
-	function kept(docData: any, id: string): any {
+	function kept(docData: DocData, id: string): KeptImage {
 		const imgElement = document.getElementById(id).querySelector("img") || document.getElementById(id);
 		return docData.images[Number(imgElement.getAttribute(IMAGE_ATTRIBUTE_NAME))].kept;
 	}
@@ -181,7 +180,7 @@ if (failed) {
 }
 console.log("OK");
 
-function pageResources(requested: string[]): Record<string, any> {
+function pageResources(requested: string[]): Record<string, TestResource> {
 	const image = name => ({ body: "PNG " + name, contentType: "image/png", onRequest: () => requested.push(name) });
 	return {
 		[PAGE_URL]: { body: PAGE },
@@ -197,7 +196,7 @@ function dataURI(name: string): string {
 	return "data:image/png;base64," + btoa("PNG " + name);
 }
 
-function json(value: any): string {
+function json(value: unknown): string {
 	return JSON.stringify(value);
 }
 

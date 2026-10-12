@@ -1,4 +1,5 @@
 // Model-output: Claude Opus 5.5
+// Model-output: Claude Fable 5.1
 // The archive-side sibling of font-payload-sharing.ts for the resources an attribute or a url()
 // points at. BatchRequest dedups by URL, so two images that serve the same bytes from two URLs were
 // stored twice: a wiki background served identical bytes for scale-to-width-down/1500 and /2048 and
@@ -11,6 +12,8 @@
 // in stylesheets and url() in style attributes, including the -sf-url-original form. The earlier one
 // is the lowest indexResource, for the reason the font suite gives: the map is in completion order.
 import { captureArchive, html } from "./common.ts";
+import type { TestResource } from "./common.ts";
+import type { CaptureOptions, PageData } from "../../core/types.ts";
 
 const PAGE_URL = "https://example.com/images.html";
 const IMAGE_A_URL = "https://example.com/a.png";
@@ -75,7 +78,7 @@ function img(url: string): string {
 	return "<img src=\"" + url + "\">";
 }
 
-async function capture(body: string, secondImageBytes: Uint8Array, head = "", extraResources: Record<string, any> = {}, options: any = {}): Promise<any> {
+async function capture(body: string, secondImageBytes: Uint8Array<ArrayBuffer>, head = "", extraResources: Record<string, TestResource> = {}, options: CaptureOptions = {}): Promise<PageData> {
 	const page = html(body, head);
 	const resources = {
 		[PAGE_URL]: { body: page },

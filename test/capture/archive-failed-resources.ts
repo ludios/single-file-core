@@ -1,4 +1,5 @@
 // Model-output: Claude Opus 5.5
+// Model-output: Claude Fable 5.1
 // In archive mode a font, a CSS image or a srcset candidate whose fetch failed was still registered
 // as a resource with no content, and the writer turned that into an empty file in the archive, named
 // in manifest.json and referenced by the stylesheet or the srcset. An <img> attribute in the same
@@ -6,6 +7,8 @@
 // helper writes for every failed resource. The three paths now do the same: `data:,` in the page,
 // no entry in the archive.
 import { captureArchive, html } from "./common.ts";
+import type { TestResource } from "./common.ts";
+import type { CaptureOptions, PageData, ResourceLists } from "../../core/types.ts";
 
 const PAGE_URL = "https://example.com/page.html";
 const FONT_URL = "https://cdn.example.net/font.woff2";
@@ -61,28 +64,28 @@ if (failed) {
 	Deno.exit(1);
 }
 
-function captureFont(font: any, options: any = {}): Promise<any> {
+function captureFont(font: TestResource, options: CaptureOptions = {}): Promise<PageData> {
 	const page = html("<p style=\"font-family:F\">x</p>", "<style>@font-face{font-family:F;src:url(" + FONT_URL + ")}</style>");
 	return captureArchive({ [PAGE_URL]: { body: page }, [FONT_URL]: font }, { url: PAGE_URL, content: page, removeUnusedFonts: false, ...options });
 }
 
-function captureBackground(image: any): Promise<any> {
+function captureBackground(image: TestResource): Promise<PageData> {
 	const page = html("<p class=\"x\">x</p>", "<style>.x{background:url(" + IMAGE_URL + ")}</style>");
 	return captureArchive({ [PAGE_URL]: { body: page }, [IMAGE_URL]: image }, { url: PAGE_URL, content: page });
 }
 
-function captureSrcset(image: any): Promise<any> {
+function captureSrcset(image: TestResource): Promise<PageData> {
 	const page = html("<img src=\"data:,\" srcset=\"" + SRCSET_URL + " 2x\">");
 	return captureArchive({ [PAGE_URL]: { body: page }, [SRCSET_URL]: image }, { url: PAGE_URL, content: page });
 }
 
 // the @font-face lands in the page or in a stylesheet file, depending on how the capture laid it out
-function fontFace(content: string, resources: any): string {
+function fontFace(content: string, resources: ResourceLists): string {
 	const text = content + resources.stylesheets.map(resource => resource.content).join("");
 	return (text.match(/@font-face[^}]*\}/) || [""])[0];
 }
 
-function fontSource(content: string, resources: any): string {
+function fontSource(content: string, resources: ResourceLists): string {
 	const match = fontFace(content, resources).match(/url\(("?)([^)"]*)\1\)/);
 	return match ? match[2] : null;
 }

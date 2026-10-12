@@ -1,4 +1,5 @@
 // Model-output: Claude Opus 5.5
+// Model-output: Claude Fable 5.1
 // An @import applies at the top of a stylesheet only, before every rule but @charset, the other
 // imports and, before the first import, @layer statements: the browser drops one after a style
 // rule, inside a block, or after a @layer statement that follows an import. The capture inlined, or
@@ -7,6 +8,7 @@
 // archive, without being fetched: left in place, it would come back to life, with a URL the saved
 // page does not carry, as soon as the capture removed the rule before it.
 import { capture, captureArchive, html } from "./common.ts";
+import type { TestResource } from "./common.ts";
 
 const PAGE_URL = "https://example.com/page.html";
 const STYLE = "@import url(top.css);@layer a;@import url(after-layer.css);p{color:blue}@import url(after-rule.css);" +
@@ -19,7 +21,7 @@ for (const archive of [false, true]) {
 	const mode = archive ? "archive" : "page";
 	const requested: string[] = [];
 	const page = html("<p class=\"top\">t</p>", "<style>" + STYLE + "</style>");
-	const resources = new Map<string, any>([[PAGE_URL, { body: page }]]);
+	const resources = new Map<string, TestResource>([[PAGE_URL, { body: page }]]);
 	IMPORTED.forEach(name => resources.set("https://example.com/" + name, {
 		body: ".top{color:red}",
 		contentType: "text/css",

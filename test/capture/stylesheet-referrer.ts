@@ -1,5 +1,7 @@
 // Model-output: Claude Opus 5.5
+// Model-output: Claude Fable 5.1
 import { capture, captureArchive, html } from "./common.ts";
+import type { ResourceFetchInit } from "../../core/types.ts";
 
 // A browser requests what a stylesheet references with that stylesheet as the referrer, under the
 // stylesheet's own Referrer-Policy header, never the document's. Measured with the CLI in Chromium
@@ -26,7 +28,7 @@ const page = html(
 	"<link rel=stylesheet href=\"" + SHEET_URL + "\">" +
 	"<style>@import url(" + INLINE_CHILD_URL + ");.inline{background-image:url(https://img.example.org/inline.png)}</style>");
 const requests: Record<string, string> = {};
-const record = (name: string): { onRequest: (fetchOptions: any) => void } => ({ onRequest: fetchOptions => requests[name] = (fetchOptions.stylesheetURL || "none") + " " + (fetchOptions.stylesheetReferrerPolicy || "none") });
+const record = (name: string): { onRequest: (fetchOptions: ResourceFetchInit) => void } => ({ onRequest: fetchOptions => requests[name] = (fetchOptions.stylesheetURL || "none") + " " + (fetchOptions.stylesheetReferrerPolicy || "none") });
 const resources = {
 	[PAGE_URL]: { body: page },
 	[SHEET_URL]: {

@@ -10,13 +10,14 @@
 // and recognizes @font-face in any case. Each case is paired with the same CSS written flat,
 // which every pass handled before, so a case cannot pass on a capture that keeps everything.
 import { capture, html } from "./common.ts";
+import type { UsedFont } from "../../core/types.ts";
 
 const PAGE_URL = "https://example.com/nested.html";
 const FONT_URL = "https://example.com/t.woff2";
 const IMAGE_URL = "https://example.com/i.png";
 const FACE = "@font-face{font-family:\"T\";src:url(" + FONT_URL + ") format(\"woff2\")}";
 const FACE_Q = "@font-face{font-family:\"T\";src:url(" + FONT_URL + ") format(\"woff2\");unicode-range:U+71}";
-const USED_FONTS = [["t", "400", "normal", "normal", "100%"]];
+const USED_FONTS: UsedFont[] = [["t", "400", "normal", "normal", "100%"]];
 
 let failed = false;
 
@@ -134,7 +135,7 @@ async function checkPrintMedia(label: string, nestedStyle: string, flatStyle: st
 	check(label, (await captureMedias(nestedStyle)).includes("color:red"), false);
 }
 
-async function captureFonts(style: string, usedFonts: string[][]): Promise<string> {
+async function captureFonts(style: string, usedFonts: UsedFont[]): Promise<string> {
 	const page = getPage(style);
 	const pageResources = new Map([
 		[PAGE_URL, { body: page, contentType: "text/html" }],

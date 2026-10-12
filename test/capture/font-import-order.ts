@@ -1,4 +1,5 @@
 // Model-output: Claude Opus 5.5
+// Model-output: Claude Fable 5.1
 // The rules of an @import-ed stylesheet come before the rules that follow the @import in its parent,
 // so a face the parent declares again after the import is the one the browser draws: of two faces
 // with the same descriptors covering the same characters, the later one wins. In an archive
@@ -11,6 +12,8 @@
 // archive, which have to agree.
 
 import { capture, captureArchive, html } from "./common.ts";
+import type { CaptureOptions } from "../../core/types.ts";
+import type { TestResource } from "./common.ts";
 
 const PAGE_URL = "https://example.com/fonts.html";
 const FONT_CONTENT_TYPE = "font/woff2";
@@ -50,16 +53,16 @@ function face(name: string, descriptors = ""): string {
 	return "@font-face{font-family:\"S\";src:local(" + name + "),url(https://example.com/" + name + ".woff2) format(\"woff2\");unicode-range:U+0041" + descriptors + "}";
 }
 
-async function run(archive: boolean, style: string, importedStylesheets: Record<string, string>, options: any = { removeUnusedFonts: true }): Promise<string[]> {
+async function run(archive: boolean, style: string, importedStylesheets: Record<string, string>, options: CaptureOptions = { removeUnusedFonts: true }): Promise<string[]> {
 	const page = html("<p>A</p>", "<style>" + style + "p{font-family:\"S\",sans-serif}</style>");
-	const pageResources = new Map<string, any>([[PAGE_URL, { body: page, contentType: "text/html" }]]);
+	const pageResources = new Map<string, TestResource>([[PAGE_URL, { body: page, contentType: "text/html" }]]);
 	Object.entries(importedStylesheets).forEach(([name, content]) => pageResources.set("https://example.com/" + name, { body: content, contentType: "text/css" }));
 	FONT_NAMES.forEach((name, index) => pageResources.set("https://example.com/" + name + ".woff2", { body: new Uint8Array(512).fill(65 + index), contentType: FONT_CONTENT_TYPE }));
-	const captureOptions = { url: PAGE_URL, content: page, usedFonts: [["s", "400", "normal", "normal", "100%"]], ...options };
+	const captureOptions: CaptureOptions = { url: PAGE_URL, content: page, usedFonts: [["s", "400", "normal", "normal", "100%"]], ...options };
 	let css;
 	if (archive) {
 		const pageData = await captureArchive(pageResources, captureOptions);
-		const files = new Map<string, string>((pageData.resources.stylesheets || []).map(resource => [resource.name, resource.content]));
+		const files = new Map<string, string>((pageData.resources.stylesheets || []).map(resource => [resource.name, String(resource.content)]));
 		css = expandImports(getStyleContent(pageData.content), files);
 	} else {
 		css = getStyleContent(await capture(pageResources, captureOptions));

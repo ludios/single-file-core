@@ -1,4 +1,5 @@
 // Model-output: Claude Opus 5.5
+// Model-output: Claude Fable 5.1
 // getAsync in processors/frame-tree/content/content-frame-tree.ts returns a promise that is resolved
 // once every frame has answered. It started the walk over the frames without handling its promise,
 // so an exception in the walk was reported as an unhandled rejection and getAsync never settled:
@@ -19,6 +20,7 @@
 // then swapped for an element like that one, rather than a second document being loaded. The frame
 // below the top window is a second evaluation of the module, with a top window of its own.
 import "./dom.ts";
+import type { CaptureOptions, FrameTree } from "../../core/types.ts";
 
 const { MESSAGE_PREFIX } = await import("../../core/helper.ts");
 
@@ -55,7 +57,7 @@ globalThis.addEventListener("unhandledrejection", event => {
 }
 
 {
-	const options: any = {};
+	const options: CaptureOptions & { options?: object } = {};
 	options.options = options;
 	let outcome;
 	try {
@@ -71,9 +73,9 @@ document.documentElement.remove();
 document.appendChild(document.createElementNS("urn:example", "note"));
 
 {
-	const { outcome, value } = await settleGetAsync({});
+	const { outcome, error } = await settleGetAsync({});
 	check("a root with no dataset makes getAsync reject rather than never settle", outcome, "rejected");
-	check("with the error the walk threw", value instanceof TypeError, true);
+	check("with the error the walk threw", error instanceof TypeError, true);
 	check("and no rejection goes unhandled", unhandledRejections.length, 0);
 }
 
@@ -104,12 +106,12 @@ Deno.exit(0);
 /**
  * @param options the options passed to getAsync
  * @returns how getAsync settled within SETTLE_TIMEOUT ("pending" if it did not), and the value or
- *   error it settled with
+ *   error it settled with, the error apart
  */
-async function settleGetAsync(options: any): Promise<{ outcome: string, value?: any }> {
+async function settleGetAsync(options: CaptureOptions): Promise<{ outcome: string, value?: FrameTree, error?: unknown }> {
 	let timeoutId;
 	const result = await Promise.race([
-		frameTree.getAsync(options).then(value => ({ outcome: "resolved", value }), error => ({ outcome: "rejected", value: error })),
+		frameTree.getAsync(options).then(value => ({ outcome: "resolved", value }), error => ({ outcome: "rejected", error })),
 		new Promise<{ outcome: string }>(resolve => timeoutId = setTimeout(() => resolve({ outcome: "pending" }), SETTLE_TIMEOUT))
 	]);
 	clearTimeout(timeoutId);

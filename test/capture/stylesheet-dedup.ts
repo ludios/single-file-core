@@ -1,4 +1,5 @@
 // Model-output: Claude Opus 5.5
+// Model-output: Claude Fable 5.1
 // core/lib/processor-helper.ts `replaceStylesheets` had zero coverage. Nothing in test/ mentioned
 // inlineStylesheets or inlineStylesheetsRefs and no fixture carried duplicate <style> blocks, so the
 // whole duplicate-group path was unexercised: a full green suite said nothing about a change to it.
@@ -12,6 +13,8 @@
 // have at least one ref become a shared file.
 
 import { capture, captureArchive, html } from "./common.ts";
+import type { Resource } from "../../core/types.ts";
+import type { TestResource } from "./common.ts";
 
 const PAGE_URL = "https://example.com/dedup.html";
 const SHEET_URL = "https://example.com/external.css";
@@ -34,7 +37,7 @@ let failed = false;
 	const { content, resources } = await captureArchive(serve(page), { url: PAGE_URL, content: page });
 	// || {} so that a regression which produces no file at all reports every check below rather than
 	// throwing on the first one and hiding them
-	const shared = resources.stylesheets[0] || {};
+	const shared: Partial<Resource> = resources.stylesheets[0] || {};
 	check("the duplicated pair is stored once", resources.stylesheets.length, 1);
 	check("and under the name the links point at", shared.name, "stylesheet_0.css");
 	check("both copies become links to it", countMatches(content, /href="stylesheet_0\.css"/g), 2);
@@ -127,8 +130,8 @@ let failed = false;
 		[PAGE_URL]: { body: page },
 		[SHEET_URL]: { body: SHARED, contentType: "text/css" }
 	}, { url: PAGE_URL, content: page });
-	const shared = resources.stylesheets[0] || {};
-	const imported = resources.stylesheets[1] || {};
+	const shared: Partial<Resource> = resources.stylesheets[0] || {};
+	const imported: Partial<Resource> = resources.stylesheets[1] || {};
 	check("a duplicated importing style keeps the sheet it imports", resources.stylesheets.length, 2);
 	check("the shared file imports it by its archived name", shared.content, "@import url(stylesheet_1.css);");
 	check("and that file holds the imported css", imported.content, "p{color:rgb(1,2,3)}");
@@ -149,7 +152,7 @@ let failed = false;
 {
 	const page = html("<p>body</p>", style(SHARED) + style(OTHER_P) + style(SHARED));
 	const { content, resources } = await captureArchive(serve(page), { url: PAGE_URL, content: page, removeUnusedStyles: true });
-	const shared = resources.stylesheets[0] || {};
+	const shared: Partial<Resource> = resources.stylesheets[0] || {};
 	check("the last copy decides, so the shared file keeps the rule", shared.content, "p{color:rgb(1,2,3)}");
 	check("and the rule between the copies is the one that loses", content.includes("rgb(9,9,9)"), false);
 	check("while both copies still point at the shared file", countMatches(content, /href="stylesheet_0\.css"/g), 2);
@@ -195,7 +198,7 @@ let failed = false;
 	const between = "@layer a { p { color: rgb(9, 9, 9) } }";
 	const page = html("<p>body</p>", style(layered) + style(between) + style(layered));
 	const { content, resources } = await captureArchive(serve(page), { url: PAGE_URL, content: page, removeUnusedStyles: true });
-	const shared = resources.stylesheets[0] || {};
+	const shared: Partial<Resource> = resources.stylesheets[0] || {};
 	check("a block declaring layers keeps the page's layer order", content.includes("rgb(9,9,9)"), true);
 	check("so the layer the block writes into still loses", String(shared.content).includes("rgb(1,2,3)"), false);
 }
@@ -290,7 +293,7 @@ let failed = false;
 		[SHEET_URL]: { body: SHARED, contentType: "text/css" },
 		[OTHER_SHEET_URL]: { body: OTHER, contentType: "text/css" }
 	}, { url: PAGE_URL, content: page });
-	const contents = resources.stylesheets.map(stylesheet => stylesheet.content).sort();
+	const contents = resources.stylesheets.map(stylesheet => String(stylesheet.content)).sort();
 	check("two links with different css stay two files", resources.stylesheets.length, 2);
 	check("each holding its own css", contents.join("|"), "em{color:rgb(4,5,6)}|p{color:rgb(1,2,3)}");
 	check("and the links point at different files", new Set(content.match(/href="stylesheet_\d\.css"/g)).size, 2);
@@ -309,7 +312,7 @@ let failed = false;
 		[PAGE_URL]: { body: page },
 		[SHEET_URL]: { body: sheet, contentType: "text/css" }
 	}, { url: PAGE_URL, content: page, removeUnusedStyles: true });
-	const contents = resources.stylesheets.map(stylesheet => stylesheet.content).sort();
+	const contents = resources.stylesheets.map(stylesheet => String(stylesheet.content)).sort();
 	check("copies the cascade made different are NOT merged", resources.stylesheets.length, 2);
 	check("the winner keeps its rules and the loser its residue", contents.join("|"), "p:hover{color:rgb(7,7,7)}|p{color:rgb(1,2,3)}p:hover{color:rgb(7,7,7)}");
 	// and the residues of three copies are equal to each other, so they merge and the winner does not
@@ -338,8 +341,8 @@ let failed = false;
 		[IMPORTED_URL]: { body: OTHER, contentType: "text/css" },
 		[OTHER_IMPORTED_URL]: { body: OTHER, contentType: "text/css" }
 	}, { url: PAGE_URL, content: page });
-	const child = resources.stylesheets.find(stylesheet => stylesheet.content == "em{color:rgb(4,5,6)}") || {};
-	const parent = resources.stylesheets.find(stylesheet => String(stylesheet.content).startsWith("@import")) || {};
+	const child: Partial<Resource> = resources.stylesheets.find(stylesheet => stylesheet.content == "em{color:rgb(4,5,6)}") || {};
+	const parent: Partial<Resource> = resources.stylesheets.find(stylesheet => String(stylesheet.content).startsWith("@import")) || {};
 	check("four sheets collapse to two", resources.stylesheets.length, 2);
 	check("the parent imports the one surviving child", parent.content, "@import url(" + child.name + ");p{color:rgb(1,2,3)}");
 	check("and both links point at the one surviving parent", countMatches(content, new RegExp("href=\"" + parent.name + "\"", "g")), 2);
@@ -370,7 +373,7 @@ let failed = false;
 		[IMPORTED_URL]: { body: SHARED, contentType: "text/css" },
 		[OTHER_IMPORTED_URL]: { body: SHARED, contentType: "text/css" }
 	}, { url: PAGE_URL, content: page, saveOriginalURLs: true });
-	const child = resources.stylesheets.find(stylesheet => stylesheet.content == "p{color:rgb(1,2,3)}") || {};
+	const child: Partial<Resource> = resources.stylesheets.find(stylesheet => stylesheet.content == "p{color:rgb(1,2,3)}") || {};
 	const parents = resources.stylesheets.filter(stylesheet => String(stylesheet.content).startsWith("@import"));
 	check("the shared child is stored once", resources.stylesheets.filter(stylesheet => stylesheet.content == "p{color:rgb(1,2,3)}").length, 1);
 	check("both parents survive, each with its own original URL", parents.length, 2);
@@ -392,7 +395,7 @@ function link(url: string, attributes?: string): string {
 	return "<link rel=\"stylesheet\" href=\"" + url + "\"" + (attributes ? " " + attributes : "") + ">";
 }
 
-function serve(page: string): Record<string, any> {
+function serve(page: string): Record<string, TestResource> {
 	return { [PAGE_URL]: { body: page } };
 }
 

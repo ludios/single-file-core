@@ -1,4 +1,5 @@
 // Model-output: Claude Opus 5.5
+// Model-output: Claude Fable 5.1
 import { capture, html } from "./common.ts";
 
 const PAGE_URL = "https://example.com/page.html";
@@ -63,12 +64,14 @@ console.log("OK");
 
 function installParser(supports: (query: string) => boolean): string[] {
 	const queries = [];
-	globalThis.CSS = {
-		supports(query: string): boolean {
-			queries.push(query);
-			return supports(query);
+	Object.assign(globalThis, {
+		CSS: {
+			supports(query: string): boolean {
+				queries.push(query);
+				return supports(query);
+			}
 		}
-	} as any;
+	});
 	return queries;
 }
 

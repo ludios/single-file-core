@@ -1,4 +1,5 @@
 // Model-output: Claude Opus 5.5
+// Model-output: Claude Fable 5.1
 // Some of the images in a saved page are not the page's, they are SingleFile's own: a video poster
 // drawn from a frame onto a canvas, the icon it puts beside a blocked video, the bitmap it takes of
 // a `<canvas>`. All three are produced as data: URIs because that is the only carrier a plain HTML
@@ -17,6 +18,7 @@
 // Only the ARCHIVE helper extracts them. A plain HTML save has nowhere to put a file, so the inline
 // helper keeps the data: URI, which the last check here pins.
 import { capture, captureArchive, html } from "./common.ts";
+import type { CaptureOptions, PageData, Resource } from "../../core/types.ts";
 
 const atob = globalThis.atob;
 
@@ -83,7 +85,7 @@ if (failed) {
 }
 console.log("OK");
 
-function archive(body: string, options: any): Promise<any> {
+function archive(body: string, options: CaptureOptions): Promise<PageData> {
 	const page = html(body);
 	return captureArchive({ [PAGE_URL]: { body: page } }, { url: PAGE_URL, content: page, ...options });
 }
@@ -97,7 +99,7 @@ function countResourceDataURIs(content: string): number {
 	return (content.match(/data:[a-z]+\/[a-z+-]+[;,]/g) || []).length;
 }
 
-function byteLength(images: any[], name: string): number {
+function byteLength(images: Resource[], name: string): number {
 	const resource = images.find(image => image.name == name);
 	return resource ? resource.content.length : -1;
 }

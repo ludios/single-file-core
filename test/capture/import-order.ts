@@ -1,4 +1,5 @@
 // Model-output: Claude Opus 5.5
+// Model-output: Claude Fable 5.1
 // An @import'ed stylesheet used to be inserted into the stylesheets map AFTER its own fetch, and the
 // imports of one sheet are resolved under Promise.all, so the map held them in completion order.
 // replaceStylesheets names archive entries stylesheet_<n>.css by walking that map, and the name goes
@@ -16,6 +17,7 @@
 // numbering itself is implementation-defined: what the page must never lose is which file its first
 // import means.
 import { captureArchive, html } from "./common.ts";
+import type { TestResource } from "./common.ts";
 
 const PAGE_URL = "https://example.com/page.html";
 const FIRST_URL = "https://example.com/first.css";
@@ -62,12 +64,12 @@ if (failed) {
 }
 
 async function capture(page: string, sheets: Record<string, string>, slowURL: string): Promise<{ content: string, files: Map<string, string> }> {
-	const resources: Record<string, any> = { [PAGE_URL]: { body: page } };
+	const resources: Record<string, TestResource> = { [PAGE_URL]: { body: page } };
 	Object.keys(sheets).forEach(url => {
 		resources[url] = { body: sheets[url], contentType: "text/css", delay: url == slowURL ? DELAY : 0 };
 	});
 	const pageData = await captureArchive(resources, { url: PAGE_URL, content: page, compressContent: true });
-	const files = new Map<string, string>(pageData.resources.stylesheets.map(resource => [resource.name, resource.content.trim()]));
+	const files = new Map<string, string>(pageData.resources.stylesheets.map(resource => [resource.name, String(resource.content).trim()]));
 	return { content: pageData.content, files };
 }
 

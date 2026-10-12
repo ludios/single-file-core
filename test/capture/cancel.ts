@@ -1,5 +1,7 @@
 // Model-output: Claude Opus 5.5
+// Model-output: Claude Fable 5.1
 import { createProcessor, html } from "./common.ts";
+import type { CaptureOptions } from "../../core/types.ts";
 
 // Runner.initialize creates pendingPromises for the REPLACE_DATA stage and Runner.run only awaits it
 // after the whole batch fetch has finished, so between those two points the promise has no handler.
@@ -78,10 +80,10 @@ if (failed) {
 }
 console.log("OK");
 
-async function captureAndCancel(when: string): Promise<{ outcome: string, reason?: any, unhandledCount: number }> {
+async function captureAndCancel(when: string): Promise<{ outcome: string, reason?: unknown, unhandledCount: number }> {
 	unhandled = 0;
 	let processor;
-	const options: any = { url: PAGE_URL };
+	const options: CaptureOptions = { url: PAGE_URL };
 	if (when == "resource-loaded") {
 		options.onprogress = event => {
 			if (event.type == event.RESOURCE_LOADED) {

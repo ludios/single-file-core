@@ -1,4 +1,5 @@
 // Model-output: Claude Opus 5.5
+// Model-output: Claude Fable 5.1
 // single-file-frames.ts is loaded in every frame of every page, and single-file-bootstrap.ts in every
 // top window, long before anything is saved and on pages that never are. They used to observe the
 // document as soon as they were evaluated, three observers per bundle, so that the listeners a call
@@ -6,8 +7,7 @@
 // the document, and the frame tree adds its listeners back after them: the one that answers a parent
 // frame, which an automatic save relies on since it injects nothing, and the one a user script
 // registers through. Loading the scripts creates no observer.
-import "./dom.ts";
-import { Window } from "npm:happy-dom@20.14.5";
+import { createWindow } from "./dom.ts";
 
 const DOCUMENT_OPEN_EVENT = "single-file-document-open";
 const USER_SCRIPT_INIT_EVENT = "single-file-user-script-init";
@@ -15,15 +15,17 @@ const USER_SCRIPT_INIT_EVENT = "single-file-user-script-init";
 let failures = 0, mutationObservers = 0;
 const addedListeners = new Map();
 
-const window = new Window();
-globalThis.document = window.document as any;
-globalThis.MutationObserver = class {
-	constructor() {
-		mutationObservers++;
+const { window, document } = createWindow();
+Object.assign(globalThis, {
+	document,
+	MutationObserver: class {
+		constructor() {
+			mutationObservers++;
+		}
+		observe(): void { }
+		disconnect(): void { }
 	}
-	observe(): void { }
-	disconnect(): void { }
-} as any;
+});
 const { addEventListener } = globalThis;
 globalThis.addEventListener = (type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void => {
 	addedListeners.set(type, (addedListeners.get(type) || 0) + 1);
@@ -38,7 +40,7 @@ check("loading the bootstrap script creates no MutationObserver", mutationObserv
 {
 	const messageListeners = addedListeners.get("message");
 	const userScriptListeners = addedListeners.get(USER_SCRIPT_INIT_EVENT);
-	globalThis.document.dispatchEvent(new window.CustomEvent(DOCUMENT_OPEN_EVENT) as any);
+	globalThis.document.dispatchEvent(new window.CustomEvent(DOCUMENT_OPEN_EVENT));
 	check("the frame listener is not added back while the call that reopens the document runs", addedListeners.get("message") === messageListeners);
 	await new Promise(resolve => setTimeout(resolve, 0));
 	check("the frame listener is added back once the document is reopened", addedListeners.get("message") === messageListeners + 1);

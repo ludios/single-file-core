@@ -1,7 +1,8 @@
 // Model-output: Claude Fable 5.1
-import { Window } from "npm:happy-dom@20.14.5";
+import { createWindow } from "./dom.ts";
 
 import { capture, frameData, helper, WIN_ID_ATTRIBUTE_NAME } from "./common.ts";
+import type { CaptureOptions } from "../../core/types.ts";
 
 const PAGE_URL = "https://example.com/page.html";
 const FRAME_URL = "https://example.com/frame.html";
@@ -44,7 +45,7 @@ const page = `<!DOCTYPE html><html data-darkreader-mode="dynamic" data-darkreade
 <div class="darkreader darkreader-style-container" style="display: none;"><style class="darkreader darkreader--sync" media="screen" ${STYLESHEET}="3"></style></div>
 </body></html>`;
 const framePage = `<!DOCTYPE html><html data-darkreader-mode="dynamic"><head><meta name="darkreader" content="7a1f"><style class="darkreader darkreader--fallback" media="screen">html { background-color: #202324 !important; }</style></head><body><p style="color: red; --darkreader-inline-color: #ff6a6a;" data-darkreader-inline-color="">frame</p></body></html>`;
-const options = {
+const options: CaptureOptions = {
 	url: PAGE_URL,
 	content: page,
 	stylesheets,
@@ -94,18 +95,15 @@ let failed = false;
 // the rendering (hidden elements, used fonts, the color behind a canvas) is the page's own; a sheet
 // that is off is also not recorded, which is what shows here. They are on again when it returns.
 {
-	const window = new Window({ url: PAGE_URL });
-	const document = window.document;
-	globalThis.HTMLElement = window.HTMLElement as any;
-	globalThis.SVGElement = window.SVGElement as any;
+	const { window, document } = createWindow(PAGE_URL);
 	document.head.innerHTML = "<style>.a{color:red}</style><style class=\"darkreader darkreader--sync\" media=\"screen\"></style>";
 	const sheet = document.head.querySelectorAll("style")[1].sheet;
 	sheet.insertRule(".a{color:#ff6a6a}", 0);
-	const docData = helper.preProcessDoc(document as any, window as any, { removeDarkReader: true });
+	const docData = helper.preProcessDoc(document, window, { removeDarkReader: true });
 	check("the theme's stylesheet is not recorded", docData.stylesheets.some(cssText => cssText && cssText.includes("#ff6a6a")), false);
 	check("and is on again afterwards", sheet.disabled, false);
-	helper.postProcessDoc(document as any, docData.markedElements, docData.invalidElements);
-	const controlData = helper.preProcessDoc(document as any, window as any, {});
+	helper.postProcessDoc(document, docData.markedElements, docData.invalidElements);
+	const controlData = helper.preProcessDoc(document, window, {});
 	check("control: without the option it is recorded", controlData.stylesheets.some(cssText => cssText && cssText.includes("#ff6a6a")), true);
 }
 

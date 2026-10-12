@@ -1,4 +1,5 @@
 // Model-output: Claude Opus 5.5
+// Model-output: Claude Fable 5.1
 // The `max` reported in RESOURCES_INITIALIZED used to leave out every resource inside a frame.
 // resolveFrameURLs handed the PARENT's batch request to initializeProcessor, whose last line read
 // `batchRequest.getMaxResources()` from it: the parent's count at a moment in stage 0 when nothing
@@ -17,6 +18,8 @@
 // root reads its own count. The stylesheet case covers resources a frame registers through a
 // sheet rather than through its elements, which is the batch the frame's stage 1 fills.
 import { capture, frameData, html, WIN_ID_ATTRIBUTE_NAME } from "./common.ts";
+import type { TestResource } from "./common.ts";
+import type { FrameData } from "../../core/types.ts";
 
 const HOST_URL = "https://example.com/host.html";
 const FRAME_URL = "https://example.com/frame.html";
@@ -85,7 +88,7 @@ if (failed) {
 	Deno.exit(1);
 }
 
-async function captureWith(hostPage: string, extraResources: Record<string, any>, frames: any[]): Promise<{ max: number, loaded: number }> {
+async function captureWith(hostPage: string, extraResources: Record<string, TestResource>, frames: FrameData[]): Promise<{ max: number, loaded: number }> {
 	const resources = { [HOST_URL]: { body: hostPage }, ...extraResources };
 	let max = -1;
 	let loaded = 0;
@@ -105,7 +108,7 @@ async function captureWith(hostPage: string, extraResources: Record<string, any>
 	return { max, loaded };
 }
 
-function images(...names: string[]): { tags: string, resources: Record<string, any> } {
+function images(...names: string[]): { tags: string, resources: Record<string, TestResource> } {
 	const urls = names.map(name => "https://example.com/" + name + ".png");
 	return {
 		tags: urls.map(url => "<img src=\"" + url + "\">").join(""),

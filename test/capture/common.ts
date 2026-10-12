@@ -1,5 +1,7 @@
 // Model-output: Claude Opus 5.5
+// Model-output: Claude Fable 5.1
 import "./dom.ts";
+import type { CaptureOptions, CompressedPageData, FrameData, PageData, ResourceFetchInit } from "../../core/types.ts";
 
 // the namespace rather than a destructured SingleFile: single-file.ts declares it with `let` and
 // assigns it inside init(), so only the live binding on the namespace is the class
@@ -29,7 +31,7 @@ const EMPTY_DOC_DATA = {
 // init() builds the util instance once per process and returns early ever after, so the fetch cannot
 // be swapped per capture. One dispatcher is installed here and capture() points it at the resources
 // of the run in progress; captures are sequential, so nothing races.
-let resources = new Map();
+let resources = new Map<string, TestResource>();
 
 // A browser rejects a request whose referrerPolicy is not one of these, before it reaches the network:
 // Chrome and Node's fetch both throw a TypeError for null. core once passed null for every batched
@@ -43,6 +45,7 @@ const initOptions = {
 
 init(initOptions);
 
+export type { PageResources, TestResource };
 export {
 	capture,
 	capturePageData,
@@ -54,17 +57,31 @@ export {
 	WIN_ID_ATTRIBUTE_NAME
 };
 
-type PageResources = Map<string, any> | Record<string, any>;
+// A resource the fetch below serves, by URL: what its response carries, who is told of each request
+// for it, and how late it answers.
+interface TestResource {
+	body?: BodyInit;
+	contentType?: string;
+	status?: number;
+	headers?: Record<string, string>;
+	onRequest?: (init: ResourceFetchInit) => void;
+	delay?: number;
+}
 
-async function capture(pageResources: PageResources, options: any): Promise<string> {
+type PageResources = Map<string, TestResource> | Record<string, TestResource>;
+
+async function capture(pageResources: PageResources, options: CaptureOptions): Promise<string> {
 	const pageData = await capturePageData(pageResources, options);
+	if (typeof pageData.content != "string") {
+		throw new Error("capture() returns the page: an archive is captured with captureArchive()");
+	}
 	return pageData.content;
 }
 
 // The same run as capture(), returning everything getPageData() produced next to the page: the
 // manifest, the hash of --add-proof, the links. Goes through single-file.ts, so what is computed
 // after the processor, such as the output section of the manifest, is there too.
-async function capturePageData(pageResources: PageResources, options: any): Promise<any> {
+async function capturePageData(pageResources: PageResources, options: CaptureOptions): Promise<PageData | CompressedPageData> {
 	resources = pageResources instanceof Map ? pageResources : new Map(Object.entries(pageResources));
 	return getPageData({ ...EMPTY_DOC_DATA, ...options }, initOptions, null, null);
 }
@@ -75,7 +92,7 @@ async function capturePageData(pageResources: PageResources, options: any): Prom
 // short of single-file.ts, which compresses pageData and then deletes pageData.resources — the very
 // map these tests need to read. Returns the whole pageData: .content is the page, .resources holds
 // the separate files the archive would carry.
-async function captureArchive(pageResources: PageResources, options: any): Promise<any> {
+async function captureArchive(pageResources: PageResources, options: CaptureOptions): Promise<PageData> {
 	resources = pageResources instanceof Map ? pageResources : new Map(Object.entries(pageResources));
 	const processor = new singleFile.SingleFile(helper.normalizeOptions({ ...EMPTY_DOC_DATA, ...options, compressContent: true }));
 	await processor.run();
@@ -85,7 +102,7 @@ async function captureArchive(pageResources: PageResources, options: any): Promi
 // capture() resolves to the saved page, which is all a suite needs until it wants to act on the
 // capture while it runs. cancel() lives on the SingleFile instance, so a suite testing it drives the
 // class the way captureArchive does and calls run() itself.
-function createProcessor(pageResources: PageResources, options: any): any {
+function createProcessor(pageResources: PageResources, options: CaptureOptions): InstanceType<typeof singleFile.SingleFile> {
 	resources = pageResources instanceof Map ? pageResources : new Map(Object.entries(pageResources));
 	return new singleFile.SingleFile(helper.normalizeOptions({ ...EMPTY_DOC_DATA, ...options }));
 }
@@ -95,7 +112,7 @@ function createProcessor(pageResources: PageResources, options: any): any {
 // the pages and their files, never a data: URL, so those go to the real fetch rather than to a 404.
 // A resource declaring `onRequest` is handed the options core passed to the fetch, which is how a
 // suite reads the headers of a request.
-function fetchResource(url: string, fetchOptions?: any): Promise<Response> {
+function fetchResource(url: string, fetchOptions?: ResourceFetchInit): Promise<Response> {
 	if (fetchOptions && fetchOptions.referrerPolicy !== undefined && !REFERRER_POLICIES.includes(fetchOptions.referrerPolicy)) {
 		return Promise.reject(new TypeError("The provided value '" + fetchOptions.referrerPolicy + "' is not a valid enum value of type ReferrerPolicy."));
 	}
@@ -122,7 +139,7 @@ function fetchResource(url: string, fetchOptions?: any): Promise<Response> {
 
 // A frame whose content was captured by the content script arrives as frame data keyed by the window
 // id its element carries. Outside raw mode this is the only way a frame is ever filled.
-function frameData(windowId: string, baseURI: string, content: string): any {
+function frameData(windowId: string, baseURI: string, content: string): FrameData {
 	return { ...EMPTY_DOC_DATA, windowId, baseURI, content, scrollPosition: { x: 0, y: 0 } };
 }
 

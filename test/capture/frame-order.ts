@@ -1,4 +1,5 @@
 // Model-output: Claude Opus 5.5
+// Model-output: Claude Fable 5.1
 // A frame used to be named from `resources.frames.size` at the moment its own capture FINISHED, and
 // processFrames runs the frames under Promise.all, so the frame that finished first took frames/0/.
 // That name goes into the iframe's src in index.html, so it is a difference in what the capture
@@ -16,6 +17,7 @@
 // this: doc/singlefile-archive.md calls the layout under frames/<n>/ implementation-defined and makes
 // no claim about how <n> is assigned.
 import { captureArchive, frameData, html, WIN_ID_ATTRIBUTE_NAME } from "./common.ts";
+import type { FrameResource, PageData, ResourceLists } from "../../core/types.ts";
 
 const HOST_URL = "https://example.com/host.html";
 const FIRST_FRAME_URL = "https://example.com/first.html";
@@ -70,7 +72,7 @@ if (failed) {
 	Deno.exit(1);
 }
 
-function capture(firstImageURL: string, secondImageURL: string): Promise<any> {
+function capture(firstImageURL: string, secondImageURL: string): Promise<PageData> {
 	const firstPage = html("<h1>" + FIRST_MARKER + "</h1><img src=\"" + firstImageURL + "\">", "<title>" + FIRST_TITLE + "</title>");
 	const secondPage = html("<h1>" + SECOND_MARKER + "</h1><img src=\"" + secondImageURL + "\">");
 	const resources = {
@@ -84,13 +86,17 @@ function capture(firstImageURL: string, secondImageURL: string): Promise<any> {
 	return captureArchive(resources, { url: HOST_URL, content: HOST_PAGE, frames });
 }
 
-function nameHolding(resources: any, marker: string): string {
-	const frame = resources.frames.find(resource => resource.content.includes(marker));
+function frameHolding(resources: ResourceLists, marker: string): FrameResource | undefined {
+	return (resources.frames as FrameResource[]).find(frame => frame.content.includes(marker));
+}
+
+function nameHolding(resources: ResourceLists, marker: string): string {
+	const frame = frameHolding(resources, marker);
 	return frame ? frame.name : null;
 }
 
-function titleHolding(resources: any, marker: string): string {
-	const frame = resources.frames.find(resource => resource.content.includes(marker));
+function titleHolding(resources: ResourceLists, marker: string): string {
+	const frame = frameHolding(resources, marker);
 	return frame ? frame.title : null;
 }
 

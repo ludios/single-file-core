@@ -1,4 +1,5 @@
 // Model-output: Claude Opus 5.5
+// Model-output: Claude Fable 5.1
 // removeAlternativeFonts keeps one source per face, chosen by format. A source qualified by CSS Fonts 4
 // `tech()`, or by the older `format("woff2 supports variations")`, never matched a known format: the
 // format was read as `"woff2") tech(variations`, so a plain fallback after it won and the variable or
@@ -6,6 +7,8 @@
 // for a technology differs by browser, so a valid tech() source is now kept with the fallback chosen
 // among the other sources, in the order the page wrote them.
 import { capture, captureArchive, html } from "./common.ts";
+import type { TestResource } from "./common.ts";
+import type { CaptureOptions } from "../../core/types.ts";
 
 const PAGE_URL = "https://example.com/tech.html";
 const URL_A = "https://example.com/a.woff2";
@@ -58,7 +61,7 @@ async function getKeptSources(src: string): Promise<string[]> {
 	return [["A", MARK_A], ["B", MARK_B]].filter(([, mark]) => face.includes(mark)).map(([name]) => name);
 }
 
-function captureFont(src: string, captureFunction: (pageResources: Map<string, any>, options: any) => Promise<any>): Promise<any> {
+function captureFont<T>(src: string, captureFunction: (pageResources: Map<string, TestResource>, options: CaptureOptions) => Promise<T>): Promise<T> {
 	const page = html("<p>AB</p>", "<style>@font-face{font-family:S;src:" + src + "}p{font-family:S}</style>");
 	const pageResources = new Map([
 		[PAGE_URL, { body: page, contentType: "text/html" }],

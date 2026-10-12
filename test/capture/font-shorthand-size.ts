@@ -7,6 +7,7 @@
 // sets `body{font:100%/1.5"Open Sans",…}` and lost Open Sans on 184 of its 206 text elements.
 
 import { capture, html } from "./common.ts";
+import type { UsedFont } from "../../core/types.ts";
 
 const PAGE_URL = "https://example.com/fonts.html";
 const FONT_URL = "https://example.com/used.woff2";
@@ -14,7 +15,7 @@ const OTHER_FONT_URL = "https://example.com/unused.woff2";
 const FONT_CONTENT_TYPE = "font/woff2";
 const FONT_BYTES = new Uint8Array(512).fill(65);
 const OTHER_FONT_BYTES = new Uint8Array(512).fill(66);
-const USED_FONTS = [["used", "400", "normal", "normal"]];
+const USED_FONTS: UsedFont[] = [["used", "400", "normal", "normal", "normal"]];
 
 let failed = false;
 

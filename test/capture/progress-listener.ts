@@ -1,5 +1,7 @@
 // Model-output: Claude Opus 5.5
+// Model-output: Claude Fable 5.1
 import { capture, html } from "./common.ts";
+import type { ProgressEvent } from "../../core/index.ts";
 
 // The batch fetch layer is armed in two steps that nothing joined up. Runner.initialize starts the
 // REPLACE_DATA stage WITHOUT awaiting it, and Runner.run snapshots the queue a few microtask turns
@@ -112,7 +114,7 @@ console.log("OK");
 
 // A hang is the failure under test, so the capture races a timer and a timeout is reported as a
 // failed check rather than left to stop the runner.
-async function captureWith(onprogress: (event: any) => Promise<void>): Promise<{ content: string }> {
+async function captureWith(onprogress: (event: ProgressEvent) => Promise<void>): Promise<{ content: string }> {
 	const content = await Promise.race([
 		capture(resources, { url: PAGE_URL, onprogress: onprogress || undefined }),
 		new Promise<string>(resolve => setTimeout(() => resolve(null), TIMEOUT))

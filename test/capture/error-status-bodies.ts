@@ -1,4 +1,5 @@
 // Model-output: Claude Opus 5.5
+// Model-output: Claude Fable 5.1
 // A browser renders an <img>, a CSS background and a frame document from the body of a response
 // whatever its status: measured in Chrome, every 4xx and 5xx code with a body is decoded, and only
 // 304 (no body) shows nothing. Google's favicon service relies on it, answering 404 with a generic
@@ -10,6 +11,8 @@
 // Frames outside raw mode are serialized from the live DOM and never carry a status; the document
 // case here is the raw-page fetch, the one path where core fetches a frame itself.
 import { capture, captureArchive, html } from "./common.ts";
+import type { TestResource } from "./common.ts";
+import type { PageData, Resource } from "../../core/types.ts";
 
 const PAGE_URL = "https://example.com/page.html";
 const HOST_URL = "https://example.com/host.html";
@@ -74,34 +77,34 @@ if (failed) {
 	Deno.exit(1);
 }
 
-function captureImage(image: any): Promise<any> {
+function captureImage(image: TestResource): Promise<PageData> {
 	const page = html("<img src=\"" + IMAGE_URL + "\">");
 	return captureArchive({ [PAGE_URL]: { body: page }, [IMAGE_URL]: image }, { url: PAGE_URL, content: page });
 }
 
-function captureInlineImage(image: any): Promise<string> {
+function captureInlineImage(image: TestResource): Promise<string> {
 	const page = html("<img src=\"" + IMAGE_URL + "\">");
 	return capture({ [PAGE_URL]: { body: page }, [IMAGE_URL]: image }, { url: PAGE_URL, content: page });
 }
 
-function captureFont(font: any): Promise<any> {
+function captureFont(font: TestResource): Promise<PageData> {
 	const page = html("<p style=\"font-family:F\">x</p>", "<style>@font-face{font-family:F;src:url(" + FONT_URL + ")}</style>");
 	return captureArchive({ [PAGE_URL]: { body: page }, [FONT_URL]: font }, { url: PAGE_URL, content: page, removeUnusedFonts: false });
 }
 
-function captureSheet(sheet: any): Promise<string> {
+function captureSheet(sheet: TestResource): Promise<string> {
 	const page = html("<p class=\"x\">x</p>", "<link rel=\"stylesheet\" href=\"" + SHEET_URL + "\">");
 	return capture({ [PAGE_URL]: { body: page }, [SHEET_URL]: sheet }, { url: PAGE_URL, content: page });
 }
 
-function captureRawHost(frame: any): Promise<string> {
+function captureRawHost(frame: TestResource): Promise<string> {
 	const host = html("<iframe src=\"" + FRAME_URL + "\"></iframe>");
 	return capture({ [HOST_URL]: { body: host }, [FRAME_URL]: frame }, { url: HOST_URL, saveRawPage: true });
 }
 
 // A failed fetch can still leave a named entry with no content, so the count that matters is the
 // number of entries carrying bytes.
-function stored(entries: any[]): number {
+function stored(entries: Resource[]): number {
 	return entries.filter(entry => entry.content && entry.content.length).length;
 }
 

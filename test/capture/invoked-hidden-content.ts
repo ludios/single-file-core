@@ -1,6 +1,6 @@
 // Model-output: Claude Opus 5.5
-import "./dom.ts";
-import { Window } from "npm:happy-dom@20.14.5";
+// Model-output: Claude Fable 5.1
+import { createWindow } from "./dom.ts";
 
 // preProcessDoc marks what removeHiddenElements will prune, from the live page: a hidden element is
 // emptied and forced hidden, its descendants removed. A closed details was the one exception, because
@@ -15,12 +15,7 @@ const REMOVED = helper.REMOVED_CONTENT_ATTRIBUTE_NAME;
 
 let failed = false;
 
-const window = new Window();
-const document = window.document;
-// getElementsInfo falls back to globalThis.HTMLElement and globalThis.SVGElement after the window's
-// own, and reads them unguarded; a browser always has both, Deno has neither
-globalThis.HTMLElement = window.HTMLElement as any;
-globalThis.SVGElement = window.SVGElement as any;
+const { window, document } = createWindow();
 document.body.innerHTML = `
 	<button popovertarget="invoked-popover">Toggle</button>
 	<div id="invoked-popover" popover style="display:none"><p id="invoked-popover-content">kept</p></div>
@@ -36,7 +31,7 @@ document.body.innerHTML = `
 	<div style="display:none"><p id="plain-hidden-content">removed</p></div>
 `;
 
-helper.preProcessDoc(document as any, window as any, { removeHiddenElements: true });
+helper.preProcessDoc(document, window, { removeHiddenElements: true });
 
 check("a popover with a popovertarget button is not marked hidden", marked("invoked-popover", HIDDEN), false);
 check("its content is not marked removed", marked("invoked-popover-content", REMOVED), false);

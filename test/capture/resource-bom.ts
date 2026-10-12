@@ -23,7 +23,7 @@ const content = await capture({
 	[PAGE_URL]: { body: PAGE },
 	[STYLESHEET_URL]: { body: STYLESHEET, contentType: "text/css" },
 	[SCRIPT_URL]: { body: SCRIPT, contentType: "text/javascript" }
-}, { url: PAGE_URL, content: PAGE, blockScripts: false, removeUnusedStyles: false, compressCSS: false });
+}, { url: PAGE_URL, content: PAGE, blockScripts: false, removeUnusedStyles: false });
 const scriptDataURI = (content.match(/<script src="data:text\/javascript;base64,([^"]+)"/) || [])[1];
 const script = scriptDataURI ? new TextDecoder().decode(Uint8Array.from(atob(scriptDataURI), character => character.charCodeAt(0))) : "";
 check("the script is embedded as its bytes", Boolean(scriptDataURI), true);

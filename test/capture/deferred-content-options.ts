@@ -1,5 +1,7 @@
 // Model-output: Claude Opus 5.5
+// Model-output: Claude Fable 5.1
 import { helper } from "./common.ts";
+import type { LegacyCaptureOptions } from "../../core/helper.ts";
 
 // The loadDeferredImages* options were renamed to loadDeferredContent* because they never applied to
 // images only: they govern every kind of deferred content, including frames and whole virtualized
@@ -44,7 +46,7 @@ let failed = false;
 // getPageData is handed the caller's own object, so filling the new names in place would edit an
 // object the caller still holds and may reuse for a second capture.
 {
-	const options: any = { loadDeferredImages: true };
+	const options: LegacyCaptureOptions = { loadDeferredImages: true };
 	const normalized = helper.normalizeOptions(options);
 	check("the caller's object is not mutated", options.loadDeferredContent, undefined);
 	check("a copy is returned instead", normalized.loadDeferredContent, true);

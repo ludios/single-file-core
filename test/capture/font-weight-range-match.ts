@@ -1,4 +1,5 @@
 // Model-output: Claude Opus 5.5
+// Model-output: Claude Fable 5.1
 // removeUnusedFonts maps every weight the page draws with to the face the browser would pick, then
 // keeps only the faces something landed on. A weight inside a face's declared range was tried last,
 // after the nearest-weight searches of CSS Fonts 4 §5.2, and those always found something when the
@@ -8,6 +9,7 @@
 // any search.
 
 import { capture, html } from "./common.ts";
+import type { UsedFont } from "../../core/types.ts";
 
 const PAGE_URL = "https://example.com/fonts.html";
 const VARIABLE_FONT_URL = "https://example.com/variable.woff2";
@@ -75,7 +77,7 @@ async function run(faces: string, usedWeights: string[]): Promise<string> {
 		[VARIABLE_FONT_URL, { body: VARIABLE_FONT_BYTES, contentType: FONT_CONTENT_TYPE }],
 		[BOLD_FONT_URL, { body: BOLD_FONT_BYTES, contentType: FONT_CONTENT_TYPE }]
 	]);
-	const usedFonts = usedWeights.map(weight => ["inter", weight, "normal", "normal"]);
+	const usedFonts: UsedFont[] = usedWeights.map(weight => ["inter", weight, "normal", "normal", "normal"]);
 	return capture(pageResources, { url: PAGE_URL, content: page, removeUnusedFonts: true, usedFonts });
 }
 

@@ -1,4 +1,5 @@
 // Model-output: Claude Opus 5.5
+// Model-output: Claude Fable 5.1
 // A page script can build a DOM the HTML parser cannot reproduce — `para.appendChild(div)` puts a
 // block inside a paragraph, and the Times consent dialog does exactly that. SingleFile carries such a
 // nesting with `data-sf-nesting-track-id` attributes and an injected script that moves the elements
@@ -43,6 +44,7 @@
 // clone a link nested in a link as a browser does, so the load-time checks start from the fixture,
 // which is Chrome's parse of the saved page, rather than from a parse of the capture.
 import { capture, html, helper } from "./common.ts";
+import type { CaptureOptions } from "../../core/types.ts";
 
 const PAGE_URL = "https://example.com/nesting.html";
 const TRACK = "data-sf-nesting-track-id";
@@ -131,7 +133,7 @@ let failed = false;
 	check("the processor merges the copies", bodyContent(content), `<a id="outer" href="#outer" ${TRACK}="1.1"><div id="block" ${TRACK}="1.1.1">` +
 		"x <a id=\"inner\" href=\"#inner\">inner</a> y</div></a>");
 	const block = loadSavedPage(textAroundInnerLink).querySelector("#outer > #block");
-	check("the load-time script unwraps a copy inside the original", JSON.stringify(block && Array.from(block.childNodes).map((node: any) => node.nodeType == 1 ? node.localName + "#" + node.id : node.data)), JSON.stringify(["x ", "a#inner", " y"]));
+	check("the load-time script unwraps a copy inside the original", JSON.stringify(block && Array.from(block.childNodes).map(node => describeNode(node))), JSON.stringify(["x ", "a#inner", " y"]));
 }
 {
 	const twoBlocks = `<a id="outer" href="#outer" ${TRACK}="1.1"></a><div id="first" ${TRACK}="1.1.1"><a id="outer" href="#outer" ${TRACK}="1.1"></a>` +
@@ -190,7 +192,7 @@ let failed = false;
 	check("a dropped element gets one pair of markers, however often it is marked", JSON.stringify(markers), JSON.stringify([helper.NESTING_START_MARKER + "1.1.1", helper.NESTING_END_MARKER.trim() + " 1.1.1"]));
 	const loaded = loadSavedPage(helper.serialize(doc));
 	const wrap = loaded.getElementById("wrap");
-	check("and a load of the serialized page re-creates it", JSON.stringify(Array.from(wrap.childNodes).map((node: any) => node.nodeType == 1 ? node.localName + "#" + node.id + ":" + node.textContent : node.data)), JSON.stringify(["a", "td#cell:cell", "b"]));
+	check("and a load of the serialized page re-creates it", JSON.stringify(Array.from(wrap.childNodes).map(node => describeNode(node, true))), JSON.stringify(["a", "td#cell:cell", "b"]));
 	helper.removeNestingMarkers(doc);
 	check("and removing the markers restores the live element", JSON.stringify(Array.from(cell.childNodes).map(node => node.nodeType)), "[3]");
 }
@@ -234,12 +236,12 @@ if (failed) {
 }
 console.log("OK");
 
-async function captureBody(body: string, head?: string, options?: any): Promise<string> {
+async function captureBody(body: string, head?: string, options?: CaptureOptions): Promise<string> {
 	const page = html(body, head);
 	return capture({ [PAGE_URL]: { body: page } }, { url: PAGE_URL, content: page, ...options });
 }
 
-async function captureShadowRoot(mode: string, shadowContent: string): Promise<string> {
+async function captureShadowRoot(mode: ShadowRootMode, shadowContent: string): Promise<string> {
 	const page = html(`<div id="host" ${helper.SHADOW_ROOT_ATTRIBUTE_NAME}="0"></div>`);
 	return capture({ [PAGE_URL]: { body: page } }, { url: PAGE_URL, content: page, shadowRoots: [{ mode, content: shadowContent }] });
 }
@@ -253,6 +255,15 @@ function endMarker(id: string): string {
 }
 
 // the saved page as a browser would run it: parsed, then the embedded script, from its source text
+// an element as localName#id, with its text when asked, and a text node as its data
+function describeNode(node: ChildNode, withText = false): string {
+	if (node.nodeType != 1) {
+		return (node as Text).data;
+	}
+	const element = node as Element;
+	return element.localName + "#" + element.id + (withText ? ":" + element.textContent : "");
+}
+
 function loadSavedPage(content: string): Document {
 	const doc = new globalThis.DOMParser().parseFromString(content.replace(/<script>[\s\S]*?<\/script>/g, ""), "text/html");
 	new Function("document", `(${helper.fixInvalidNesting.toString().replace(/\s+/g, " ")})(document, "${TRACK}");`)(doc);

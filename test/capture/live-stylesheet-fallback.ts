@@ -1,6 +1,6 @@
 // Model-output: Claude Opus 5.5
-import "./dom.ts";
-import { Window } from "npm:happy-dom@20.14.5";
+// Model-output: Claude Fable 5.1
+import { createWindow } from "./dom.ts";
 
 // A <link> stylesheet the page loaded can still fail when core fetches it again: a font host such as
 // cloud.typography.com answers 403 to any request without the page's Referer, and in the Firefox
@@ -14,6 +14,7 @@ import { Window } from "npm:happy-dom@20.14.5";
 // core leaves out on purpose, like blocked mixed content, must stay out, and a sheet whose rules
 // cannot be read (Chromium throws a SecurityError) leaves the page as it was before.
 import { capture, captureArchive, frameData, html, helper, WIN_ID_ATTRIBUTE_NAME } from "./common.ts";
+import type { TestResource } from "./common.ts";
 
 const LINK_ATTRIBUTE = helper.LINK_STYLESHEET_ATTRIBUTE_NAME;
 const PAGE_URL = "https://example.com/page.html";
@@ -83,16 +84,13 @@ let failed = false;
 
 // preProcessDoc numbers the live links in document order and postProcessDoc removes the numbers
 {
-	const window = new Window({ url: PAGE_URL });
-	const document = window.document;
-	globalThis.HTMLElement = window.HTMLElement as any;
-	globalThis.SVGElement = window.SVGElement as any;
+	const { window, document } = createWindow(PAGE_URL);
 	document.head.innerHTML = "<link rel=stylesheet href=\"a.css\"><link rel=icon href=\"i.png\"><link rel=\"alternate stylesheet\" title=t href=\"b.css\">";
-	const docData = helper.preProcessDoc(document as any, window as any, {});
-	const links: any = document.querySelectorAll("link");
+	const docData = helper.preProcessDoc(document, window, {});
+	const links = document.querySelectorAll("link");
 	check("preProcessDoc returns the stylesheet links", docData.linkStylesheets.length == 2 && docData.linkStylesheets[0] == links[0] && docData.linkStylesheets[1] == links[2], true);
 	check("each one is numbered", [links[0], links[1], links[2]].map(link => link.getAttribute(LINK_ATTRIBUTE)).join(","), "0,,1");
-	helper.postProcessDoc(document as any, docData.markedElements, docData.invalidElements);
+	helper.postProcessDoc(document, docData.markedElements, docData.invalidElements);
 	check("postProcessDoc removes the numbers", document.querySelectorAll("[" + LINK_ATTRIBUTE + "]").length, 0);
 }
 
@@ -100,16 +98,13 @@ let failed = false;
 // the saved page; that marker was never added to markedElements, so it stayed on the live page after
 // every save. Measured in Chromium: data-single-file-stylesheet=0 was left on the style element.
 {
-	const window = new Window({ url: PAGE_URL });
-	const document = window.document;
-	globalThis.HTMLElement = window.HTMLElement as any;
-	globalThis.SVGElement = window.SVGElement as any;
+	const { window, document } = createWindow(PAGE_URL);
 	document.head.innerHTML = "<style>.a{color:red}</style><style>.c{color:green}</style>";
 	document.head.querySelector("style").sheet.insertRule(".b{color:blue}", 1);
-	const docData = helper.preProcessDoc(document as any, window as any, {});
+	const docData = helper.preProcessDoc(document, window, {});
 	check("control: the changed style is marked", document.querySelectorAll("[" + helper.STYLESHEET_ATTRIBUTE_NAME + "]").length, 1);
 	check("and its rules are kept", String(docData.stylesheets[0]).includes(".b"), true);
-	helper.postProcessDoc(document as any, docData.markedElements, docData.invalidElements);
+	helper.postProcessDoc(document, docData.markedElements, docData.invalidElements);
 	check("postProcessDoc removes the style marker", document.querySelectorAll("[" + helper.STYLESHEET_ATTRIBUTE_NAME + "]").length, 0);
 }
 
@@ -146,15 +141,16 @@ function page(sheetURL = SHEET_URL): string {
 	return html("<p class=x>text</p>", "<link rel=stylesheet href=\"" + sheetURL + "\" " + LINK_ATTRIBUTE + "=0>");
 }
 
-function serve(sheetResource: any): Record<string, any> {
+function serve(sheetResource: TestResource): Record<string, TestResource> {
 	return { [PAGE_URL]: { body: page() }, [SHEET_URL]: sheetResource };
 }
 
-function captureInline(sheetResource: any, linkStylesheets?: any[]): Promise<string> {
+function captureInline(sheetResource: TestResource, linkStylesheets?: HTMLLinkElement[]): Promise<string> {
 	return capture(serve(sheetResource), { url: PAGE_URL, content: page(), linkStylesheets });
 }
 
-function liveLink(href: string, cssTexts: string[]): { href: string, sheet: { cssRules: { cssText: string }[] } } {
+// a live link element as the core reads it: its href and the rules of its sheet, or a cross-origin refusal
+function liveLink(href: string, cssTexts: string[]): HTMLLinkElement {
 	return {
 		href,
 		sheet: {
@@ -166,7 +162,7 @@ function liveLink(href: string, cssTexts: string[]): { href: string, sheet: { cs
 				}
 			}
 		}
-	};
+	} as unknown as HTMLLinkElement;
 }
 
 function check<T>(label: string, actual: T, expected: T): void {

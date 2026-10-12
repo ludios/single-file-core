@@ -1,4 +1,5 @@
 // Model-output: Claude Opus 5.5
+// Model-output: Claude Fable 5.1
 import "./dom.ts";
 
 // imageReductionFactor must not resize the image of a `background` attribute (body, table, cells).
@@ -11,7 +12,7 @@ import "./dom.ts";
 // resizeImage needs Image and OffscreenCanvas, which Deno has not: the stubs below answer with a
 // fixed natural size and encode every image as the bytes "resized", so a resized image is told
 // apart from the fetched one by its content.
-globalThis.Image = class Image {
+class StubImage {
 	declare naturalWidth: number;
 	declare naturalHeight: number;
 	declare onload: () => void;
@@ -21,16 +22,17 @@ globalThis.Image = class Image {
 		this.naturalHeight = 200;
 		void Promise.resolve().then(() => this.onload());
 	}
-} as any;
+}
 
-globalThis.OffscreenCanvas = class OffscreenCanvas {
+class StubOffscreenCanvas {
 	getContext(): { drawImage(): void } {
 		return { drawImage() { } };
 	}
 	convertToBlob(options: { type?: string }): Promise<Blob> {
 		return Promise.resolve(new globalThis.Blob(["resized"], { type: options.type }));
 	}
-} as any;
+}
+Object.assign(globalThis, { Image: StubImage, OffscreenCanvas: StubOffscreenCanvas });
 
 const { capture, captureArchive, html } = await import("./common.ts");
 
@@ -60,7 +62,7 @@ const resources = {
 
 {
 	const { resources: archiveResources } = await captureArchive(resources, { url: PAGE_URL, content: page, imageReductionFactor: 2 });
-	const contents = [...new Set<string>(archiveResources.images.map(image => new TextDecoder().decode(image.content)))].sort();
+	const contents = [...new Set<string>(archiveResources.images.map(image => new TextDecoder().decode(image.content as Uint8Array)))].sort();
 	check("archive: the background images keep their bytes, the others are resized", contents.join(","), "CELL,TILE,resized");
 }
 

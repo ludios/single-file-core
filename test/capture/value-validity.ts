@@ -1,4 +1,5 @@
 // Model-output: Claude Opus 5.5
+// Model-output: Claude Fable 5.1
 import { capture, html } from "./common.ts";
 import * as cssTree from "../../vendor/css-tree.js";
 
@@ -242,15 +243,17 @@ console.log("OK");
 
 function installBrowser(): string[] {
 	const queries = [];
-	globalThis.CSS = {
-		supports(property: string, value?: string): boolean {
-			if (value === undefined) {
-				return true;
+	Object.assign(globalThis, {
+		CSS: {
+			supports(property: string, value?: string): boolean {
+				if (value === undefined) {
+					return true;
+				}
+				queries.push(property + ":" + value);
+				return BROWSER_SUPPORTS.has(property + ":" + value);
 			}
-			queries.push(property + ":" + value);
-			return BROWSER_SUPPORTS.has(property + ":" + value);
 		}
-	} as any;
+	});
 	return queries;
 }
 

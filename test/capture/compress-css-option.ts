@@ -1,5 +1,7 @@
 // Model-output: Claude Opus 5.5
+// Model-output: Claude Fable 5.1
 import { capture, html } from "./common.ts";
+import type { CaptureOptions } from "../../core/types.ts";
 
 const PAGE_URL = "https://example.com/page.html";
 
@@ -16,7 +18,8 @@ let failed = false;
 	const page = html("<p>t</p>", "<style>" + css + "</style>");
 	const resources = { [PAGE_URL]: { body: page } };
 	const plain = await capture(resources, { url: PAGE_URL, content: page });
-	const compressed = await capture(resources, { url: PAGE_URL, content: page, compressCSS: true });
+	// not an option the core knows, which is the point: the type is told so
+	const compressed = await capture(resources, { url: PAGE_URL, content: page, compressCSS: true } as CaptureOptions);
 	check("compressCSS changes nothing", compressed === plain, true);
 	check("background:none is kept", compressed.includes("background:none"), true);
 	check("control: the stylesheet is still generated compact", compressed.includes("p{background:none;outline:none"), true);

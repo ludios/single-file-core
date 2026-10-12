@@ -7,12 +7,14 @@
 // This fork repeats the string. The capture is given upstream's option and the live-page measurement
 // its <img> rewrite needed, which is what makes this suite notice a merge bringing either back.
 import { capture, html, helper } from "./common.ts";
+import type { CaptureOptions, ImageInfo } from "../../core/types.ts";
 
 const PAGE_URL = "https://example.com/page.html";
 const IMAGE_URL = "https://example.com/i.png";
 const IMAGE = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 1, 1, 1]);
 const IMAGE_DATA_URI = "data:image/png;base64,iVBORw0KGgoBAQEB";
-const IMAGE_DATA = { replaceable: true, size: { pxWidth: 1, pxHeight: 1 } };
+// upstream's live-page measurement, which the fork's record no longer has; the type is told so
+const IMAGE_DATA = { replaceable: true, size: { pxWidth: 1, pxHeight: 1 } } as ImageInfo & { replaceable: boolean };
 const IMG_ELEMENTS = [0, 1].map(index => "<img src=\"i.png\" " + helper.IMAGE_ATTRIBUTE_NAME + "=\"" + index + "\">").join("");
 const PAGE = html(
 	"<div class=\"a\"></div><div class=\"b\"></div><p style=\"background:url(i.png)\"></p><p style=\"background:url(i.png)\"></p>" + IMG_ELEMENTS,
@@ -23,7 +25,7 @@ let failed = false;
 const content = await capture({
 	[PAGE_URL]: { body: PAGE },
 	[IMAGE_URL]: { body: IMAGE, contentType: "image/png" }
-}, { url: PAGE_URL, content: PAGE, groupDuplicateImages: true, maxSizeDuplicateImages: 512 * 1024, images: [IMAGE_DATA, IMAGE_DATA] });
+}, { url: PAGE_URL, content: PAGE, groupDuplicateImages: true, maxSizeDuplicateImages: 512 * 1024, images: [IMAGE_DATA, IMAGE_DATA] } as CaptureOptions);
 check("every use embeds the image", content.split(IMAGE_DATA_URI).length - 1, 7);
 check("none goes through a custom property", content.includes("--sf-"), false);
 

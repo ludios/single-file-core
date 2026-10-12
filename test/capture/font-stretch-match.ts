@@ -6,6 +6,7 @@
 // browser computed is the fifth item of a usedFonts entry; an entry without it skips the stretch step.
 
 import { capture, html } from "./common.ts";
+import type { UsedFont } from "../../core/types.ts";
 
 const PAGE_URL = "https://example.com/fonts.html";
 const NORMAL_FONT_URL = "https://example.com/normal.woff2";
@@ -31,7 +32,7 @@ let failed = false;
 }
 
 {
-	const content = await run(FACES, [["s", "400", "normal", "normal"]]);
+	const content = await run(FACES, [["s", "400", "normal", "normal", "normal"]]);
 	check("an entry without a stretch is matched by weight alone", content.includes("font-stretch:normal"), true);
 	check("as it was before", content.includes("font-stretch:condensed"), false);
 }
@@ -78,7 +79,7 @@ function face(weight: string, stretch: string, url: string): string {
 	return "@font-face{font-family:\"S\";src:url(" + url + ") format(\"woff2\");font-weight:" + weight + ";font-stretch:" + stretch + "}";
 }
 
-async function run(faces: string, usedFonts: string[][]): Promise<string> {
+async function run(faces: string, usedFonts: UsedFont[]): Promise<string> {
 	const page = html("<p>Aa</p>", "<style>" + faces + "p{font-family:\"S\",sans-serif}</style>");
 	const pageResources = new Map([
 		[PAGE_URL, { body: page, contentType: "text/html" }],

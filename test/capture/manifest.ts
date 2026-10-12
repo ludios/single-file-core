@@ -1,4 +1,5 @@
 // Model-output: Claude Opus 5.5
+// Model-output: Claude Fable 5.1
 /* global TextEncoder, crypto */
 
 import "./dom.ts";
@@ -78,7 +79,7 @@ let failed = false;
 	const frameScript = manifest.frames[1].resources.find(entry => entry.url == FRAME_SCRIPT_URL);
 	check("a frame resource is listed under its frame", [frameScript.outcome, frameScript.role], ["embedded", "script"]);
 	check("and not under the top document", resources.some(entry => entry.url == FRAME_SCRIPT_URL), false);
-	check("output: the saved file is hashed", [manifest.output.sha256, manifest.output.size], [await sha256(new TextEncoder().encode(pageData.content)), new TextEncoder().encode(pageData.content).length]);
+	check("output: the saved file is hashed", [manifest.output.sha256, manifest.output.size], [await sha256(new TextEncoder().encode(pageData.content as string)), new TextEncoder().encode(pageData.content as string).length]);
 	check("output: with its name and type", [manifest.output.filename, manifest.output.mimeType], [pageData.filename, pageData.mimeType]);
 	check("the manifest serializes without loss", JSON.parse(JSON.stringify(manifest)).frames.length, 2);
 }
@@ -90,7 +91,7 @@ let failed = false;
 
 {
 	const pageData = await capturePageData(RESOURCES, { url: PAGE_URL, content: PAGE, removeFrames: true, blockScripts: false, removeUnusedStyles: false, compressContent: true, manifest: true });
-	const content = new Uint8Array(pageData.content);
+	const content = new Uint8Array(pageData.content as number[]);
 	check("an archive: the output hash is of the archive bytes", [pageData.manifest.output.sha256, pageData.manifest.output.size], [await sha256(content), content.length]);
 }
 
@@ -100,8 +101,8 @@ if (failed) {
 }
 console.log("OK");
 
-function isIsoDate(value: any): boolean {
-	return typeof value == "string" && !isNaN(new Date(value) as any) && new Date(value).toISOString() == value;
+function isIsoDate(value: unknown): boolean {
+	return typeof value == "string" && !isNaN(new Date(value).getTime()) && new Date(value).toISOString() == value;
 }
 
 async function sha256(bytes: BufferSource): Promise<string> {

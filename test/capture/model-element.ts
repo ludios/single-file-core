@@ -82,7 +82,7 @@ if (failed) {
 console.log("OK");
 
 // the local file header of a zip whose first entry is `filename`, which is all the sniffing reads
-function zip(filename: string): Uint8Array {
+function zip(filename: string): Uint8Array<ArrayBuffer> {
 	const name = new globalThis.TextEncoder().encode(filename);
 	const header = new Uint8Array(30 + name.length);
 	header.set([80, 75, 3, 4]);

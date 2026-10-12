@@ -1,5 +1,8 @@
 // Model-output: Claude Opus 5.5
+// Model-output: Claude Fable 5.1
 import "./dom.ts";
+import type { TestResource } from "./common.ts";
+import type { CaptureOptions } from "../../core/types.ts";
 
 // core/util.ts captures globalThis.DOMParser when it loads, and no DOM available under Deno parses
 // this metadata usefully: deno-dom threw outright on "text/xml", and happy-dom accepts it but then
@@ -30,14 +33,16 @@ class StubXMLDocument {
 	}
 }
 
-globalThis.DOMParser = class {
-	parseFromString(content: string, mimeType: DOMParserSupportedType): Document | StubXMLDocument {
-		if (mimeType == "text/xml") {
-			return new StubXMLDocument(XML_DOCUMENTS.get(content) || {});
+Object.assign(globalThis, {
+	DOMParser: class {
+		parseFromString(content: string, mimeType: DOMParserSupportedType): Document | StubXMLDocument {
+			if (mimeType == "text/xml") {
+				return new StubXMLDocument(XML_DOCUMENTS.get(content) || {});
+			}
+			return new NativeDOMParser().parseFromString(content, mimeType);
 		}
-		return new NativeDOMParser().parseFromString(content, mimeType);
 	}
-} as any;
+});
 
 const { capture, frameData, html, WIN_ID_ATTRIBUTE_NAME } = await import("./common.ts");
 
@@ -72,14 +77,14 @@ function rdf(values: Record<string, string>): string {
 	return content;
 }
 
-class CountingResources extends Map<string, any> {
+class CountingResources extends Map<string, TestResource> {
 	declare counts: Map<string, number>;
 
-	constructor(entries: [string, any][]) {
+	constructor(entries: [string, TestResource][]) {
 		super(entries);
 		this.counts = new Map();
 	}
-	get(key: string): any {
+	get(key: string): TestResource {
 		this.counts.set(key, (this.counts.get(key) || 0) + 1);
 		return super.get(key);
 	}
@@ -89,7 +94,7 @@ class CountingResources extends Map<string, any> {
 }
 
 function resources(rdfContent?: string): CountingResources {
-	const entries: [string, any][] = [
+	const entries: [string, TestResource][] = [
 		[PAGE_URL, { body: PAGE }],
 		[FRAME_URL, { body: FRAME_PAGE }]
 	];
@@ -104,7 +109,8 @@ function commentURL(content: string): string {
 	return match && match[1].trim();
 }
 
-function embeddedOptions(content: string): any {
+// the options as the saved page carries them: JSON, so the date is its milliseconds
+function embeddedOptions(content: string): Omit<CaptureOptions, "saveDate"> & { saveDate?: number } {
 	const match = content.match(OPTIONS_BLOCK);
 	return match && JSON.parse(match[1]);
 }
