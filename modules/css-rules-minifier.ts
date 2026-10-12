@@ -103,7 +103,6 @@ const EMPTY_NESTED_RULE = "&{}";
 const CSS_IMPORTANCE_NOT_IMPORTANT = 0;
 const CSS_IMPORTANCE_IMPORTANT = 1;
 const IMPORTANT_KEYWORD = "important";
-const INVALID_CSS_ESCAPE_TEST = /\\(?![0-9a-fA-F]{1,6}\s|[^0-9a-zA-Z])/;
 const ANONYMOUS_LAYER_PREFIX = "\u0000";
 const UNCERTAIN_LAYER_ORDER = null;
 const UNDECLARED_LAYER_POSITION = Infinity;
@@ -227,9 +226,6 @@ function isUnsupportedPropertyValue(property: string, value: cssTree.Value): boo
 function getValueValidity(property: string, value: cssTree.Value): string {
 	const singleNode = value.children.size === 1 ? value.children.head.data : null;
 	const name = singleNode && "name" in singleNode && typeof singleNode.name === "string" ? singleNode.name : null;
-	if (name && INVALID_CSS_ESCAPE_TEST.test(name)) {
-		return VALIDITY_INVALID;
-	}
 	if (globalThis.CSS && globalThis.CSS.supports) {
 		let supported;
 		try {
@@ -248,7 +244,7 @@ function getValueValidity(property: string, value: cssTree.Value): string {
 	}
 	let match;
 	try {
-		match = cssTree.lexer.matchProperty(property, value);
+		match = cssTree.lexer.matchProperty(property, decodeIdentifiers(value));
 	} catch {
 		return VALIDITY_UNKNOWN;
 	}
@@ -259,6 +255,20 @@ function getValueValidity(property: string, value: cssTree.Value): string {
 		return VALIDITY_INVALID;
 	}
 	return VALIDITY_UNKNOWN;
+}
+
+// css-tree's lexer compares a keyword as it is spelled, after cutting off the `\9` and `\0` hacks
+// of old Internet Explorers: it rejects `bl\ue`, which is `blue`, and accepts `red\9`, which is
+// `red` and a tab, the reverse of a browser. So it is given a copy of the value with its
+// identifiers decoded, the way a browser reads them; the value itself is saved as written.
+function decodeIdentifiers(value: cssTree.Value): cssTree.Value {
+	const decodedValue = cssTree.clone(value) as cssTree.Value;
+	cssTree.walk(decodedValue, node => {
+		if (node.type === IDENTIFIER_TYPE) {
+			node.name = decodeIdentifier(node.name);
+		}
+	});
+	return decodedValue;
 }
 
 function process(doc: Document, stylesheets: Stylesheets): { processed: number, discarded: number } {

@@ -44,16 +44,20 @@ const cases = [
 		kept: ["color:blue"],
 		removed: ["color:red"]
 	},
-	// The keyword is written inside a var() fallback because a bare `color: r\65 vert-layer` cannot
-	// be measured here: the value validity check falls back to the css-tree lexer when CSS.supports
-	// is missing, as it is under deno, the lexer does not decode escapes, so the declaration is read
-	// as invalid and deleted. The rollback target then survives for the wrong reason and the check
-	// passes whatever the keyword test does. A var() fallback is valid to the lexer, so the keyword
-	// test is what decides. The bare form is verified in a browser instead, where CSS.supports
-	// answers true: Chromium 151, Firefox 153 and WebKit 26.5 all keep the red declaration on
-	// 2026-09-22, and all three drop it before this fix.
+	// Chromium 151, Firefox 153 and WebKit 26.5 all keep the red declaration of the bare form on
+	// 2026-09-22, and all three drop it before this fix. Were the bare value read as invalid, as it
+	// was while the value validity check handed its escape to the css-tree lexer undecoded, it would
+	// be deleted and the red declaration would survive for the wrong reason; in a var() fallback,
+	// which the lexer accepts whatever it holds, the keyword test alone decides.
 	{
 		label: "an escaped revert-layer keeps what it rolls back to",
+		css: "@layer a { p { color: red } } @layer b { p { color: r\\65 vert-layer } }",
+		body: "<p>t</p>",
+		kept: ["color:red"],
+		removed: []
+	},
+	{
+		label: "an escaped revert-layer in a var() fallback keeps what it rolls back to",
 		css: "@layer a { p { color: red } } @layer b { p { color: var(--nope, r\\65 vert-layer) } }",
 		body: "<p>t</p>",
 		kept: ["color:red"],

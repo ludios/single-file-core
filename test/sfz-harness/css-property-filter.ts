@@ -107,7 +107,7 @@ check("wrong value reports SyntaxMatchError", wrongValue.error && wrongValue.err
 // and every dashed ident with them, `--double(50px)` from `@function` included. That is how
 // `color: red; color: future-color(1)` stops losing its fallback. The browser is asked with the
 // whole value, since a function name alone, `-webkit-linear-gradient`, is rejected by every browser.
-const CHROME_SUPPORTS = new Set(["display:-webkit-box", "display:-webkit-inline-box", "-webkit-box-orient:vertical", "background-image:-webkit-linear-gradient(red,blue)"]);
+const CHROME_SUPPORTS = new Set(["display:-webkit-box", "display:-webkit-inline-box", "-webkit-box-orient:vertical", "background-image:-webkit-linear-gradient(red,blue)", "color:bl\\ue"]);
 const originalCSS = globalThis.CSS;
 globalThis.CSS = { supports: (property, value) => CHROME_SUPPORTS.has(property + ":" + value) } as any;
 try {
@@ -123,6 +123,8 @@ try {
 	check("non-vendor value unknown: display: flex", validity("display", "flex"), VALIDITY_UNKNOWN);
 	check("non-vendor value unknown: color: nonsense", validity("color", "nonsense"), VALIDITY_UNKNOWN);
 	check("non-vendor function unknown: color: future-color(1)", validity("color", "future-color(1)"), VALIDITY_UNKNOWN);
+	// an escape is the browser's to read: `bl\ue` is `blue`
+	check("escaped letter left to the browser: color: bl\\ue", validity("color", "bl\\ue"), VALIDITY_VALID);
 } finally {
 	globalThis.CSS = originalCSS;
 }
@@ -131,7 +133,11 @@ check("no browser to ask keeps the vendor value", validity("display", "-ms-flexb
 check("no browser to ask still drops a value the lexer rejects", validity("color", "nonsense"), VALIDITY_INVALID);
 check("no browser to ask keeps an unknown property (" + UNKNOWN_PROPERTY + ")", validity(UNKNOWN_PROPERTY, "none"), VALIDITY_UNKNOWN);
 check("no browser to ask keeps a var() value as valid", validity("color", "var(--x, red)"), VALIDITY_VALID);
-check("a broken escape is invalid everywhere", validity("color", "re\\d"), VALIDITY_INVALID);
+// the lexer is given the escapes decoded: `bl\ue` is `blue`, `re\d` is `re` and a carriage
+// return, and `red\9`, a hack for old Internet Explorers, is `red` and a tab
+check("no browser to ask keeps an escaped letter: color: bl\\ue", validity("color", "bl\\ue"), VALIDITY_VALID);
+check("no browser to ask drops an escape that spells no color: color: re\\d", validity("color", "re\\d"), VALIDITY_INVALID);
+check("no browser to ask drops the hack the lexer cuts off: color: red\\9", validity("color", "red\\9"), VALIDITY_INVALID);
 
 function validity(property: string, declaration: string): string {
 	return getValueValidity(property, cssTree.parse(declaration, { context: "value" }));

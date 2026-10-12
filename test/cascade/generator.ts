@@ -1,6 +1,5 @@
 // Model-output: Claude Opus 5.5
 // Model-output: Claude Fable 5.1
-// Model-output: Claude Opus 5.5
 // Random pages for the round trip, built so that many rules compete on the same elements through
 // everything the cascade sorts by: origin and importance, layers named and anonymous, nested and
 // ordered by statement, scopes with limits and their proximity, specificity through :is/:where/
@@ -103,8 +102,8 @@ const MAX_DEPTH = 3;
 const KNOWN_BUGS = {
 	// the HTML minifier removes an empty class, id, style, lang or dir, which selectors can see
 	emptyAttributes: false,
-	// a backslash before a letter that is not a hex digit is read as an invalid escape
-	letterEscapes: false,
+	// a backslash before a letter that is not a hex digit, `bl\ue`, was read as an invalid escape
+	letterEscapes: true,
 	// hidden="until-found" was saved as hidden
 	hiddenUntilFound: true,
 	// a @scope without a prelude nested in a style rule is scoped to the stylesheet's parent by

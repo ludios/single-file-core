@@ -7,9 +7,10 @@ import { runCases, page } from "./common.ts";
 import type { Case } from "./common.ts";
 
 const EMPTY_ATTRIBUTE = "the HTML minifier removes the empty attribute, and the selector no longer matches";
-const LETTER_ESCAPE = "a backslash before a letter outside a-f is read as an invalid escape, so the valid value is dropped and its fallback wins";
 const NESTED_IMPLICIT_SCOPE = "Chrome 155 scopes a prelude-less @scope nested in a style rule to the stylesheet's parent element, whatever the parent rule matches, and the pass removes its rules";
 const NESTED_SCOPE = "the rules of a @scope nested in a style rule are removed";
+const SCOPED_ANCESTOR = "in a @scope, a rule nested in a scoped rule that puts an ancestor before &, `b{.c &{}}`, is removed when the ancestor is outside the scope root, which Chrome lets it be";
+const SCOPED_LIMIT = "in a @scope with a limit, a rule nested in a scoped rule, `:scope .c{& + .a{}}`, is removed when & is a limit element, which Chrome lets it be since only the subject has to be in scope";
 const INVISIBLE_CONTENTS = "an element with display: contents has no box, so with opacity: 0 or visibility: hidden it counts as hidden and is removed with the children that still render";
 const HIDDEN_DESCENDANT = "the descendants of a hidden element are removed, so a :has() that matched one of them no longer matches";
 
@@ -22,12 +23,15 @@ const cases: Case[] = [
 	{ name: "import inside a style rule is ignored", html: page("p{@import url(f.css);color:blue}", "<p>t</p>"), files: { "f.css": "p{color:red}" } },
 	{ name: "hidden until-found stays until-found", html: page("a{color:red}", "<a hidden=\"until-found\">t</a><p>u</p>") },
 	{ name: "hidden UNTIL-FOUND on a block stays until-found", html: page("div{color:red}", "<div hidden=\"UNTIL-FOUND\">t</div><p>u</p>") },
-	{ name: "escaped letter in a color keyword", html: page(":root{border:bl\\ue}", ""), known: LETTER_ESCAPE },
+	{ name: "escaped letter in a color keyword", html: page(":root{border:bl\\ue}", "") },
 	{ name: "escaped hex digit in a color keyword", html: page("p{color:r\\65 d}", "<p>t</p>") },
+	{ name: "class added to a hidden element", html: page("* [class]:where(:not(.a)) + .c#i0{font-size:20px}", "<a hidden=\"\"></a><span class=\"c a d\" id=\"i0\"></span>"), known: "the capture adds class=\"sf-hidden\" to a hidden element, so a [class] selector starts matching it" },
 	{ name: "empty class removed by the minifier", html: page("[class]{color:red}", "<p class=\"\">t</p>"), known: EMPTY_ATTRIBUTE },
 	{ name: "prelude-less @scope nested in a rule matching nothing", html: "<!DOCTYPE html><html><head></head><body><style>.none{@scope{&:not(.d){border-left-color:red !important}}}</style>t</body></html>", known: NESTED_IMPLICIT_SCOPE },
 	{ name: "prelude-less @scope nested in a rule matching the parent", html: "<!DOCTYPE html><html><head></head><body><style>body{@scope{&{color:red}}}</style>t</body></html>", known: NESTED_IMPLICIT_SCOPE },
 	{ name: "prelude-less @scope at the top of a body stylesheet", html: "<!DOCTYPE html><html><head></head><body><div><style>@scope{&{color:red}p{color:blue}}</style><p>t</p></div><p>u</p></body></html>" },
+	{ name: "ancestor outside the scope root before & in a nested rule", html: page("@scope (.a, .b){b{.c &{> .b{color:rgb(1, 2, 3)}}}}", "<h2 class=\"c d\"><span class=\"d b\"><b><em class=\"b\"></em></b></span></h2>"), known: SCOPED_ANCESTOR },
+	{ name: "limit element as & in a nested rule", html: page("@scope (.b) to (.c){:scope .c{& + .a{all:unset !important}}}", "<li class=\"b d\"><div class=\"b c\"></div><section class=\"a\"></section></li>"), known: SCOPED_LIMIT },
 	{ name: "rule nested in a scope-relative rule", html: page("@scope (.a){> .b{&:not(.d){border:1px solid red}}}", "<span class=\"a\"><em class=\"b a\">t</em></span>"), known: "a rule nested in a rule whose selector starts with a combinator, directly inside @scope, is removed" },
 	{ name: "@scope with a limit nested in a style rule", html: page(".c:is(.b){@scope (.b) to (.c){&:not(.d){border-left-color:rgb(1, 2, 3)}}}", "<em class=\"b c\"><em class=\"b\">t</em></em>"), known: NESTED_SCOPE },
 	{ name: "@scope nested in a style rule", html: page(".a{@scope (.b){.c{color:red}}}", "<div class=\"a\"><div class=\"b\"><p class=\"c\">t</p></div></div>"), known: NESTED_SCOPE },

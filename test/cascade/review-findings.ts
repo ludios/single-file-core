@@ -12,7 +12,6 @@ const NESTED = "<div class=\"outer\"><div class=\"mid\"><div class=\"inner\"><p>
 
 // the findings still open, each listed in ai-code-reviews/global-todo.md
 const EMPTY_ATTRIBUTE = "the HTML minifier removes an empty class, id, style, lang or dir, which selectors can see (F21)";
-const LETTER_ESCAPE = "a backslash before a letter outside a-f is read as an invalid escape, so the valid value is dropped and its fallback wins";
 
 const scope: Case[] = [
 	{ name: "F01 scoped (0,0,1) loses to unscoped (0,1,0)", html: page(".x{color:blue}@scope(body){p{color:red}}", "<p class=\"x\">t</p>") },
@@ -106,7 +105,7 @@ const invalid: Case[] = [
 	{ name: "F04 calc with a type mismatch", html: page("p{margin-left:10px;margin-left:calc(1px + 1)}", "<p>t</p>") },
 	{ name: "F04 newer syntax the browser may reject", html: page("p{color:red;color:color-mix(in lab, red, blue)}", "<p>t</p>") },
 	{ name: "F04 unknown at-rule between declarations", html: page("p{color:red;@bogus{};color:blue}", "<p>t</p>") },
-	{ name: "F04 declaration with an invalid escape", html: page("p{color:red;color:bl\\ue}", "<p>t</p>"), known: LETTER_ESCAPE },
+	{ name: "F04 declaration with an escaped letter", html: page("p{color:red;color:bl\\ue}", "<p>t</p>") },
 	{ name: "F04 custom property with a value no property accepts", html: page(":root{--x:}p{color:red}", "<p>t</p>") },
 	{ name: "F04 !important with a space before the bang", html: page("p{color:red ! important}.x{color:blue}", "<p class=\"x\">t</p>") },
 	{ name: "F04 important in capitals", html: page("p{color:red !IMPORTANT}.x{color:blue}", "<p class=\"x\">t</p>") }
