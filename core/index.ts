@@ -896,47 +896,45 @@ class Processor {
 		removeUnmarkedElements(this.doc.body);
 		this.doc.body.removeAttribute(util.SELECTED_CONTENT_ATTRIBUTE_NAME);
 
+		// Text and comment nodes stay where they are: a hidden element keeps them, a removed one takes
+		// them along.
 		function removeUnmarkedElements(element: Element): void {
 			let selectedElementFound = false;
-			Array.from(element.childNodes).forEach((node: any) => {
-				if (node.nodeType == 1) {
-					const isSelectedElement = node.getAttribute(util.SELECTED_CONTENT_ATTRIBUTE_NAME) == "";
-					selectedElementFound = selectedElementFound || isSelectedElement;
-					if (isSelectedElement) {
-						node.removeAttribute(util.SELECTED_CONTENT_ATTRIBUTE_NAME);
-						removeUnmarkedElements(node);
-					} else if (selectedElementFound) {
-						removeNode(node);
-					} else {
-						hideNode(node);
-					}
+			Array.from(element.children).forEach(node => {
+				const isSelectedElement = node.getAttribute(util.SELECTED_CONTENT_ATTRIBUTE_NAME) == "";
+				selectedElementFound = selectedElementFound || isSelectedElement;
+				if (isSelectedElement) {
+					node.removeAttribute(util.SELECTED_CONTENT_ATTRIBUTE_NAME);
+					removeUnmarkedElements(node);
+				} else if (selectedElementFound) {
+					removeNode(node);
+				} else {
+					hideNode(node);
 				}
 			});
 		}
 
-		function removeNode(node: any): void {
-			if ((node.nodeType != 1 || !node.querySelector("svg,style,link")) && canHideNode(node)) {
+		function removeNode(node: Element): void {
+			if (!node.querySelector("svg,style,link") && canHideNode(node)) {
 				node.remove();
 			} else {
 				hideNode(node);
 			}
 		}
 
-		function hideNode(node: any): void {
+		function hideNode(node: Element): void {
 			if (canHideNode(node)) {
-				node.style.setProperty("display", "none", "important");
+				(node as HTMLElement).style.setProperty("display", "none", "important");
 				node.removeAttribute("src");
 				node.removeAttribute("srcset");
 				node.removeAttribute("srcdoc");
-				Array.from(node.childNodes).forEach(removeNode);
+				Array.from(node.children).forEach(removeNode);
 			}
 		}
 
-		function canHideNode(node: any): boolean {
-			if (node.nodeType == 1) {
-				const tagName = node.tagName && node.tagName.toUpperCase();
-				return tagName != "SVG" && tagName != "STYLE" && tagName != "LINK";
-			}
+		function canHideNode(node: Element): boolean {
+			const tagName = node.tagName && node.tagName.toUpperCase();
+			return tagName != "SVG" && tagName != "STYLE" && tagName != "LINK";
 		}
 	}
 
@@ -2165,9 +2163,9 @@ function getInsertedParagraphs(doc: ParentNode): Map<Element, string> {
 	});
 	const insertedParagraphs = new Map();
 	displacedElements.forEach(element => {
-		let sibling: any = element.nextSibling;
-		while (sibling && (sibling.nodeType != 1 || displacedElements.has(sibling))) {
-			sibling = sibling.nextSibling;
+		let sibling = element.nextElementSibling;
+		while (sibling && displacedElements.has(sibling)) {
+			sibling = sibling.nextElementSibling;
 		}
 		if (sibling && sibling.tagName == PARAGRAPH_TAG_NAME && !sibling.attributes.length && !sibling.childNodes.length) {
 			const trackId = element.getAttribute(util.NESTING_TRACK_ID_ATTRIBUTE_NAME);

@@ -123,20 +123,20 @@ export {
 
 function process(doc: Document, options: MinifierOptions): void {
 	removeEmptyInlineElements(doc);
-	const nodesWalker = (doc.createTreeWalker as any)(doc.documentElement, NodeFilter_SHOW_ALL, null, false);
+	const nodesWalker = doc.createTreeWalker(doc.documentElement, NodeFilter_SHOW_ALL);
 	let node = nodesWalker.nextNode();
 	while (node) {
 		const deletedNode = modules.find(module => module(node, options));
 		const previousNode = node;
 		node = nodesWalker.nextNode();
 		if (deletedNode) {
-			previousNode.remove();
+			(previousNode as ChildNode).remove();
 		}
 	}
 }
 
-function collapseBooleanAttributes(node: any): void {
-	if (node.nodeType == Node_ELEMENT_NODE) {
+function collapseBooleanAttributes(node: Node): void {
+	if (isElement(node)) {
 		Array.from(node.attributes).forEach((attribute: Attr) => {
 			// hidden="until-found" (ASCII case-insensitive) is a state of its own; any other value means hidden
 			const hiddenUntilFound = attribute.name == "hidden" && attribute.value.toLowerCase() == "until-found";
@@ -147,7 +147,7 @@ function collapseBooleanAttributes(node: any): void {
 	}
 }
 
-function mergeTextNodes(node: any): void {
+function mergeTextNodes(node: Node): void {
 	if (node.nodeType == Node_TEXT_NODE) {
 		if (node.previousSibling && node.previousSibling.nodeType == Node_TEXT_NODE) {
 			node.textContent = node.previousSibling.textContent + node.textContent;
@@ -156,7 +156,7 @@ function mergeTextNodes(node: any): void {
 	}
 }
 
-function collapseWhitespace(node: any, options: MinifierOptions): void {
+function collapseWhitespace(node: Node, options: MinifierOptions): void {
 	if (node.nodeType == Node_TEXT_NODE) {
 		let element = node.parentElement;
 		const spacePreserved = element.getAttribute(options.PRESERVED_SPACE_ELEMENT_ATTRIBUTE_NAME) == "";
@@ -192,14 +192,14 @@ function noWhitespaceCollapse(element: Element): boolean {
 	return element && !noWhitespaceCollapseElements.includes(getTagName(element));
 }
 
-function removeComments(node: any): boolean {
+function removeComments(node: Node): boolean {
 	if (node.nodeType == Node_COMMENT_NODE && getTagName(node.parentElement) != "HTML") {
 		return !node.textContent.toLowerCase().trim().startsWith("[if");
 	}
 }
 
-function removeRedundantAttributes(node: any): void {
-	if (node.nodeType == Node_ELEMENT_NODE) {
+function removeRedundantAttributes(node: Node): void {
+	if (isElement(node)) {
 		const tagRedundantAttributes = redundantAttributes[getTagName(node)];
 		if (tagRedundantAttributes) {
 			Object.keys(tagRedundantAttributes).forEach(redundantAttributeName => {
@@ -212,8 +212,8 @@ function removeRedundantAttributes(node: any): void {
 	}
 }
 
-function compressJSONLD(node: any): void {
-	if (node.nodeType == Node_ELEMENT_NODE && getTagName(node) == "SCRIPT" && node.type == "application/ld+json" && node.textContent.trim()) {
+function compressJSONLD(node: Node): void {
+	if (isElement(node) && getTagName(node) == "SCRIPT" && (node as HTMLScriptElement).type == "application/ld+json" && node.textContent.trim()) {
 		try {
 			node.textContent = JSON.stringify(JSON.parse(node.textContent));
 			// eslint-disable-next-line no-unused-vars
@@ -229,6 +229,10 @@ function removeEmptyInlineElements(doc: Document): void {
 			element.remove();
 		}
 	});
+}
+
+function isElement(node: Node): node is Element {
+	return node.nodeType == Node_ELEMENT_NODE;
 }
 
 function getTagName(element: Element): string {

@@ -79,24 +79,22 @@ function process(doc: Document, compressHTML?: boolean, omittedEndTagElements?: 
 	return docTypeString + serialize(doc.documentElement, compressHTML, omittedEndTagElements);
 }
 
-function serialize(node: any, compressHTML: boolean, omittedEndTagElements: Set<Element>): string {
+function serialize(node: Node, compressHTML: boolean, omittedEndTagElements: Set<Element>): string {
 	if (node.nodeType == Node_TEXT_NODE) {
-		return serializeTextNode(node);
+		return serializeTextNode(node as Text);
 	} else if (node.nodeType == Node_COMMENT_NODE) {
-		return serializeCommentNode(node);
+		return serializeCommentNode(node as Comment);
 	} else if (node.nodeType == Node_ELEMENT_NODE) {
-		return serializeElement(node, compressHTML, omittedEndTagElements);
+		return serializeElement(node as Element, compressHTML, omittedEndTagElements);
 	}
 }
 
 function serializeTextNode(textNode: Text): string {
-	const parentNode: any = textNode.parentNode;
-	let parentTagName;
-	if (parentNode && parentNode.nodeType == Node_ELEMENT_NODE) {
-		parentTagName = getTagName(parentNode);
-	}
+	const parentElement = textNode.parentElement;
+	const parentTagName = parentElement && getTagName(parentElement);
 	if (!parentTagName || TEXT_NODE_TAGS.includes(parentTagName)) {
-		if ((parentTagName == "SCRIPT" && (!parentNode.type || parentNode.type == "text/javascript")) || parentTagName == "STYLE") {
+		const scriptType = parentTagName == "SCRIPT" && parentElement.getAttribute("type");
+		if ((parentTagName == "SCRIPT" && (!scriptType || scriptType == "text/javascript")) || parentTagName == "STYLE") {
 			return textNode.textContent.replace(/<\//gi, "<\\/");
 		}
 		return textNode.textContent;
@@ -200,6 +198,8 @@ function startsWithSpaceChar(textContent: string): boolean {
 	return Boolean(textContent.match(/^[ \t\n\f\r]/));
 }
 
-function getTagName(element: any): string {
-	return element.tagName && element.tagName.toUpperCase();
+// The upper-cased tag name of an element, or of an entry of the omitted-tag tables; undefined for
+// a node of another kind, which the end-tag tests pass as the next sibling.
+function getTagName(node: { tagName?: string }): string {
+	return node.tagName && node.tagName.toUpperCase();
 }
