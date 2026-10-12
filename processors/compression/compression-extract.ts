@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 /*
  * Copyright 2010-2022 Gildas Lormeau
  * contact : gildas.lormeau <at> gmail.com
@@ -27,7 +28,7 @@ export {
 	extract
 };
 
-async function extract(content, { password, prompt = () => { }, zipOptions = { useWebWorkers: true }, noBlobURL, entries, pagePath = "", excludedPaths, aliases } = {}) {
+async function extract(content: any, { password, prompt = () => { }, zipOptions = { useWebWorkers: true }, noBlobURL, entries, pagePath = "", excludedPaths, aliases }: any = {}): Promise<{ docContent: string, origDocContent: string, resources: any[], url: string }> {
 	const KNOWN_MIMETYPES = {
 		"gif": "image/gif",
 		"jpg": "image/jpeg",
@@ -231,11 +232,11 @@ async function extract(content, { password, prompt = () => { }, zipOptions = { u
 	}
 	return { docContent, origDocContent, resources, url };
 
-	async function getContent(resource) {
+	async function getContent(resource: any): Promise<string> {
 		return resource.filename.match(REGEXP_MATCH_FRAMES) && !resource.filename.match(REGEXP_MATCH_TOP_LEVEL_FRAME) || noBlobURL ? await getDataURI(resource.textContent, resource.mimeType) : URL.createObjectURL(new Blob([resource.textContent], { type: resource.mimeType }));
 	}
 
-	async function getDataURI(textContent, mimeType) {
+	async function getDataURI(textContent: string, mimeType: string): Promise<string> {
 		const blob = new Blob([textContent], { type: mimeType });
 		const bytes = new Uint8Array(await blob.arrayBuffer());
 		let content = "";
@@ -245,7 +246,7 @@ async function extract(content, { password, prompt = () => { }, zipOptions = { u
 		return ("data:" + (blob.type || "application/octet-stream") + ";base64," + btoa(content)).replace(CHARSET_UTF8, "");
 	}
 
-	function replaceAll(string, search, replacement) {
+	function replaceAll(string: string, search: string, replacement: string): string {
 		if (typeof string.replaceAll == "function") {
 			return string.replaceAll(search, replacement);
 		} else {
@@ -254,7 +255,7 @@ async function extract(content, { password, prompt = () => { }, zipOptions = { u
 		}
 	}
 
-	function sortByFilenameLengthDec(resourceLeft, resourceRight) {
+	function sortByFilenameLengthDec(resourceLeft: any, resourceRight: any): number {
 		const lengthDifference = resourceRight.filename.length - resourceLeft.filename.length;
 		if (lengthDifference) {
 			return lengthDifference;
@@ -263,7 +264,7 @@ async function extract(content, { password, prompt = () => { }, zipOptions = { u
 		}
 	}
 
-	function sortByFilenameLengthInc(resourceLeft, resourceRight) {
+	function sortByFilenameLengthInc(resourceLeft: any, resourceRight: any): number {
 		const lengthDifference = resourceLeft.filename.length - resourceRight.filename.length;
 		if (lengthDifference) {
 			return lengthDifference;

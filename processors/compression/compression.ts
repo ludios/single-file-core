@@ -831,13 +831,12 @@ function isCompressibleContentType(contentType: string): boolean {
 	return Boolean(contentType) && (contentType.startsWith(TEXT_CONTENT_TYPE_PREFIX) || COMPRESSIBLE_CONTENT_TYPES.includes(contentType));
 }
 
-// pasted into self-extracting pages by inlineFunction, so it has no types: inlineFunction deletes
-// the @ts-expect-error lines along with the other line comments
-async function getContent() {
+// pasted into self-extracting pages by inlineFunction, so its types have to be ones strip-types.js
+// removes without a trace (no casts, which need parentheses)
+async function getContent(): Promise<any> {
 	const BASE64_TABLE = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 	const DATA_IDENTIFIER = "sfz-data";
 	const WRAPPER_TAG_NAMES = ["script", "style", "noframes", "noembed", "iframe", "xmp", "svg", "plaintext"];
-	// @ts-expect-error
 	const { Blob, XMLHttpRequest, NodeFilter, document, zip, location } = globalThis;
 	const characterMap = new Map([
 		[65533, 0], [8364, 128], [8218, 130], [402, 131], [8222, 132], [8230, 133], [8224, 134], [8225, 135], [710, 136], [8240, 137],
@@ -855,24 +854,22 @@ async function getContent() {
 		let aborted = false;
 		getPageData();
 
-		async function extractDataFromDocument() {
+		async function extractDataFromDocument(): Promise<void> {
 			try {
 				await waitForDocumentReady(document);
 				document.body.querySelectorAll("meta, style").forEach(element => document.head.appendChild(element));
 				const pageData = extractPageData();
-				// @ts-expect-error
 				displayMessage("sfz-wait-message", 2);
 				resolve(pageData);
 			} catch (error) {
 				// eslint-disable-next-line no-console
 				console.error(error);
-				// @ts-expect-error
 				displayMessage("sfz-error-message", 2);
 				reject(error);
 			}
 		}
 
-		function getPageData() {
+		function getPageData(): void {
 			const xhr = new XMLHttpRequest();
 			xhr.responseType = "blob";
 			xhr.open("GET", "");
@@ -913,27 +910,22 @@ async function getContent() {
 		}
 	});
 
-	function waitForDocumentReady(document) {
+	function waitForDocumentReady(document: Document): Promise<void> {
 		return new Promise(resolve => {
 			if (document.readyState === "complete" || document.readyState === "interactive") {
-				// @ts-expect-error
 				resolve();
 			} else {
-				// @ts-expect-error
 				document.addEventListener("DOMContentLoaded", () => resolve());
 			}
 		});
 	}
 
-	function displayMessage(elementId, delay = 0, keepContent) {
+	function displayMessage(elementId: string, delay = 0, keepContent?: boolean): void {
 		const element = document.getElementById(elementId);
 		if (element) {
-			Array.from(document.body.childNodes).forEach(node => {
-				// @ts-expect-error
+			Array.from<any>(document.body.childNodes).forEach(node => {
 				if (node.id != elementId) {
-					// @ts-expect-error
 					if (node.id == "sfz-wait-message" || node.id == "sfz-error-message") {
-						// @ts-expect-error
 						node.hidden = true;
 					} else if (!keepContent) {
 						node.remove();
@@ -946,7 +938,7 @@ async function getContent() {
 		}
 	}
 
-	function extractPageData() {
+	function extractPageData(): Blob {
 		const zipDataElement = document.querySelector("sfz-extra-data");
 		if (zipDataElement) {
 			const inflatedPayload = zip.inflateRaw(base64Decode(zipDataElement.textContent));
@@ -954,11 +946,9 @@ async function getContent() {
 			const candidates = Array.from(document.querySelectorAll("[id=" + DATA_IDENTIFIER + "]")).filter(element => WRAPPER_TAG_NAMES.includes(element.localName));
 			let startIndex = 0;
 			if (!candidates.length) {
-				const walker = document.createTreeWalker(document, NodeFilter.SHOW_COMMENT);
+				const walker: any = document.createTreeWalker(document, NodeFilter.SHOW_COMMENT);
 				while (walker.nextNode()) {
-					// @ts-expect-error
 					if (walker.currentNode.data.startsWith(DATA_IDENTIFIER)) {
-						// @ts-expect-error
 						candidates.push(walker.currentNode);
 					}
 				}
@@ -974,7 +964,7 @@ async function getContent() {
 		throw new Error("Extra zip data not found");
 	}
 
-	function decodeZipData(dataNode, payload, startIndex) {
+	function decodeZipData(dataNode: Node, payload: DataView, startIndex: number): Blob {
 		const expectedCRC32 = payload.getUint32(0, true);
 		const zipDataLength = payload.getUint32(4, true);
 		const lfCodesLength = payload.getUint32(8, true);
@@ -1008,7 +998,7 @@ async function getContent() {
 		}
 		return new Blob([new Uint8Array(getPrependedDataLength(zipData)), zipData], { type: "application/octet-stream" });
 
-		function writeByte(byte) {
+		function writeByte(byte: number): void {
 			zipData[offset] = byte;
 			crc32 = (crc32 >>> 8) ^ crc32Table[(crc32 ^ byte) & 0xff];
 			offset++;
@@ -1036,7 +1026,7 @@ async function getContent() {
 		return Math.max(0, storedDirectoryOffset - directoryOffset);
 	}
 
-	function base64Decode(b64) {
+	function base64Decode(b64: string): Uint8Array {
 		b64 = String(b64).replace(/[^A-Za-z0-9+/=]/g, "");
 		const len = b64.length;
 		const out = [];

@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 /*
  * Copyright 2010-2022 Gildas Lormeau
  * contact : gildas.lormeau <at> gmail.com
@@ -27,9 +28,9 @@ export {
 	display
 };
 
-async function display(document, docContent, { disableFramePointerEvents, inPlace } = {}) {
-	function getDoctypeString(doc) {
-		const docType = doc.doctype;
+async function display(document: Document, docContent: string, { disableFramePointerEvents, inPlace }: any = {}): Promise<void> {
+	function getDoctypeString(doc: Document): string {
+		const docType: DocumentType & { internalSubset?: string } = doc.doctype;
 		let docTypeString = "";
 		if (docType) {
 			docTypeString = "<!DOCTYPE " + docType.nodeName;
@@ -86,7 +87,7 @@ async function display(document, docContent, { disableFramePointerEvents, inPlac
 			hideStyleElement.textContent = "html{visibility:hidden}";
 			document.head.appendChild(hideStyleElement);
 			const start = Date.now();
-			while (Date.now() - start < 500 && Array.from(document.querySelectorAll("link[rel~=stylesheet][href]")).some(linkElement => !linkElement.sheet)) {
+			while (Date.now() - start < 500 && Array.from(document.querySelectorAll<HTMLLinkElement>("link[rel~=stylesheet][href]")).some(linkElement => !linkElement.sheet)) {
 				await new Promise(resolve => setTimeout(resolve, 10));
 			}
 			hideStyleElement.remove();

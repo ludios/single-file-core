@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 /*
  * Copyright 2010-2026 Gildas Lormeau
  * contact : gildas.lormeau <at> gmail.com
@@ -25,7 +26,7 @@ export {
 	router
 };
 
-async function router(content, { extract, display }) {
+async function router(content: any, { extract, display }: any): Promise<boolean> {
 	const PAGES_PREFIX = "pages/";
 	const RESERVED_PREFIX = "sfz-";
 	const PAGES_FILENAME = "sfz-pages.json";
@@ -79,18 +80,18 @@ async function router(content, { extract, display }) {
 	}
 	return renderRoute(true);
 
-	function attachListeners() {
+	function attachListeners(): void {
 		globalThis.addEventListener("click", interceptClick, true);
 		globalThis.addEventListener("auxclick", interceptClick, true);
 		globalThis.addEventListener("mouseover", prefetchOnHover, true);
 		globalThis.addEventListener("hashchange", onHashChange);
 	}
 
-	function onHashChange() {
+	function onHashChange(): void {
 		navigate().catch(error => globalThis.console.error(error));
 	}
 
-	function interceptClick(event) {
+	function interceptClick(event: MouseEvent): void {
 		if (event.type == "auxclick" && event.button != 1) {
 			return;
 		}
@@ -120,7 +121,7 @@ async function router(content, { extract, display }) {
 		}
 	}
 
-	async function navigate() {
+	async function navigate(): Promise<void> {
 		clearTarget();
 		scrollStates.set(currentEntryId, captureScrollState());
 		const continuityScrolls = captureElementScrolls();
@@ -133,7 +134,7 @@ async function router(content, { extract, display }) {
 			await update();
 		}
 
-		async function update() {
+		async function update(): Promise<void> {
 			const rendered = await renderRoute();
 			if (rendered) {
 				focusContent();
@@ -141,7 +142,7 @@ async function router(content, { extract, display }) {
 			applyScrollState(rendered);
 		}
 
-		function applyScrollState(rendered) {
+		function applyScrollState(rendered: boolean): void {
 			if (entryId !== null) {
 				currentEntryId = entryId;
 				const scrollState = scrollStates.get(entryId);
@@ -169,7 +170,7 @@ async function router(content, { extract, display }) {
 		}
 	}
 
-	async function renderRoute(initial) {
+	async function renderRoute(initial?: boolean): Promise<boolean> {
 		const { routed, path, fragment } = parseRoute();
 		if (!routed && !initial) {
 			return false;
@@ -199,7 +200,7 @@ async function router(content, { extract, display }) {
 		return true;
 	}
 
-	function parseRoute() {
+	function parseRoute(): { routed: boolean, path: string, fragment: string } {
 		const hash = location.hash;
 		const routed = !hash || hash.startsWith(ROUTE_PREFIX);
 		let path = routed && tocEntry ? TOC_ROUTE : pages[0].path;
@@ -210,7 +211,7 @@ async function router(content, { extract, display }) {
 		return { routed, path, fragment };
 	}
 
-	function parseRouteHash(hash) {
+	function parseRouteHash(hash: string): { path: string, fragment: string } {
 		const route = hash.substring(ROUTE_PREFIX.length);
 		const indexFragment = route.indexOf("#");
 		return {
@@ -219,11 +220,11 @@ async function router(content, { extract, display }) {
 		};
 	}
 
-	function isRenderablePath(path) {
+	function isRenderablePath(path: string): boolean {
 		return path == TOC_ROUTE ? Boolean(tocEntry) : Boolean(pages.find(page => page.path == path));
 	}
 
-	function getPageContent(path) {
+	function getPageContent(path: string): Promise<string> {
 		if (!cache.has(path)) {
 			const contentPromise = extractPageContent(path);
 			contentPromise.catch(() => cache.delete(path));
@@ -232,7 +233,7 @@ async function router(content, { extract, display }) {
 		return cache.get(path);
 	}
 
-	async function extractPageContent(path) {
+	async function extractPageContent(path: string): Promise<string> {
 		if (path == TOC_ROUTE) {
 			return tocEntry.getData(new zip.TextWriter());
 		}
@@ -243,7 +244,7 @@ async function router(content, { extract, display }) {
 		return docContent;
 	}
 
-	function getAliasEntries(path) {
+	function getAliasEntries(path: string): any[] {
 		return Array.from(aliases)
 			.filter(([filename]) => belongsToPage(filename, path))
 			.map(([filename, canonicalFilename]) => {
@@ -259,16 +260,16 @@ async function router(content, { extract, display }) {
 			.filter(Boolean);
 	}
 
-	function belongsToPage(filename, path) {
+	function belongsToPage(filename: string, path: string): boolean {
 		return path == "" ?
 			!filename.startsWith(PAGES_PREFIX) && !filename.startsWith(RESERVED_PREFIX) :
 			filename.startsWith(path);
 	}
 
-	function rewriteTocLinks() {
+	function rewriteTocLinks(): void {
 		const pathsByUrl = new Map();
 		pages.forEach(page => pathsByUrl.set(new URL(page.path + "index.html", stripFragment(location.href)).href, page.path));
-		document.querySelectorAll("a[href]").forEach(anchorElement => {
+		document.querySelectorAll<HTMLAnchorElement>("a[href]").forEach(anchorElement => {
 			const fragment = getFragment(anchorElement.href);
 			const path = pathsByUrl.get(stripFragment(anchorElement.href));
 			if (path !== undefined) {
@@ -277,7 +278,7 @@ async function router(content, { extract, display }) {
 		});
 	}
 
-	function getLinkPath(href) {
+	function getLinkPath(href: string): string {
 		const fragment = getFragment(href);
 		if (fragment && fragment.startsWith(ROUTE_PREFIX) && stripFragment(href) == stripFragment(location.href)) {
 			return parseRouteHash(fragment).path;
@@ -285,7 +286,7 @@ async function router(content, { extract, display }) {
 		return urlToPath.get(stripFragment(href));
 	}
 
-	function prefetchOnHover(event) {
+	function prefetchOnHover(event: MouseEvent): void {
 		const node = findAnchor(event.target);
 		if (node && node.href) {
 			const path = getLinkPath(node.href);
@@ -296,14 +297,14 @@ async function router(content, { extract, display }) {
 		}
 	}
 
-	function findAnchor(node) {
+	function findAnchor(node: any): HTMLAnchorElement {
 		while (node && node.tagName != "A") {
 			node = node.parentNode;
 		}
 		return node;
 	}
 
-	function pageTransitionEnabled() {
+	function pageTransitionEnabled(): boolean {
 		if (pageTransitions == "fade") {
 			return true;
 		}
@@ -319,16 +320,16 @@ async function router(content, { extract, display }) {
 		});
 	}
 
-	function containsViewTransitionRule(cssRules) {
-		return Array.from(cssRules).some(cssRule => cssRule.navigation == "auto" ||
+	function containsViewTransitionRule(cssRules: CSSRuleList): boolean {
+		return Array.from<any>(cssRules).some(cssRule => cssRule.navigation == "auto" ||
 			(cssRule.cssRules && cssRule.cssRules.length && containsViewTransitionRule(cssRule.cssRules)));
 	}
 
-	function prefersReducedMotion() {
+	function prefersReducedMotion(): boolean {
 		return Boolean(globalThis.matchMedia && globalThis.matchMedia("(prefers-reduced-motion: reduce)").matches);
 	}
 
-	function getEntryId() {
+	function getEntryId(): number {
 		const state = history.state;
 		if (state && state.sfzSession == sessionKey && typeof state.sfzEntry == "number") {
 			return state.sfzEntry;
@@ -336,7 +337,7 @@ async function router(content, { extract, display }) {
 		return null;
 	}
 
-	function assignEntryId() {
+	function assignEntryId(): number {
 		const entryId = nextEntryId++;
 		try {
 			history.replaceState({ sfzSession: sessionKey, sfzEntry: entryId }, "");
@@ -345,11 +346,11 @@ async function router(content, { extract, display }) {
 		return entryId;
 	}
 
-	function captureScrollState() {
+	function captureScrollState(): { x: number, y: number, elements: { path: string, top: number, left: number }[] } {
 		return { x: globalThis.scrollX, y: globalThis.scrollY, elements: captureElementScrolls() };
 	}
 
-	function captureElementScrolls() {
+	function captureElementScrolls(): { path: string, top: number, left: number }[] {
 		const elementScrolls = [];
 		document.querySelectorAll("*").forEach(element => {
 			if (element.scrollTop || element.scrollLeft) {
@@ -362,7 +363,7 @@ async function router(content, { extract, display }) {
 		return elementScrolls;
 	}
 
-	function applyElementScrolls(elementScrolls) {
+	function applyElementScrolls(elementScrolls: { path: string, top: number, left: number }[]): void {
 		elementScrolls.forEach(({ path, top, left }) => {
 			let element;
 			try {
@@ -376,7 +377,7 @@ async function router(content, { extract, display }) {
 		});
 	}
 
-	function getElementPath(element) {
+	function getElementPath(element: Element): string {
 		const segments = [];
 		while (element && element.parentElement) {
 			if (element.id && CSS) {
@@ -390,7 +391,7 @@ async function router(content, { extract, display }) {
 		return segments.join(">");
 	}
 
-	function scrollToFragment(fragment) {
+	function scrollToFragment(fragment: string): void {
 		const target = findFragmentTarget(fragment);
 		if (target) {
 			markTarget(target);
@@ -398,7 +399,7 @@ async function router(content, { extract, display }) {
 		}
 	}
 
-	function findFragmentTarget(fragment) {
+	function findFragmentTarget(fragment: string): Element {
 		const name = decodeURIComponent(fragment.substring(1));
 		let target = document.getElementById(name);
 		if (!target && CSS) {
@@ -407,7 +408,7 @@ async function router(content, { extract, display }) {
 		return target;
 	}
 
-	function markTarget(element) {
+	function markTarget(element: Element): void {
 		const cssText = getPseudoRules(TARGET_PSEUDO_CLASS, TARGET_ATTRIBUTE);
 		if (cssText) {
 			element.setAttribute(TARGET_ATTRIBUTE, "");
@@ -417,12 +418,12 @@ async function router(content, { extract, display }) {
 		}
 	}
 
-	function markVisitedLinks() {
+	function markVisitedLinks(): void {
 		const styleElement = document.createElement("style");
 		styleElement.textContent = "a[" + VISITED_ATTRIBUTE + "]{color:" + VISITED_DEFAULT_COLOR + "}" +
 			getPseudoRules(VISITED_PSEUDO_CLASS, VISITED_ATTRIBUTE);
 		document.head.appendChild(styleElement);
-		document.querySelectorAll("a[href]").forEach(anchorElement => {
+		document.querySelectorAll<HTMLAnchorElement>("a[href]").forEach(anchorElement => {
 			const path = getLinkPath(anchorElement.href);
 			if (path !== undefined && visitedPaths.has(path)) {
 				anchorElement.setAttribute(VISITED_ATTRIBUTE, "");
@@ -430,11 +431,11 @@ async function router(content, { extract, display }) {
 		});
 	}
 
-	function markUnarchivedLinks() {
+	function markUnarchivedLinks(): void {
 		const styleElement = document.createElement("style");
 		styleElement.textContent = UNARCHIVED_STYLE;
 		document.head.appendChild(styleElement);
-		document.querySelectorAll("a[href]").forEach(anchorElement => {
+		document.querySelectorAll<HTMLAnchorElement>("a[href]").forEach(anchorElement => {
 			if (UNARCHIVED_PROTOCOLS.includes(anchorElement.protocol) &&
 				urlToPath.get(stripFragment(anchorElement.href)) === undefined &&
 				stripFragment(anchorElement.href) != stripFragment(location.href)) {
@@ -446,7 +447,7 @@ async function router(content, { extract, display }) {
 		});
 	}
 
-	function clearTarget() {
+	function clearTarget(): void {
 		if (targetStyleElement) {
 			const markedElement = document.querySelector("[" + TARGET_ATTRIBUTE + "]");
 			if (markedElement) {
@@ -457,7 +458,7 @@ async function router(content, { extract, display }) {
 		}
 	}
 
-	function getPseudoRules(pseudoRegExp, attributeName) {
+	function getPseudoRules(pseudoRegExp: RegExp, attributeName: string): string {
 		let cssText = "";
 		Array.from(document.styleSheets).forEach(styleSheet => {
 			try {
@@ -468,9 +469,9 @@ async function router(content, { extract, display }) {
 		return cssText;
 	}
 
-	function getPseudoRulesText(cssRules, pseudoRegExp, attributeName) {
+	function getPseudoRulesText(cssRules: CSSRuleList, pseudoRegExp: RegExp, attributeName: string): string {
 		let cssText = "";
-		Array.from(cssRules).forEach(cssRule => {
+		Array.from<any>(cssRules).forEach(cssRule => {
 			if (cssRule.cssRules && cssRule.cssRules.length) {
 				const innerCssText = getPseudoRulesText(cssRule.cssRules, pseudoRegExp, attributeName);
 				if (innerCssText) {
@@ -486,7 +487,7 @@ async function router(content, { extract, display }) {
 		return cssText;
 	}
 
-	function focusContent() {
+	function focusContent(): void {
 		const headingElement = document.querySelector("h1") || document.body;
 		if (headingElement) {
 			headingElement.setAttribute("tabindex", "-1");
@@ -494,12 +495,12 @@ async function router(content, { extract, display }) {
 		}
 	}
 
-	function stripFragment(url) {
+	function stripFragment(url: string): string {
 		const indexFragment = url.indexOf("#");
 		return indexFragment == -1 ? url : url.substring(0, indexFragment);
 	}
 
-	function getFragment(url) {
+	function getFragment(url: string): string {
 		const indexFragment = url.indexOf("#");
 		return indexFragment == -1 ? undefined : url.substring(indexFragment);
 	}
