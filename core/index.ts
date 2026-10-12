@@ -27,7 +27,7 @@ import {
 	getProcessorHelperClass,
 	cssTree
 } from "./processor-helper.ts";
-import type { Resources, Stylesheets } from "./types.ts";
+import type { Manifest, ManifestData, ManifestEntry, ManifestFrame, Resources, Stylesheets } from "./types.ts";
 import type { Util } from "./util.ts";
 
 const DEBUG = false;
@@ -521,7 +521,7 @@ class Processor {
 	declare styles: Map<Element, cssTree.DeclarationList>;
 	declare resources: Resources;
 	declare fontTests: Map<string, boolean>;
-	declare frameManifests: any[];
+	declare frameManifests: ManifestFrame[];
 	declare startDate: Date;
 	declare maffMetaDataPromise: Promise<any>;
 	declare maxResources: number;
@@ -745,13 +745,17 @@ class Processor {
 		return pageData;
 	}
 
-	getManifest(): any {
+	getManifest(): Manifest {
 		const windowId = this.options.windowId || MANIFEST_TOP_WINDOW_ID;
-		const manifestData = this.options.manifestData || {};
-		const frame: any = {
+		const manifestData: ManifestData = this.options.manifestData || {};
+		const frame: ManifestFrame = {
 			id: windowId,
 			parent: windowId.includes(WINDOW_ID_SEPARATOR) ? windowId.substring(0, windowId.lastIndexOf(WINDOW_ID_SEPARATOR)) : null,
-			url: this.baseURI
+			url: this.baseURI,
+			resources: this.options.manifestEntries.map((entry: ManifestEntry) => {
+				const timing = manifestData.timings && (manifestData.timings[entry.finalUrl] || manifestData.timings[entry.url]);
+				return timing ? Object.assign({}, entry, { timing }) : entry;
+			})
 		};
 		if (manifestData.lastModified) {
 			frame.lastModified = manifestData.lastModified;
@@ -759,17 +763,15 @@ class Processor {
 		if (manifestData.navigation) {
 			frame.navigation = manifestData.navigation;
 		}
-		frame.resources = this.options.manifestEntries.map(entry => {
-			const timing = manifestData.timings && (manifestData.timings[entry.finalUrl] || manifestData.timings[entry.url]);
-			return timing ? Object.assign({}, entry, { timing }) : entry;
-		});
 		const frames = [frame, ...this.frameManifests];
 		if (!this.options.rootDocument) {
 			return { frames };
 		}
-		const manifest: any = {
+		const manifest: Manifest = {
 			subject: { url: this.options.saveUrl, finalUrl: manifestData.url || this.baseURI, title: this.doc.title },
-			time: { captureStarted: this.startDate.toISOString(), captureEnded: new Date().toISOString() }
+			time: { captureStarted: this.startDate.toISOString(), captureEnded: new Date().toISOString() },
+			options: getManifestOptions(this.options),
+			frames
 		};
 		if (manifestData.timeOrigin) {
 			manifest.time.loaded = manifestData.timeOrigin;
@@ -777,8 +779,6 @@ class Processor {
 		if (manifestData.environment) {
 			manifest.environment = manifestData.environment;
 		}
-		manifest.options = getManifestOptions(this.options);
-		manifest.frames = frames;
 		return manifest;
 	}
 
@@ -2078,8 +2078,8 @@ function removeDarkReaderStylesheets(stylesheets: any[]): any[] {
 	return stylesheets && stylesheets.filter(cssText => typeof cssText != "string" || !cssText.startsWith(util.DARK_READER_STYLESHEET_MARKER));
 }
 
-function getManifestOptions(options: any): any {
-	const manifestOptions: any = {};
+function getManifestOptions(options: any): Manifest["options"] {
+	const manifestOptions: Manifest["options"] = {};
 	Object.keys(options).sort().forEach(name => {
 		const value = options[name];
 		const primitive = typeof value == "boolean" || typeof value == "number";

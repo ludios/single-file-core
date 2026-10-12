@@ -29,6 +29,7 @@ import * as modules from "./../modules/index.ts";
 import * as helper from "./helper.ts";
 import { getDoctypeString } from "./lib/doctype.ts";
 import type { SrcsetCandidate } from "./../vendor/html-srcset-parser.js";
+import type { ManifestEntry } from "./types.ts";
 
 const DEBUG = false;
 const ONE_MB = 1024 * 1024;
@@ -99,7 +100,7 @@ interface FetchResponse {
 	contentType?: string;
 	referrerPolicy?: string;
 	failed?: boolean;
-	manifestEntry?: any;
+	manifestEntry?: ManifestEntry;
 }
 
 export {
@@ -282,7 +283,7 @@ function getInstance(utilOptions?: any) {
 	};
 
 	async function getContent(resourceURL: string, options: any): Promise<FetchResponse> {
-		const entry = options.manifestEntries && !resourceURL.startsWith(DATA_URI_PREFIX) ? { url: resourceURL, role: options.expectedType || EXPECTED_TYPE_DOCUMENT, outcome: MANIFEST_OUTCOME_FAILED } : undefined;
+		const entry: ManifestEntry = options.manifestEntries && !resourceURL.startsWith(DATA_URI_PREFIX) ? { url: resourceURL, role: options.expectedType || EXPECTED_TYPE_DOCUMENT, outcome: MANIFEST_OUTCOME_FAILED } : undefined;
 		const content = await fetchContent(resourceURL, options, entry);
 		if (entry) {
 			options.manifestEntries.push(entry);
@@ -291,7 +292,7 @@ function getInstance(utilOptions?: any) {
 		return content;
 	}
 
-	async function fetchContent(resourceURL: string, options: any, entry?: any): Promise<FetchResponse> {
+	async function fetchContent(resourceURL: string, options: any, entry?: ManifestEntry): Promise<FetchResponse> {
 		let response, startTime, networkTimeoutId, networkTimeoutPromise, resolveNetworkTimeoutPromise;
 		const fetchResource = utilOptions.fetch;
 		const fetchFrameResource = utilOptions.frameFetch;
@@ -432,7 +433,7 @@ function getInstance(utilOptions?: any) {
 	}
 }
 
-function setManifestResponse(entry: any, response: any, fetchedBy: string): void {
+function setManifestResponse(entry: ManifestEntry, response: { url?: string; status?: number; headers?: Headers | Record<string, string> }, fetchedBy: ManifestEntry["fetchedBy"]): void {
 	if (entry) {
 		entry.fetchedBy = fetchedBy;
 		if (response.url) {
@@ -454,7 +455,7 @@ function setManifestResponse(entry: any, response: any, fetchedBy: string): void
 	}
 }
 
-function getHeaderValue(headers: any, name: string): string {
+function getHeaderValue(headers: Headers | Record<string, string>, name: string): string {
 	if (headers) {
 		if (typeof headers.get == "function") {
 			return headers.get(name);
@@ -464,20 +465,20 @@ function getHeaderValue(headers: any, name: string): string {
 	}
 }
 
-async function setManifestContent(entry: any, buffer: ArrayBuffer): Promise<void> {
+async function setManifestContent(entry: ManifestEntry, buffer: ArrayBuffer): Promise<void> {
 	if (entry) {
 		entry.size = buffer.byteLength;
 		entry.sha256 = await helper.digest("SHA-256", buffer);
 	}
 }
 
-function setManifestOutcome(entry: any, outcome: string): void {
+function setManifestOutcome(entry: ManifestEntry, outcome: ManifestEntry["outcome"]): void {
 	if (entry) {
 		entry.outcome = outcome;
 	}
 }
 
-function setManifestError(entry: any, error: any): void {
+function setManifestError(entry: ManifestEntry, error: { message?: string }): void {
 	if (entry) {
 		entry.outcome = MANIFEST_OUTCOME_FAILED;
 		if (error && error.message) {

@@ -28,7 +28,7 @@ import * as cssUnescape from "./../vendor/css-unescape.js";
 import * as srcsetParser from "./../vendor/html-srcset-parser.js";
 import * as sha from "./lib/sha.ts";
 import type { CssNode, List, Url } from "./../vendor/css-tree.js";
-import type { StylesheetInfo, StylesheetKey, Stylesheets, UsedFontCharactersData } from "./types.ts";
+import type { ManifestData, ManifestTiming, StylesheetInfo, StylesheetKey, Stylesheets, UsedFontCharactersData } from "./types.ts";
 import * as hooksFrames from "./../processors/hooks/content/content-hooks-frames.ts";
 import * as infobar from "./infobar.ts";
 import {
@@ -448,11 +448,11 @@ function preProcessDocAsDisplayed(doc: Document, win: any, options: any): any {
 	};
 }
 
-function getManifestData(doc: Document, win: Window): any {
-	const manifestData: any = { url: doc.documentURI, timings: {} };
+function getManifestData(doc: Document, win: Window): ManifestData {
+	const manifestData: ManifestData = { url: doc.documentURI, timings: {} };
 	try {
 		const lastModified = new Date(doc.lastModified);
-		if (!isNaN(lastModified as any)) {
+		if (!isNaN(lastModified.getTime())) {
 			manifestData.lastModified = lastModified.toISOString();
 		}
 		// eslint-disable-next-line no-unused-vars
@@ -464,9 +464,7 @@ function getManifestData(doc: Document, win: Window): any {
 		manifestData.timeOrigin = new Date(performance.timeOrigin).toISOString();
 		const [navigation] = performance.getEntriesByType("navigation") as PerformanceNavigationTiming[];
 		if (navigation) {
-			manifestData.navigation = getTimingData(navigation);
-			manifestData.navigation.type = navigation.type;
-			manifestData.navigation.redirectCount = navigation.redirectCount;
+			manifestData.navigation = { ...getTimingData(navigation), type: navigation.type, redirectCount: navigation.redirectCount };
 		}
 		performance.getEntriesByType("resource").forEach((entry: PerformanceResourceTiming) => manifestData.timings[entry.name] = getTimingData(entry));
 		// eslint-disable-next-line no-unused-vars
@@ -489,8 +487,8 @@ function getManifestData(doc: Document, win: Window): any {
 	return manifestData;
 }
 
-function getTimingData(entry: PerformanceResourceTiming): any {
-	const timingData: any = {
+function getTimingData(entry: PerformanceResourceTiming): ManifestTiming {
+	const timingData: ManifestTiming = {
 		transferSize: entry.transferSize,
 		encodedBodySize: entry.encodedBodySize,
 		decodedBodySize: entry.decodedBodySize,

@@ -103,3 +103,73 @@ export interface AdditionalPageData {
 	resources?: ResourceLists;
 	viewport?: string;
 }
+
+// Transfer sizes of a resource or navigation, from the Resource Timing API.
+export interface ManifestTiming {
+	transferSize: number;
+	encodedBodySize: number;
+	decodedBodySize: number;
+	nextHopProtocol: string;
+	status?: number;
+}
+
+// The document navigation's timing, with how it was reached.
+export interface ManifestNavigation extends ManifestTiming {
+	type: NavigationTimingType;
+	redirectCount: number;
+}
+
+// The browser and viewport that rendered the page.
+export interface ManifestEnvironment {
+	userAgent: string;
+	viewport: { width: number; height: number; devicePixelRatio: number };
+	media: { prefersColorScheme: "dark" | "light"; prefersReducedMotion: "reduce" | "no-preference" };
+}
+
+// What preProcessDoc reads from the live document for the manifest.
+export interface ManifestData {
+	url: string;
+	timings: Record<string, ManifestTiming>;
+	lastModified?: string;
+	timeOrigin?: string;
+	navigation?: ManifestNavigation;
+	environment?: ManifestEnvironment;
+}
+
+// A resource fetch recorded in the manifest, keyed by its final outcome.
+export interface ManifestEntry {
+	url: string;
+	role: string;
+	outcome: "embedded" | "failed" | "blocked" | "rejected" | "oversized";
+	fetchedBy?: "page" | "frame";
+	finalUrl?: string;
+	status?: number;
+	headers?: Record<string, string>;
+	contentType?: string;
+	charset?: string;
+	size?: number;
+	sha256?: string;
+	error?: string;
+	references?: number;
+	timing?: ManifestTiming;
+}
+
+// A captured document in the manifest: the top document or a frame named by its window ID.
+export interface ManifestFrame {
+	id: string;
+	parent: string | null;
+	url: string;
+	resources: ManifestEntry[];
+	lastModified?: string;
+	navigation?: ManifestNavigation;
+}
+
+// The capture manifest; a frame's holds only its frames, the top document's the rest.
+export interface Manifest {
+	subject?: { url: string; finalUrl: string; title: string };
+	time?: { captureStarted: string; captureEnded: string; loaded?: string };
+	options?: Record<string, boolean | number | string>;
+	frames: ManifestFrame[];
+	environment?: ManifestEnvironment;
+	output?: { filename: string; mimeType: string; size: number; sha256: string };
+}
