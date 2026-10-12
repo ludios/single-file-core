@@ -66,7 +66,7 @@ console.log("all suites passed");
 async function findSuites(): Promise<string[]> {
 	const found = [];
 	for (const directory of SUITE_DIRECTORIES) {
-		const names = [];
+		const names: string[] = [];
 		for await (const entry of Deno.readDir(new URL(directory + "/", import.meta.url))) {
 			// a .js suite runs too, so that one merged from upstream fails loudly rather than being skipped
 			if (entry.isFile && /\.[jt]s$/.test(entry.name) && !entry.name.endsWith(".d.ts")) {

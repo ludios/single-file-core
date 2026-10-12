@@ -19,7 +19,7 @@ globalThis.Image = class Image {
 	set src(value: string) {
 		this.naturalWidth = 200;
 		this.naturalHeight = 200;
-		Promise.resolve().then(() => this.onload());
+		void Promise.resolve().then(() => this.onload());
 	}
 } as any;
 
@@ -60,7 +60,7 @@ const resources = {
 
 {
 	const { resources: archiveResources } = await captureArchive(resources, { url: PAGE_URL, content: page, imageReductionFactor: 2 });
-	const contents = [...new Set(archiveResources.images.map(image => new TextDecoder().decode(image.content)))].sort();
+	const contents = [...new Set<string>(archiveResources.images.map(image => new TextDecoder().decode(image.content)))].sort();
 	check("archive: the background images keep their bytes, the others are resized", contents.join(","), "CELL,TILE,resized");
 }
 

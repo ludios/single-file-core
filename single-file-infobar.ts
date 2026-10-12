@@ -43,7 +43,7 @@ import { appendInfobar, refreshInfobarInfo, extractInfobarData } from "./core/in
 				if (document.readyState == "loading") {
 					document.addEventListener("DOMContentLoaded", displayIcon, false);
 				} else {
-					displayIcon();
+					void displayIcon();
 				}
 			}
 		}

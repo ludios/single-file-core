@@ -895,6 +895,7 @@ async function getContent() {
 						}
 					} else {
 						xhr.abort();
+						// oxlint-disable-next-line typescript/no-floating-promises
 						extractDataFromDocument();
 					}
 				}
@@ -904,6 +905,7 @@ async function getContent() {
 					if (xhr.status === 200) {
 						resolve(xhr.response);
 					} else {
+						// oxlint-disable-next-line typescript/no-floating-promises
 						extractDataFromDocument();
 					}
 				};

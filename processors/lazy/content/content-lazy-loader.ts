@@ -123,12 +123,12 @@ function triggerLazyLoading(options: any): Promise<void> {
 		async function setIdleTimeout(delay: number): Promise<void> {
 			await setAsyncTimeout("idleTimeout", async () => {
 				if (!loadingImages) {
-					clearAsyncTimeout("loadTimeout");
-					clearAsyncTimeout("maxTimeout");
-					lazyLoadEnd(observer, options, cleanupAndResolve);
+					void clearAsyncTimeout("loadTimeout");
+					void clearAsyncTimeout("maxTimeout");
+					void lazyLoadEnd(observer, options, cleanupAndResolve);
 				} else if (idleTimeoutCalls < MAX_IDLE_TIMEOUT_CALLS) {
 					idleTimeoutCalls++;
-					clearAsyncTimeout("idleTimeout");
+					void clearAsyncTimeout("idleTimeout");
 					await setIdleTimeout(Math.max(500, delay / 2));
 				}
 			}, delay);

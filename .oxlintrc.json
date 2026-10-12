@@ -27,12 +27,38 @@
 		"zip-build/lib/**"
 	],
 
+	// The core reaches the browser through aliases it takes from globalThis when its modules load,
+	// and names any other global it uses in a /* global */ comment, which oxlint doesn't read: these
+	// repeat those comments, so that no-undef still catches a global nobody declared.
+	"globals": {
+		"console": "readonly"
+	},
+
 	"overrides": [
 		{
 			"files": ["test/**"],
+			"globals": {
+				"Deno": "readonly", "Blob": "readonly", "Response": "readonly", "TextDecoder": "readonly",
+				"TextEncoder": "readonly", "URL": "readonly", "btoa": "readonly", "clearTimeout": "readonly",
+				"crypto": "readonly", "performance": "readonly", "setTimeout": "readonly"
+			},
 			"rules": {
 				// The suites and their runner report to the human on stdout; that's their job.
 				"no-console": "off"
+			}
+		},
+		{ "files": ["core/infobar.ts"], "globals": { "getComputedStyle": "readonly", "XPathResult": "readonly", "Node": "readonly" } },
+		{ "files": ["modules/template-formatter.ts"], "globals": { "btoa": "readonly", "atob": "readonly", "TextEncoder": "readonly", "TextDecoder": "readonly" } },
+		{ "files": ["processors/compression/compression-display.*"], "globals": { "setTimeout": "readonly" } },
+		{ "files": ["processors/compression/compression-extract.*"], "globals": { "zip": "readonly", "Blob": "readonly", "btoa": "readonly", "URL": "readonly" } },
+		{ "files": ["processors/compression/compression-packager.ts"], "globals": { "URL": "readonly" } },
+		{ "files": ["single-file-infobar.ts"], "globals": { "document": "readonly" } },
+		{ "files": ["zip-build/rollup.config.js"], "globals": { "URL": "readonly" } },
+		{
+			"files": ["processors/hooks/content/content-hooks-frames-web.ts", "test/sfz-harness/*-hook.ts"],
+			"rules": {
+				// The page-world hooks keep the native methods they replace, to call them with call().
+				"typescript/unbound-method": "off"
 			}
 		}
 	],
@@ -62,10 +88,30 @@
 		// https://typescript-eslint.io/rules/no-unsafe-type-assertion/
 		// We cast deliberately at I/O boundaries.
 		"typescript/no-unsafe-type-assertion": "off",
+		// https://typescript-eslint.io/rules/no-this-alias/
+		// The processor helpers name `this` for the functions nested in their methods.
+		"typescript/no-this-alias": ["error", { "allowedNames": ["processorHelper"] }],
+		// https://oxc.rs/docs/guide/usage/linter/rules/unicorn/no-new-array.html
+		// new Array(length) is how the code allocates an array of a known length.
+		"unicorn/no-new-array": "off",
 		// https://typescript-eslint.io/rules/no-unnecessary-boolean-literal-compare/
 		// https://typescript-eslint.io/rules/no-useless-default-assignment/
 		// Both need strictNullChecks, which tsconfig.json leaves off.
 		"typescript/no-unnecessary-boolean-literal-compare": "off",
-		"typescript/no-useless-default-assignment": "off"
+		"typescript/no-useless-default-assignment": "off",
+		// https://typescript-eslint.io/rules/no-import-type-side-effects/
+		// Stripping the types turns `import { type X } from "m"` into `import {} from "m"`, which a
+		// bundler keeps as an import run for its side effects.
+		"typescript/no-import-type-side-effects": "error",
+		// eslint:recommended, which the ESLint configuration this replaces used, has these too; the
+		// categories above leave them off.
+		"no-case-declarations": "error",
+		"no-empty": ["error", { "allowEmptyCatch": true }],
+		"no-fallthrough": "error",
+		"no-prototype-builtins": "error",
+		// a module may alias a global under its own name (`const JSON = globalThis.JSON`)
+		"no-redeclare": ["error", { "builtinGlobals": false }],
+		"no-regex-spaces": "error",
+		"no-undef": "error"
 	}
 }

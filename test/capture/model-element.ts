@@ -43,7 +43,7 @@ let failed = false;
 	const { content, resources } = await captureArchive({ [PAGE_URL]: { body: page }, ...RESOURCES }, { url: PAGE_URL, content: page });
 	check("an archive stores the model source", /<source src="?[^\s">]+"? type/.test(content) && !content.includes("teapot.usdz"), true);
 	check("an archive stores the environment map", /environmentmap="?[^\s">]+/.test(content) && !content.includes("studio.hdr"), true);
-	const names = Object.values(resources).filter(Array.isArray).flat().map(resource => resource.name).sort().join(",");
+	const names = Object.values(resources).filter(Array.isArray).flat().map(resource => resource.name as string).sort().join(",");
 	check("an archive holds both files", names, "images/0.usdz,images/1.hdr");
 }
 

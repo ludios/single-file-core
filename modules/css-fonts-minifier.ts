@@ -797,6 +797,7 @@ function parseFamilyNames(fontFamilyNameTokenData: any, fontFamilyNames: string[
 	}
 }
 
+// oxlint-disable-next-line oxc/only-used-in-recursion -- doc is only passed down
 function getRulesTextContent(doc: any, cssRules: any, workStylesheet: HTMLStyleElement, content: string): string {
 	cssRules.forEach(ruleData => {
 		const children = getNestedChildren(ruleData);

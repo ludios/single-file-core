@@ -40,7 +40,8 @@ globalThis.Document = class Document { } as any;
 globalThis.MutationObserver = class MutationObserver { observe() { } } as any;
 const { getProcessorHelperCommonClass } = await import("../../core/lib/processor-helper-common.ts");
 
-const ProcessorHelperCommon = getProcessorHelperCommonClass({}, cssTree);
+// only processFontFaceRule is under test, so the other methods the subclasses provide are left out
+const ProcessorHelperCommon: any = getProcessorHelperCommonClass({}, cssTree);
 
 // the real subclasses pick one source out of the list and rewrite the rule with it; the contract
 // under test is which rules survive and which sources each one is handed, so this records that and

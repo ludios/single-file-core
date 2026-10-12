@@ -124,7 +124,7 @@ peg$SyntaxError.buildMessage = function (expected, found) {
 	}
 
 	function describeExpected(expected) {
-		var descriptions = new Array(expected.length),
+		var descriptions: string[] = new Array(expected.length),
 			i, j;
 
 		for (i = 0; i < expected.length; i++) {

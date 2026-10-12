@@ -106,16 +106,14 @@ function getProcessorHelperCommonClass(utilInstance: any, cssTreeInstance: any):
 	return ProcessorHelperCommon;
 }
 
-// implemented by the subclasses in processor-helper.ts and processor-helper-inline.ts
-interface ProcessorHelperCommon {
-	processAttribute(doc: Document, resourceElements: NodeListOf<Element>, attributeName: string, baseURI: string, options: any, expectedType: string, resources: any, removeElementIfMissing: boolean, batchRequest: any, styles: Map<Element, any>, processDuplicates?: boolean): Promise<void>;
-	processStyle(ruleData: any, options: any, resources: any, batchRequest: any): Promise<void>;
-	processFont(resourceURL: string, urlNode: any, originalResourceURL: string, baseURI: string, options: any, resources: any, batchRequest: any): Promise<void>;
-	processImageSrcset(resourceURL: string, srcsetValue: any, resources: any, batchRequest: any, resourceElement: Element): Promise<string>;
-	processFontFaceRule(ruleData: any, fontInfo: any[], fontResources: Map<any, any>, fontTests: Map<string, boolean>, stats: FontStats): Promise<boolean>;
-}
+abstract class ProcessorHelperCommon {
+	// implemented by the subclasses in processor-helper.ts and processor-helper-inline.ts
+	abstract processAttribute(doc: Document, resourceElements: NodeListOf<Element>, attributeName: string, baseURI: string, options: any, expectedType: string, resources: any, removeElementIfMissing: boolean, batchRequest: any, styles: Map<Element, any>, processDuplicates?: boolean): Promise<void>;
+	abstract processStyle(ruleData: any, options: any, resources: any, batchRequest: any): Promise<void>;
+	abstract processFont(resourceURL: string, urlNode: any, originalResourceURL: string, baseURI: string, options: any, resources: any, batchRequest: any): Promise<void>;
+	abstract processImageSrcset(resourceURL: string, srcsetValue: any, resources: any, batchRequest: any, resourceElement: Element): Promise<string>;
+	abstract processFontFaceRule(ruleData: any, fontInfo: any[], fontResources: Map<any, any>, fontTests: Map<string, boolean>, stats: FontStats): Promise<boolean>;
 
-class ProcessorHelperCommon {
 	async processPageResources(doc: Document, baseURI: string, options: any, resources: any, styles: Map<Element, any>, batchRequest: any): Promise<void> {
 		const processAttributeArgs: [string, string, boolean?, boolean?][] = [
 			["link[href][rel*=\"icon\"]", "href", true],

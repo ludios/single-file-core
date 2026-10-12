@@ -750,6 +750,7 @@ function fixInvalidNesting(document, NESTING_TRACK_ID_ATTRIBUTE_NAME, preventCle
 	}
 }
 
+// oxlint-disable-next-line oxc/only-used-in-recursion -- adoptedStyleSheetsCache is only passed down
 function getElementsInfo(win: Window & typeof globalThis, doc: Document, element: Element | ShadowRoot, options: any, data: any = { usedFonts: new Map(), usedFontsCharacters: new Map(), canvases: [], images: [], posters: [], videos: [], shadowRoots: [], markedElements: [] }, adoptedStyleSheetsCache: Map<CSSStyleSheet, string> = new Map(), ascendantHidden?: boolean): any {
 	if (element.childNodes) {
 		const elements = Array.from(element.childNodes).filter(node => (node instanceof win.HTMLElement) || (node instanceof win.SVGElement) || (node instanceof globalThis.HTMLElement) || (node instanceof globalThis.SVGElement));

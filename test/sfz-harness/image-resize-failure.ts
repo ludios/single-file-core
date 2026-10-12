@@ -19,7 +19,7 @@ globalThis.Image = class Image {
 	set src(value: string) {
 		this.naturalWidth = 400;
 		this.naturalHeight = 600;
-		Promise.resolve().then(() => this.onload());
+		void Promise.resolve().then(() => this.onload());
 	}
 } as any;
 

@@ -111,7 +111,7 @@ function init(): void {
 }
 
 function onDocumentOpen(): void {
-	Promise.resolve().then(init);
+	void Promise.resolve().then(init);
 }
 
 async function onMessage(event: MessageEvent): Promise<void> {
@@ -126,7 +126,7 @@ async function onMessage(event: MessageEvent): Promise<void> {
 			if (!TOP_WINDOW) {
 				globalThis.stop();
 				if (message.options.loadDeferredContent) {
-					lazy.process(message.options);
+					void lazy.process(message.options);
 				}
 				await initRequestAsync(message);
 			}
@@ -155,7 +155,7 @@ function getAsync(options: any): Promise<any> {
 				resolve(frames);
 			}
 		});
-		initRequestAsync({ windowId, sessionId, options });
+		void initRequestAsync({ windowId, sessionId, options });
 	});
 }
 
