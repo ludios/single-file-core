@@ -2,7 +2,7 @@
 // Model-output: ChatGPT 6 Astra
 // Types shared by core modules.
 import type * as cssTree from "../vendor/css-tree.js";
-import type { Runner } from "./index.ts";
+import type { ProgressEvent, Runner } from "./index.ts";
 
 // A css-tree node whose block and children can be read without narrowing its type.
 export type CssNodeProbe = cssTree.CssNode & { block?: cssTree.Block | null; children?: cssTree.List<cssTree.CssNode> | null };
@@ -275,4 +275,232 @@ export interface PageData extends AdditionalPageData {
 // Page data with compressed archive bytes as content.
 export interface CompressedPageData extends Omit<PageData, "content"> {
 	content: number[];
+}
+
+// ---- The options bag
+
+// User settings the core reads: the extension's configuration (DEFAULT_CONFIG in SingleFile's
+// core/bg/config.js) and single-file-cli's options. All optional, since the core applies no defaults.
+export interface Config {
+	acceptHeaders?: Record<string, string>;
+	addProof?: boolean;
+	animateInfobar?: boolean;
+	autoSaveExternalSave?: boolean;
+	backgroundSave?: boolean;
+	blockFonts?: boolean;
+	blockImages?: boolean;
+	blockMixedContent?: boolean;
+	blockScripts?: boolean;
+	blockStylesheets?: boolean;
+	blockVideos?: boolean;
+	compressContent?: boolean;
+	compressHTML?: boolean;
+	createRootDirectory?: boolean;
+	customStylesheet?: string;
+	declareAppendedData?: boolean;
+	disableCompression?: boolean;
+	displayInfobar?: boolean;
+	displayStats?: boolean;
+	extractDataFromPage?: boolean;
+	filenameMaxLength?: number;
+	filenameMaxLengthUnit?: string;
+	filenameReplacedCharacters?: string[];
+	filenameReplacementCharacter?: string;
+	filenameReplacementCharacters?: string[];
+	filenameTemplate?: string;
+	groupDuplicateStylesheets?: boolean;
+	imageQuality?: number | string;
+	imageReductionFactor?: number;
+	includeBOM?: boolean;
+	includeInfobar?: boolean;
+	infobarPositionAbsolute?: boolean;
+	infobarPositionBottom?: string;
+	infobarPositionLeft?: string;
+	infobarPositionRight?: string;
+	infobarPositionTop?: string;
+	infobarTemplate?: string;
+	insertCanonicalLink?: boolean;
+	insertMetaCSP?: boolean;
+	insertMetaNoIndex?: boolean;
+	insertSingleFileComment?: boolean;
+	insertTextBody?: boolean;
+	keepPrintStyleSheets?: boolean;
+	loadDeferredContent?: boolean;
+	loadDeferredContentBeforeFrames?: boolean;
+	loadDeferredContentBlockCookies?: boolean;
+	loadDeferredContentBlockStorage?: boolean;
+	loadDeferredContentDispatchScrollEvent?: boolean;
+	loadDeferredContentKeepZoomLevel?: boolean;
+	loadDeferredContentMaxIdleTime?: number;
+	loadDeferredContentMinZoomFactor?: number;
+	manifest?: boolean;
+	maxAppendedDataLength?: number;
+	maxResourceSize?: number;
+	maxResourceSizeEnabled?: boolean;
+	moveStylesInHead?: boolean;
+	networkTimeout?: number;
+	openEditor?: boolean;
+	openInfobar?: boolean;
+	passReferrerOnError?: boolean;
+	password?: string;
+	preventAppendedData?: boolean;
+	readMaffMetadata?: boolean;
+	removeAlternativeFonts?: boolean;
+	removeAlternativeImages?: boolean;
+	removeAlternativeMedias?: boolean;
+	removeDarkReader?: boolean;
+	removedElementsSelector?: string;
+	removeFrames?: boolean;
+	removeHiddenElements?: boolean;
+	removeNoScriptTags?: boolean;
+	removeSavedDate?: boolean;
+	removeUnusedFonts?: boolean;
+	removeUnusedStyles?: boolean;
+	replaceEmojisInFilename?: boolean;
+	resolveFragmentIdentifierURLs?: boolean;
+	resolveLinks?: boolean;
+	retrieveLinks?: boolean;
+	saveFavicon?: boolean;
+	saveFilenameTemplateData?: boolean;
+	saveOriginalURLs?: boolean;
+	saveRawPage?: boolean;
+	selfExtractingArchive?: boolean;
+	useLegacyCommentHeader?: boolean;
+	userScriptEnabled?: boolean;
+	woleetKey?: string;
+	_migratedTemplateFormat?: boolean;
+}
+
+// Metadata of the captured document, for the filename and infobar templates.
+export interface PageInfo {
+	description: string;
+	lang: string;
+	author: string;
+	creator: string;
+	publisher: string;
+	heading: string;
+}
+
+// A resource the editor changed, served from here instead of being fetched.
+export interface UpdatedResource {
+	type: string;
+	content: string;
+	retrieved?: boolean;
+}
+
+// The stylesheet an archived resource was referenced from and that sheet's referrer policy.
+export interface StylesheetReferrer {
+	stylesheetURL?: string;
+	stylesheetReferrerPolicy?: string;
+}
+
+// One of the duplicated <style> elements of the page and their shared content, grouped so that
+// the archive stores it once.
+export interface InlineStylesheet {
+	styleElement: HTMLStyleElement;
+	content: string;
+}
+
+// Frames in deepest-first order, with the ID of the traversal session for cleanup.
+export type FrameTree = FrameData[] & { sessionId?: string };
+
+// What a capture carries besides its settings: what the embedder (the extension, the CLI or the
+// frame tree) set before the capture, then what preProcessDoc found and the core's working state.
+export interface CaptureContext extends Partial<Omit<DocData, "markedElements" | "invalidElements">> {
+	// set by the embedder
+	doc?: Document;
+	win?: Window & typeof globalThis;
+	url?: string;
+	content?: string;
+	frames?: FrameTree;
+	onprogress?: (event: ProgressEvent) => Promise<void> | void;
+	visitDate?: Date;
+	selected?: boolean;
+	embeddedImage?: Uint8Array | number[];
+	embeddedPdf?: Uint8Array | number[];
+	updatedResources?: Record<string, UpdatedResource>;
+	zipScript?: string;
+	tabId?: number;
+	tabIndex?: number;
+	taskId?: number;
+	frameId?: number;
+	extensionScriptFiles?: string[];
+	bookmarkFolders?: string[];
+	originalUrl?: string;
+	profileName?: string;
+	keepFilename?: boolean;
+	infobarContent?: string;
+	// set by the core
+	windowId?: string;
+	baseURI?: string;
+	resourceReferrer?: string;
+	rootDocument?: boolean;
+	omitReferrerInTemplateData?: boolean;
+	fontTests?: Map<string, boolean>;
+	stylesheetReferrers?: Map<string, StylesheetReferrer>;
+	generatedDataURIs?: Set<string>;
+	manifestEntries?: ManifestEntry[];
+	inlineStylesheets?: Map<number, InlineStylesheet>;
+	inlineStylesheetsRefs?: Map<Element, number>;
+	scrolling?: string;
+	charset?: string;
+	saveDate?: Date;
+	saveUrl?: string;
+	title?: string;
+	info?: PageInfo;
+}
+
+// The object a capture runs with: its settings and its context, all on one bag.
+export type CaptureOptions = Config & CaptureContext;
+
+// A fetch of one resource, as the embedder provides it; the frame variant fetches from inside the
+// frame named by frameId.
+export type ResourceFetch = (url: string, init: ResourceFetchInit) => Promise<ResourceResponse>;
+
+// What a capture asks of a fetch: the referrer and its policy, the stylesheet that referenced the
+// resource, the Accept header for its type and, for a frame fetch, the frame to fetch from.
+export interface ResourceFetchInit {
+	frameId?: number | string;
+	referrer?: string;
+	referrerPolicy?: string;
+	stylesheetURL?: string;
+	stylesheetReferrerPolicy?: string;
+	headers: { accept: string };
+}
+
+// The part of a Response the capture reads; a frame fetch rebuilds it from a message.
+export interface ResourceResponse {
+	url?: string;
+	status?: number;
+	headers?: Headers | Record<string, string>;
+	arrayBuffer(): Promise<ArrayBuffer>;
+}
+
+// How util.getInstance reaches the network; both default to globalThis.fetch.
+export interface UtilOptions {
+	fetch?: ResourceFetch;
+	frameFetch?: ResourceFetch;
+}
+
+// How util.getContent fetches one resource and shapes its content: as bytes, or inline as text or
+// a data URI; the frame id names the frame to fetch from, the capture's or the extension's.
+export interface ContentFetchOptions {
+	asBinary?: boolean;
+	inline?: boolean;
+	expectedType?: string;
+	contentType?: string;
+	charset?: string;
+	maxResourceSize?: number;
+	maxResourceSizeEnabled?: boolean;
+	frameId?: number | string;
+	resourceReferrer?: string;
+	referrerPolicy?: string;
+	stylesheetURL?: string;
+	stylesheetReferrerPolicy?: string;
+	validateTextContentType?: boolean;
+	baseURI?: string;
+	blockMixedContent?: boolean;
+	acceptHeaders?: Record<string, string>;
+	networkTimeout?: number;
+	manifestEntries?: ManifestEntry[];
 }

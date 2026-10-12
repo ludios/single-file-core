@@ -29,7 +29,7 @@ import * as modules from "./modules/index.ts";
 import * as core from "./core/index.ts";
 import * as helper from "./core/helper.ts";
 import * as util from "./core/util.ts";
-import type { CompressedPageData, PageData } from "./core/types.ts";
+import type { CaptureOptions, CompressedPageData, PageData, UtilOptions } from "./core/types.ts";
 
 let SingleFile;
 
@@ -43,19 +43,19 @@ export {
 	SingleFile
 };
 
-function init(initOptions?: any): void {
+function init(initOptions?: UtilOptions): void {
 	if (typeof SingleFile == "undefined") {
 		SingleFile = core.getClass(util.getInstance(initOptions));
 	}
 }
 
-async function getPageData(options: any = {}, initOptions?: any, doc?: Document, win?: Window | typeof globalThis): Promise<PageData | CompressedPageData> {
+async function getPageData(options: CaptureOptions = {}, initOptions?: UtilOptions, doc?: Document, win?: Window & typeof globalThis): Promise<PageData | CompressedPageData> {
 	options = helper.normalizeOptions(options);
 	if (doc === undefined) {
 		doc = globalThis.document;
 	}
 	if (win === undefined) {
-		win = globalThis;
+		win = globalThis as Window & typeof globalThis;
 	}
 	const frames = processors.frameTree;
 	let framesSessionId;

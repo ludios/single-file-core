@@ -27,6 +27,7 @@
 import {
 	SINGLE_FILE_SIGNATURE,
 } from "./constants.ts";
+import type { CaptureOptions } from "./types.ts";
 
 const INFOBAR_TAGNAME = "single-file-infobar";
 const INFOBAR_STYLES = `
@@ -223,7 +224,7 @@ const INFOBAR_ANIMATIONS_STYLES = `
 
 export { displayIcon, appendInfobar, refreshInfobarInfo, extractInfobarData, INFOBAR_TAGNAME };
 
-function appendInfobar(doc: Document, options: any, useShadowRoot?: boolean): void {
+function appendInfobar(doc: Document, options: CaptureOptions, useShadowRoot?: boolean): void {
 	if (!doc.querySelector(INFOBAR_TAGNAME)) {
 		let infoData;
 		if (options.infobarContent) {
@@ -356,7 +357,7 @@ function refreshInfobarInfo(doc, { saveUrl, infobarContent, saveDate }) {
 	}
 }
 
-function displayIcon(doc: Document, useShadowRoot?: boolean, options: any = {}): void {
+function displayIcon(doc: Document, useShadowRoot?: boolean, options: CaptureOptions = {}): void {
 	const infoData: any = extractInfobarData(doc);
 	if (infoData && infoData.saveUrl) {
 		infoData.openInfobar = options.openInfobar;

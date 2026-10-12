@@ -29,6 +29,7 @@ import { getInstance } from "./core/util.ts";
 import * as zip from "./vendor/zip/zip.js";
 import { extract } from "./processors/compression/compression-extract.ts";
 import { display } from "./processors/compression/compression-display.ts";
+import type { CaptureOptions } from "./core/types.ts";
 
 const util = getInstance();
 const helper = {
@@ -38,13 +39,13 @@ const helper = {
 	getDoctypeString(doc: Document): string {
 		return util.getDoctypeString(doc);
 	},
-	appendInfobar(doc: Document, options: any, useShadowRoot?: boolean): void {
+	appendInfobar(doc: Document, options: CaptureOptions, useShadowRoot?: boolean): void {
 		return infobar.appendInfobar(doc, options, useShadowRoot);
 	},
 	extractInfobarData(doc: Document): any {
 		return infobar.extractInfobarData(doc);
 	},
-	displayIcon(doc: Document, useShadowRoot?: boolean, options: any = {}): void {
+	displayIcon(doc: Document, useShadowRoot?: boolean, options: CaptureOptions = {}): void {
 		return infobar.displayIcon(doc, useShadowRoot, options);
 	},
 	fixInvalidNesting(document: Document, preventCleanup = false): void {

@@ -29,7 +29,9 @@ import * as modules from "./../modules/index.ts";
 import * as helper from "./helper.ts";
 import { getDoctypeString } from "./lib/doctype.ts";
 import type { SrcsetCandidate } from "./../vendor/html-srcset-parser.js";
-import type { DocData, ManifestEntry } from "./types.ts";
+import type * as cssTree from "./../vendor/css-tree.js";
+import type { NestingOptions } from "./helper.ts";
+import type { CaptureOptions, ContentFetchOptions, DocData, ManifestEntry, Stylesheets, UtilOptions } from "./types.ts";
 
 const DEBUG = false;
 const ONE_MB = 1024 * 1024;
@@ -114,7 +116,7 @@ export type {
 // Utilities for a page capture.
 type Util = ReturnType<typeof getInstance>;
 
-function getInstance(utilOptions?: any) {
+function getInstance(utilOptions?: UtilOptions) {
 	utilOptions = utilOptions || {};
 	utilOptions.fetch = utilOptions.fetch || ((url, options) => globalThis.fetch(url, { ...options, cache: "force-cache", referrerPolicy: "strict-origin-when-cross-origin" }));
 	utilOptions.frameFetch = utilOptions.frameFetch || utilOptions.fetch;
@@ -164,7 +166,7 @@ function getInstance(utilOptions?: any) {
 				return doc;
 			}
 		},
-		fixInvalidNesting(doc: Document, preventCleanup: boolean = true, options?: any): void {
+		fixInvalidNesting(doc: Document, preventCleanup: boolean = true, options?: NestingOptions): void {
 			helper.fixInvalidNesting(doc, helper.NESTING_TRACK_ID_ATTRIBUTE_NAME, preventCleanup, options);
 		},
 		removeNestingMarkers(doc: Document): void {
@@ -185,25 +187,25 @@ function getInstance(utilOptions?: any) {
 		getContentSize(content: BlobPart): number {
 			return helper.getContentSize(content);
 		},
-		formatFilename(content: any, doc: Document, options: any): Promise<string> {
+		formatFilename(content: string, doc: Document, options: CaptureOptions): Promise<string> {
 			return modules.templateFormatter.formatFilename(content, doc, options);
 		},
-		getMimeType(options: any): string {
+		getMimeType(options: CaptureOptions): string {
 			return !options.compressContent || options.selfExtractingArchive ? "text/html" : "application/zip";
 		},
-		async evalTemplate(template: string, options: any, content?: any, doc?: Document, context?: any): Promise<string> {
+		async evalTemplate(template: string, options: CaptureOptions, content?: string, doc?: Document, context?: { dontReplaceSlash?: boolean, currentDate?: Date }): Promise<string> {
 			return modules.templateFormatter.evalTemplate(template, options, content, doc, context);
 		},
-		minifyHTML(doc: Document, options: any): void {
+		minifyHTML(doc: Document, options: { PRESERVED_SPACE_ELEMENT_ATTRIBUTE_NAME: string }): void {
 			return modules.htmlMinifier.process(doc, options);
 		},
-		minifyCSSRules(doc: Document, stylesheets: Map<any, any>): any {
+		minifyCSSRules(doc: Document, stylesheets: Stylesheets): { processed: number, discarded: number } {
 			return modules.cssRulesMinifier.process(doc, stylesheets);
 		},
-		removeUnusedFonts(doc: Document, stylesheets: Map<any, any>, styles: Map<any, any>, options: any): any {
+		removeUnusedFonts(doc: Document, stylesheets: Stylesheets, styles: Map<Element, cssTree.DeclarationList>, options: CaptureOptions): ReturnType<typeof modules.fontsMinifier.process> {
 			return modules.fontsMinifier.process(doc, stylesheets, styles, options);
 		},
-		minifyMedias(stylesheets: Map<any, any>, options: any): any {
+		minifyMedias(stylesheets: Stylesheets, options: CaptureOptions): { processed: number, discarded: number } {
 			return modules.mediasAltMinifier.process(stylesheets, options);
 		},
 		parseSrcset(srcset: string): SrcsetCandidate[] {
@@ -212,7 +214,7 @@ function getInstance(utilOptions?: any) {
 		serializeSrcset(srcset: SrcsetCandidate[]): string {
 			return vendor.srcsetParser.serialize(srcset);
 		},
-		preProcessDoc(doc: Document, win: Window & typeof globalThis, options: any): DocData {
+		preProcessDoc(doc: Document, win: Window & typeof globalThis, options: CaptureOptions): DocData {
 			return helper.preProcessDoc(doc, win, options);
 		},
 		postProcessDoc(doc: Document, markedElements?: Element[] | NodeListOf<Element>, invalidElements?: Map<Element, Element>): void {
@@ -227,7 +229,7 @@ function getInstance(utilOptions?: any) {
 		isCSSStyleElement(styleElement: Element): boolean {
 			return helper.isCSSStyleElement(styleElement);
 		},
-		appendInfobar(doc: Document, options: any): void {
+		appendInfobar(doc: Document, options: CaptureOptions): void {
 			return helper.appendInfobar(doc, options);
 		},
 		findLast<T>(array: T[], callback: (value: T, index: number, array: T[]) => unknown): T {
@@ -283,7 +285,7 @@ function getInstance(utilOptions?: any) {
 		getPosterDataURI: helper.getPosterDataURI
 	};
 
-	async function getContent(resourceURL: string, options: any): Promise<FetchResponse> {
+	async function getContent(resourceURL: string, options: ContentFetchOptions): Promise<FetchResponse> {
 		const entry: ManifestEntry = options.manifestEntries && !resourceURL.startsWith(DATA_URI_PREFIX) ? { url: resourceURL, role: options.expectedType || EXPECTED_TYPE_DOCUMENT, outcome: MANIFEST_OUTCOME_FAILED } : undefined;
 		const content = await fetchContent(resourceURL, options, entry);
 		if (entry) {
@@ -293,7 +295,7 @@ function getInstance(utilOptions?: any) {
 		return content;
 	}
 
-	async function fetchContent(resourceURL: string, options: any, entry?: ManifestEntry): Promise<FetchResponse> {
+	async function fetchContent(resourceURL: string, options: ContentFetchOptions, entry?: ManifestEntry): Promise<FetchResponse> {
 		let response, startTime, networkTimeoutId, networkTimeoutPromise, resolveNetworkTimeoutPromise;
 		const fetchResource = utilOptions.fetch;
 		const fetchFrameResource = utilOptions.frameFetch;
@@ -488,13 +490,13 @@ function setManifestError(entry: ManifestEntry, error: { message?: string }): vo
 	}
 }
 
-async function getFailedFetchResponse(resourceURL: string, options: any): Promise<FetchResponse> {
+async function getFailedFetchResponse(resourceURL: string, options: ContentFetchOptions): Promise<FetchResponse> {
 	const response = await getFetchResponse(resourceURL, options);
 	response.failed = true;
 	return response;
 }
 
-async function getFetchResponse(resourceURL: string, options: any, data?: any, charset?: string, contentType?: string): Promise<FetchResponse> {
+async function getFetchResponse(resourceURL: string, options: ContentFetchOptions, data?: any, charset?: string, contentType?: string): Promise<FetchResponse> {
 	if (data) {
 		if (options.asBinary) {
 			if (options.inline) {

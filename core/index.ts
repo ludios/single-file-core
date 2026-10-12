@@ -27,7 +27,7 @@ import {
 	getProcessorHelperClass,
 	cssTree
 } from "./processor-helper.ts";
-import type { FrameData, ImageInfo, Manifest, ManifestData, ManifestEntry, ManifestFrame, PageData, Resources, Stylesheets } from "./types.ts";
+import type { CaptureOptions, FrameData, ImageInfo, Manifest, ManifestData, ManifestEntry, ManifestFrame, PageData, Resources, Stylesheets } from "./types.ts";
 import type { ProcessorHelperCommon } from "./lib/processor-helper-common.ts";
 import type { Util } from "./util.ts";
 
@@ -45,6 +45,8 @@ export {
 };
 export type {
 	BatchRequest,
+	ProgressEvent,
+	ProgressEventDetail,
 	Runner
 };
 
@@ -54,12 +56,12 @@ function getClass(...args: any[]): typeof SingleFileClass {
 }
 
 class SingleFileClass {
-	declare options: any;
+	declare options: CaptureOptions;
 	declare processorHelper: ProcessorHelperCommon;
 	declare runner: Runner;
 	declare cancelled: boolean;
 
-	constructor(options: any) {
+	constructor(options: CaptureOptions) {
 		this.options = options;
 		const ProcessorHelper = getProcessorHelperClass(options, util);
 		this.processorHelper = new ProcessorHelper();
@@ -100,8 +102,32 @@ const PAGE_ENDED = "page-ended";
 const STAGE_STARTED = "stage-started";
 const STAGE_ENDED = "stage-ended";
 
+// What a progress event reports: the page and whether it is a frame, how many resources the
+// capture will load, the one just loaded, the stage that started or ended, and the options.
+interface ProgressEventDetail {
+	pageURL?: string;
+	frame?: boolean;
+	max?: number;
+	url?: string;
+	step?: number;
+	options?: CaptureOptions;
+}
+
+// A progress notification; the event names are fields too, so that a listener can compare
+// without importing them.
 class ProgressEvent {
-	constructor(type: string, detail: any) {
+	declare type: string;
+	declare detail: ProgressEventDetail;
+	declare PAGE_LOADING: string;
+	declare PAGE_LOADED: string;
+	declare RESOURCES_INITIALIZING: string;
+	declare RESOURCES_INITIALIZED: string;
+	declare RESOURCE_LOADED: string;
+	declare PAGE_ENDED: string;
+	declare STAGE_STARTED: string;
+	declare STAGE_ENDED: string;
+
+	constructor(type: string, detail: ProgressEventDetail) {
 		return { type, detail, PAGE_LOADING, PAGE_LOADED, RESOURCES_INITIALIZING, RESOURCES_INITIALIZED, RESOURCE_LOADED, PAGE_ENDED, STAGE_STARTED, STAGE_ENDED };
 	}
 }
@@ -189,16 +215,16 @@ const STAGES = [{
 
 class Runner {
 	declare root: boolean;
-	declare options: any;
+	declare options: CaptureOptions;
 	declare batchRequest: BatchRequest;
 	declare processor: Processor;
 	declare markedElements: Element[];
 	declare invalidElements: Map<Element, Element>;
-	declare onprogress: (event: any) => Promise<void> | void;
+	declare onprogress: (event: ProgressEvent) => Promise<void> | void;
 	declare pendingPromises: Promise<unknown>;
 	declare cancelled: boolean;
 
-	constructor(options: any, processorHelper: ProcessorHelperCommon, root?: boolean) {
+	constructor(options: CaptureOptions, processorHelper: ProcessorHelperCommon, root?: boolean) {
 		const rootDocDefined = root && options.doc;
 		this.root = root;
 		this.options = options;
@@ -404,7 +430,7 @@ class BatchRequest {
 		return this.requests.size;
 	}
 
-	run(onloadListener: (detail: any) => Promise<void>, options: any): Promise<void[]> {
+	run(onloadListener: (detail: ProgressEventDetail) => Promise<void>, options: CaptureOptions): Promise<void[]> {
 		this.running = true;
 		const resourceURLs = [...this.requests.keys()];
 		let indexResource = 0;
@@ -501,7 +527,7 @@ const MANIFEST_EXCLUDED_OPTION_NAMES = ["rootDocument", "saveFilenameTemplateDat
 const MANIFEST_STRING_OPTION_NAMES = ["customStylesheet", "filenameTemplate"];
 
 class Processor {
-	declare options: any;
+	declare options: CaptureOptions;
 	declare processorHelper: ProcessorHelperCommon;
 	declare stats: Stats;
 	declare baseURI: string;
@@ -519,7 +545,7 @@ class Processor {
 	declare onEventAttributeNames: Set<string>;
 	declare charset: string;
 
-	constructor(options: any, processorHelper: ProcessorHelperCommon, batchRequest: BatchRequest) {
+	constructor(options: CaptureOptions, processorHelper: ProcessorHelperCommon, batchRequest: BatchRequest) {
 		this.options = options;
 		this.processorHelper = processorHelper;
 		this.stats = new Stats(options);
@@ -619,7 +645,7 @@ class Processor {
 		const url = util.parseURL(this.baseURI);
 		if (this.options.insertSingleFileComment) {
 			const firstComment = this.doc.documentElement.firstChild;
-			let infobarURL = this.options.saveUrl, infobarSaveDate = this.options.saveDate;
+			let infobarURL: string = this.options.saveUrl, infobarSaveDate: Date | string = this.options.saveDate;
 			if (firstComment.nodeType == 8 && (firstComment.textContent.includes(util.COMMENT_HEADER_LEGACY) || firstComment.textContent.includes(util.COMMENT_HEADER))) {
 				const info = this.doc.documentElement.firstChild.textContent.split("\n");
 				try {
@@ -735,7 +761,7 @@ class Processor {
 
 	getManifest(): Manifest {
 		const windowId = this.options.windowId || MANIFEST_TOP_WINDOW_ID;
-		const manifestData: ManifestData = this.options.manifestData || {};
+		const manifestData: Partial<ManifestData> = this.options.manifestData || {};
 		// the optional fields are set even when absent, so that the keys keep their order in the JSON
 		const frame: ManifestFrame = {
 			id: windowId,
@@ -1540,7 +1566,7 @@ class Processor {
 			}
 		});
 
-		async function initializeProcessor(frameData: FrameData, frameElement: Element, frameWindowId: string, options: any): Promise<void> {
+		async function initializeProcessor(frameData: FrameData, frameElement: Element, frameWindowId: string, options: CaptureOptions): Promise<void> {
 			options.insertSingleFileComment = false;
 			options.insertCanonicalLink = false;
 			options.insertMetaNoIndex = false;
@@ -1592,13 +1618,13 @@ class Processor {
 						const templateElement = doc.createElement("template");
 						templateElement.setAttribute(SHADOWROOT_ATTRIBUTE_NAME, shadowRootData.mode);
 						if (shadowRootData.delegatesFocus) {
-							templateElement.setAttribute(SHADOWROOT_DELEGATES_FOCUS, shadowRootData.delegatesFocus);
+							templateElement.setAttribute(SHADOWROOT_DELEGATES_FOCUS, "true");
 						}
 						if (shadowRootData.clonable) {
-							templateElement.setAttribute(SHADOWROOT_CLONABLE, shadowRootData.clonable);
+							templateElement.setAttribute(SHADOWROOT_CLONABLE, "true");
 						}
 						if (shadowRootData.serializable) {
-							templateElement.setAttribute(SHADOWROOT_SERIALIZABLE, shadowRootData.serializable);
+							templateElement.setAttribute(SHADOWROOT_SERIALIZABLE, "true");
 						}
 						const shadowDoc = util.parseDocContent(shadowRootData.content);
 						if (shadowDoc.head) {
@@ -2077,7 +2103,7 @@ function removeDarkReaderStylesheets(stylesheets: any[]): any[] {
 	return stylesheets && stylesheets.filter(cssText => typeof cssText != "string" || !cssText.startsWith(util.DARK_READER_STYLESHEET_MARKER));
 }
 
-function getManifestOptions(options: any): Manifest["options"] {
+function getManifestOptions(options: CaptureOptions): Manifest["options"] {
 	const manifestOptions: Manifest["options"] = {};
 	Object.keys(options).sort().forEach(name => {
 		const value = options[name];
@@ -2201,10 +2227,10 @@ const STATS_DEFAULT_VALUES = {
 };
 
 class Stats {
-	declare options: any;
+	declare options: CaptureOptions;
 	declare data: Record<string, Record<string, number>>;
 
-	constructor(options: any) {
+	constructor(options: CaptureOptions) {
 		this.options = options;
 		if (options.displayStats) {
 			this.data = JSON.parse(JSON.stringify(STATS_DEFAULT_VALUES));

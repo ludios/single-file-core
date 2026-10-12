@@ -26,6 +26,7 @@
 import { getProcessorHelperClass as getHelperInlineClass, cssTree } from "./lib/processor-helper-inline.ts";
 import { getProcessorHelperClass as getHelperClass } from "./lib/processor-helper.ts";
 import type { ProcessorHelperCommon } from "./lib/processor-helper-common.ts";
+import type { CaptureOptions } from "./types.ts";
 import type { Util } from "./util.ts";
 
 export {
@@ -33,6 +34,6 @@ export {
 	cssTree
 };
 
-function getProcessorHelperClass(options: any, utilInstance: Util): new () => ProcessorHelperCommon {
+function getProcessorHelperClass(options: CaptureOptions, utilInstance: Util): new () => ProcessorHelperCommon {
 	return options.compressContent ? getHelperClass(utilInstance) : getHelperInlineClass(utilInstance);
 }

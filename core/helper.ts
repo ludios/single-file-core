@@ -29,7 +29,7 @@ import * as srcsetParser from "./../vendor/html-srcset-parser.js";
 import * as sha from "./lib/sha.ts";
 import type { CssNode, List, Url } from "./../vendor/css-tree.js";
 import type { SrcsetCandidate } from "./../vendor/html-srcset-parser.js";
-import type { CanvasInfo, DocData, FontFaceData, ImageInfo, KeptImage, ManifestData, ManifestTiming, ShadowRootInfo, StylesheetInfo, StylesheetKey, Stylesheets, UsedFont, UsedFontCharactersData, VideoInfo, WorkletData } from "./types.ts";
+import type { CanvasInfo, CaptureOptions, DocData, FontFaceData, ImageInfo, KeptImage, ManifestData, ManifestTiming, ShadowRootInfo, StylesheetInfo, StylesheetKey, Stylesheets, UsedFont, UsedFontCharactersData, VideoInfo, WorkletData } from "./types.ts";
 import * as hooksFrames from "./../processors/hooks/content/content-hooks-frames.ts";
 import * as infobar from "./infobar.ts";
 import {
@@ -129,6 +129,9 @@ const NESTING_SHADOW_ROOT_TRACK_ID_PREFIX = "s";
 const HTML_NAMESPACE = "http://www.w3.org/1999/xhtml";
 const RAW_TEXT_TAG_NAMES = ["SCRIPT", "STYLE", "TEXTAREA", "TITLE", "XMP", "IFRAME", "NOEMBED", "NOFRAMES", "PLAINTEXT", "NOSCRIPT"];
 const COMMENT_NODE_FILTER = 128;
+// Kept from the options a user script receives: the live objects, the progress callback, the
+// frames, the extension's task and two settings of its own.
+const USER_SCRIPT_OMITTED_OPTION_NAMES: readonly (keyof CaptureOptions)[] = ["win", "doc", "onprogress", "frames", "taskId", "_migratedTemplateFormat", "woleetKey"];
 const DEPRECATED_OPTION_NAMES = {
 	loadDeferredImages: "loadDeferredContent",
 	loadDeferredImagesMaxIdleTime: "loadDeferredContentMaxIdleTime",
@@ -138,7 +141,9 @@ const DEPRECATED_OPTION_NAMES = {
 	loadDeferredImagesDispatchScrollEvent: "loadDeferredContentDispatchScrollEvent",
 	loadDeferredImagesBeforeFrames: "loadDeferredContentBeforeFrames",
 	blockAlternativeImages: "removeAlternativeImages"
-};
+} as const;
+// The options as an older embedder passes them: each deprecated name takes its replacement's type.
+type LegacyCaptureOptions = CaptureOptions & { [K in keyof typeof DEPRECATED_OPTION_NAMES]?: CaptureOptions[(typeof DEPRECATED_OPTION_NAMES)[K]] };
 const addEventListener = (type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void => globalThis.addEventListener(type, listener, options);
 const removeEventListener = (type: string, listener: EventListenerOrEventListenerObject, options?: boolean | EventListenerOptions): void => globalThis.removeEventListener(type, listener, options);
 // eslint-disable-next-line no-unused-vars
@@ -186,6 +191,7 @@ interface StylesheetEntry {
 	index: number;
 }
 
+export type { NestingOptions };
 export {
 	initUserScriptHandler,
 	initDoc,
@@ -257,7 +263,7 @@ export {
 	getPosterDataURI
 };
 
-function normalizeOptions(options: any): any {
+function normalizeOptions(options: LegacyCaptureOptions): CaptureOptions {
 	let normalizedOptions = options;
 	if (options) {
 		Object.keys(DEPRECATED_OPTION_NAMES).forEach(deprecatedName => {
@@ -293,15 +299,9 @@ function initUserScriptHandler(): void {
 }
 
 function onInitUserScript({ detail }: CustomEvent): void {
-	globalThis[WAIT_FOR_USERSCRIPT_PROPERTY_NAME] = async (eventPrefixName, options) => {
+	globalThis[WAIT_FOR_USERSCRIPT_PROPERTY_NAME] = async (eventPrefixName: string, options: CaptureOptions) => {
 		const userScriptOptions = Object.assign({}, options);
-		delete userScriptOptions.win;
-		delete userScriptOptions.doc;
-		delete userScriptOptions.onprogress;
-		delete userScriptOptions.frames;
-		delete userScriptOptions.taskId;
-		delete userScriptOptions._migratedTemplateFormat;
-		delete userScriptOptions.woleetKey;
+		USER_SCRIPT_OMITTED_OPTION_NAMES.forEach(name => delete userScriptOptions[name]);
 		let detailUserScript;
 		try {
 			detailUserScript = detail == "jsonDetail" ? JSON.stringify({ options: userScriptOptions }) : { options: userScriptOptions };
@@ -367,7 +367,7 @@ function getDarkReaderStyleSheets(doc: Document): CSSStyleSheet[] {
 // be left out of the saved page, so that the page is measured as it is without the theme: which
 // elements are hidden, which fonts are used, what color is behind a canvas. They are on again
 // before this returns, within the same task, so the page is never painted without them
-function preProcessDoc(doc: Document, win: Window & typeof globalThis, options: any): DocData {
+function preProcessDoc(doc: Document, win: Window & typeof globalThis, options: CaptureOptions): DocData {
 	const sheets = options.removeDarkReader && doc.documentElement ? getDarkReaderStyleSheets(doc).filter(sheet => !sheet.disabled) : [];
 	sheets.forEach(sheet => sheet.disabled = true);
 	try {
@@ -377,7 +377,7 @@ function preProcessDoc(doc: Document, win: Window & typeof globalThis, options: 
 	}
 }
 
-function preProcessDocAsDisplayed(doc: Document, win: Window & typeof globalThis, options: any): DocData {
+function preProcessDocAsDisplayed(doc: Document, win: Window & typeof globalThis, options: CaptureOptions): DocData {
 	doc.querySelectorAll("noscript:not([" + DISABLED_NOSCRIPT_ATTRIBUTE_NAME + "])").forEach(element => {
 		element.setAttribute(DISABLED_NOSCRIPT_ATTRIBUTE_NAME, element.textContent);
 		element.textContent = "";
@@ -680,9 +680,17 @@ function removeNestingMarkers(doc: Document): void {
 	}
 }
 
+// Where fixInvalidNesting works and how far: one root rather than the body and its templates;
+// only recreating the misnested elements; merging the copies a split produced.
+interface NestingOptions {
+	rootElement?: Element;
+	recreateOnly?: boolean;
+	mergeCopies?: boolean;
+}
+
 // written into saved pages, so its types have to be ones strip-types.js removes without a trace: no
 // casts, which need parentheses
-function fixInvalidNesting(document, NESTING_TRACK_ID_ATTRIBUTE_NAME, preventCleanup = false, options: any = {}) {
+function fixInvalidNesting(document, NESTING_TRACK_ID_ATTRIBUTE_NAME, preventCleanup = false, options: NestingOptions = {}) {
 	const START_MARKER = NESTING_TRACK_ID_ATTRIBUTE_NAME + "-start ";
 	const END_MARKER = NESTING_TRACK_ID_ATTRIBUTE_NAME + "-end ";
 	const RECREATED_ATTRIBUTE_NAME = NESTING_TRACK_ID_ATTRIBUTE_NAME + "-recreated";
@@ -811,7 +819,7 @@ function fixInvalidNesting(document, NESTING_TRACK_ID_ATTRIBUTE_NAME, preventCle
 }
 
 // oxlint-disable-next-line oxc/only-used-in-recursion -- adoptedStyleSheetsCache is only passed down
-function getElementsInfo(win: Window & typeof globalThis, doc: Document, element: Element | ShadowRoot, options: any, data: ElementsInfo = { usedFonts: new Map(), usedFontsCharacters: new Map(), canvases: [], images: [], posters: [], videos: [], shadowRoots: [], markedElements: [] }, adoptedStyleSheetsCache: Map<CSSStyleSheet, string> = new Map(), ascendantHidden?: boolean): ElementsInfo {
+function getElementsInfo(win: Window & typeof globalThis, doc: Document, element: Element | ShadowRoot, options: CaptureOptions, data: ElementsInfo = { usedFonts: new Map(), usedFontsCharacters: new Map(), canvases: [], images: [], posters: [], videos: [], shadowRoots: [], markedElements: [] }, adoptedStyleSheetsCache: Map<CSSStyleSheet, string> = new Map(), ascendantHidden?: boolean): ElementsInfo {
 	if (element.childNodes) {
 		const elements = Array.from(element.childNodes).filter(node => (node instanceof win.HTMLElement) || (node instanceof win.SVGElement) || (node instanceof globalThis.HTMLElement) || (node instanceof globalThis.SVGElement));
 		elements.forEach((element: Element) => {
@@ -964,7 +972,7 @@ function isBlankCanvas(doc: Document, element: HTMLCanvasElement, dataURI: strin
 	return blankElement.toDataURL("image/png") == dataURI;
 }
 
-function getResourcesInfo(win: Window, doc: Document, element: any, options: any, data: ElementsInfo, elementHidden: boolean, computedStyle: CSSStyleDeclaration): void {
+function getResourcesInfo(win: Window, doc: Document, element: any, options: CaptureOptions, data: ElementsInfo, elementHidden: boolean, computedStyle: CSSStyleDeclaration): void {
 	const tagName = element.tagName && element.tagName.toUpperCase();
 	if (tagName == "CANVAS") {
 		const canvasComputedStyle = computedStyle || getComputedStyle(win, element);
@@ -1198,7 +1206,7 @@ function getShadowRoot(element: Element & { openOrClosedShadowRoot?: ShadowRoot 
 	}
 }
 
-function appendInfobar(doc: Document, options: any, useShadowRoot?: boolean): void {
+function appendInfobar(doc: Document, options: CaptureOptions, useShadowRoot?: boolean): void {
 	return infobar.appendInfobar(doc, options, useShadowRoot);
 }
 
