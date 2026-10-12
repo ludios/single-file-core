@@ -72,6 +72,8 @@ this directory IS run, so a new file is either a suite or a line in that list.
 `common.ts` builds the synthetic page data and options; `dom-stub.ts` supplies the
 minimum DOM the compression code touches, because Deno has no `DOMParser`. Import it
 first — `compression.ts` reads `globalThis.DOMParser` when it loads.
+`bare-globals.ts` supplies the window and document the frame hooks install themselves
+against, for a suite that imports a module reaching `core/helper.ts`; import it first too.
 
 ## Adding a test
 

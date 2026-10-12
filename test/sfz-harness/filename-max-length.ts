@@ -10,12 +10,7 @@
 // negative start as an offset from the END, so a limit smaller than the extension returned nearly
 // the whole 800-byte filename instead of nothing.
 
-// template-formatter.ts reaches core/helper.ts, which pulls in the frame hooks, and those install
-// themselves against window and document as they are evaluated: the stubs go in before the import
-globalThis.window = globalThis as any;
-globalThis.document = {} as any;
-globalThis.Document = class Document { } as any;
-globalThis.MutationObserver = class MutationObserver { observe() { } } as any;
+import "./bare-globals.ts";
 const { formatFilename } = await import("../../modules/template-formatter.ts");
 
 const LONG_TITLE = "a".repeat(400);

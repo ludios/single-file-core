@@ -4,14 +4,10 @@
 // supports() metadata must use @supports syntax, including parentheses around bare declarations.
 // test/capture/import-inline-wrapping.ts covers the inline helper, the only one capture() reaches;
 // this suite drives the archive class directly.
+import "./bare-globals.ts";
 import * as cssTree from "../../vendor/css-tree.js";
 import type { Util } from "../../core/util.ts";
 
-// Frame hooks need these DOM globals when the helper module loads.
-globalThis.window = globalThis as any;
-globalThis.document = {} as any;
-globalThis.Document = class Document { } as any;
-globalThis.MutationObserver = class MutationObserver { observe() { } } as any;
 const { getProcessorHelperClass } = await import("../../core/lib/processor-helper.ts");
 
 const IMPORT_URL = "https://example.com/imported.css";

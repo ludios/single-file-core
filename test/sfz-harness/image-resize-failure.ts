@@ -7,10 +7,7 @@
 //
 // The stub calls back asynchronously, as browsers do. A synchronous call would run inside the
 // executor, where the throw rejects the promise, and the bug would not show.
-globalThis.window = globalThis as any;
-globalThis.document = {} as any;
-globalThis.Document = class Document { } as any;
-globalThis.MutationObserver = class MutationObserver { observe() { } } as any;
+import "./bare-globals.ts";
 
 globalThis.Image = class Image {
 	declare naturalWidth: number;

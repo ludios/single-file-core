@@ -31,15 +31,10 @@
 // walk below runs the stylesheets under Promise.all against one shared set, and the real
 // processFontFaceRule awaits a FontFace load. The survivor is now chosen synchronously from the
 // declaration order that getFontsDetails records, so nothing about it depends on who finishes.
+import "./bare-globals.ts";
 import * as cssTree from "../../vendor/css-tree.js";
 import type { Util } from "../../core/util.ts";
 
-// helper.ts reaches the frame hooks, which install themselves against window and document as they
-// are evaluated: the stubs go in before the dynamic import
-globalThis.window = globalThis as any;
-globalThis.document = {} as any;
-globalThis.Document = class Document { } as any;
-globalThis.MutationObserver = class MutationObserver { observe() { } } as any;
 const { getProcessorHelperCommonClass } = await import("../../core/lib/processor-helper-common.ts");
 
 // only processFontFaceRule is under test, so the other methods the subclasses provide are left out

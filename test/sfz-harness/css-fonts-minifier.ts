@@ -27,15 +27,10 @@
 //     the shorthand unreadable and switched pruning off
 //   - a var() fallback is one raw token, so a list in it was pushed as a single mangled name and
 //     the families it holds were dropped
+import "./bare-globals.ts";
 import * as cssTree from "../../vendor/css-tree.js";
 import type { UsedFont } from "../../core/types.ts";
 
-// the module reaches core/helper.ts, which pulls in the frame hooks, and those install themselves
-// against window and document as they are evaluated: the stubs go in before the dynamic import
-globalThis.window = globalThis as any;
-globalThis.document = {} as any;
-globalThis.Document = class Document { } as any;
-globalThis.MutationObserver = class MutationObserver { observe() { } } as any;
 const { process: removeUnusedFonts } = await import("../../modules/css-fonts-minifier.ts");
 
 const FONT_FACES = `

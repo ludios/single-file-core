@@ -17,14 +17,9 @@
 // assigned from resources.frames.size at completion, so a frame's position in the Map already matches
 // its own name and sorting by that key would move it away from it. Hence the type test rather than an
 // unconditional sort.
+import "./bare-globals.ts";
 import * as cssTree from "../../vendor/css-tree.js";
 
-// helper.ts reaches the frame hooks, which install themselves against window and document as they are
-// evaluated: the stubs go in before the dynamic import
-globalThis.window = globalThis as any;
-globalThis.document = {} as any;
-globalThis.Document = class Document { } as any;
-globalThis.MutationObserver = class MutationObserver { observe() { } } as any;
 const { getProcessorHelperClass } = await import("../../core/lib/processor-helper.ts");
 
 const util = {

@@ -17,6 +17,7 @@
 
 const SUITE_DIRECTORIES = ["sfz-harness", "capture", "cascade"];
 const NOT_SUITES = [
+	"sfz-harness/bare-globals.ts",
 	"sfz-harness/common.ts",
 	"sfz-harness/dom-stub.ts",
 	"sfz-harness/gen-e2e-page.ts",

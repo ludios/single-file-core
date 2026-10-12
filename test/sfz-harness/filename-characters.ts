@@ -67,10 +67,7 @@ check("the exported fallback is the one a missing lookalike takes", getValidFile
 // every consumer reads these from core/helper.ts, which re-exports them from the leaf. That module
 // pulls in the frame hooks, and they install themselves against window and document as they are
 // evaluated, so the stubs go in before this import and not before the one above
-globalThis.window = globalThis as any;
-globalThis.document = {} as any;
-globalThis.Document = class Document { } as any;
-globalThis.MutationObserver = class MutationObserver { observe() { } } as any;
+await import("./bare-globals.ts");
 const helper = await import("./../../core/helper.ts");
 check("core/helper.ts re-exports the same function", helper.getValidFilename === getValidFilename, true);
 check("core/helper.ts re-exports the same tables",

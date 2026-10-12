@@ -14,14 +14,7 @@
 /* global Response */
 
 import "./dom-stub.ts";
-// util.ts pulls in the page-world hooks, which register a document listener as they are evaluated.
-// None of it is exercised here; the stubs exist so that importing util.ts is possible at all
-globalThis.window = globalThis.window || {} as any;
-globalThis.document = globalThis.document || {} as any;
-globalThis.Document = globalThis.Document || class { } as any;
-globalThis.MutationObserver = globalThis.MutationObserver || class {
-	observe() { }
-} as any;
+import "./bare-globals.ts";
 const { getInstance } = await import("./../../core/util.ts");
 
 const FONT_URL = "https://example.com/font";

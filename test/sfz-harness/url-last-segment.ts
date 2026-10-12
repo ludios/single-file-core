@@ -8,12 +8,7 @@
 // that block would have replaced by the hostname had its condition been inverted. The extension is
 // stripped after the fallback, so a hostname loses its last label as if it were one.
 
-// template-formatter.ts reaches core/helper.ts, which pulls in the frame hooks, and those install
-// themselves against window and document as they are evaluated: the stubs go in before the import
-globalThis.window = globalThis as any;
-globalThis.document = {} as any;
-globalThis.Document = class Document { } as any;
-globalThis.MutationObserver = class MutationObserver { observe() { } } as any;
+import "./bare-globals.ts";
 const { evalTemplate } = await import("../../modules/template-formatter.ts");
 
 let failed = false;

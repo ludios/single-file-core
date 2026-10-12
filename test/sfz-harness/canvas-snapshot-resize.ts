@@ -7,10 +7,7 @@
 //
 // Processor.loadPage resizes the snapshots before any stage runs, because the sequential tasks,
 // replaceCanvasElements among them, are not awaited.
-globalThis.window = globalThis as any;
-globalThis.document = {} as any;
-globalThis.Document = class Document { } as any;
-globalThis.MutationObserver = class MutationObserver { observe() { } } as any;
+import "./bare-globals.ts";
 
 const widths = [];
 

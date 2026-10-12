@@ -4,10 +4,7 @@
 // Firefox and WebKit. resizeImage now writes the original size as width and height on such an element.
 // Unlike an HTML <img>, this cannot distort the image: SVG fits the image into that box through
 // preserveAspectRatio, so a CSS rule that overrides one dimension scales it instead of stretching it.
-globalThis.window = globalThis as any;
-globalThis.document = {} as any;
-globalThis.Document = class Document { } as any;
-globalThis.MutationObserver = class MutationObserver { observe() { } } as any;
+import "./bare-globals.ts";
 
 const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
 const HTML_NAMESPACE = "http://www.w3.org/1999/xhtml";

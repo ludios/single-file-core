@@ -6,10 +6,7 @@
 // e.g. 134 -> 628 bytes) and 6 of 15 on a GitHub repository page (420x420 PNG identicons, about
 // 1.5KB -> 1.9KB) came out larger. Keeping the smaller one saved a further 3.6% and 7.6% of the
 // images' total size. The original is now kept unless the resized image is smaller.
-globalThis.window = globalThis as any;
-globalThis.document = {} as any;
-globalThis.Document = class Document { } as any;
-globalThis.MutationObserver = class MutationObserver { observe() { } } as any;
+import "./bare-globals.ts";
 
 const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
 
