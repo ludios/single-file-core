@@ -20,7 +20,7 @@ const SLOW_IMAGE = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0
 const FAST_IMAGE = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 2, 2, 2, 2]);
 const SLOW_IMAGE_DATA_URI = "data:image/png;base64,iVBORw0KGgoBAQEB";
 const DELAY = 300;
-// each image is the background of two rules, which is what makes it one the option groups
+// each image is the background of two rules, which is what makes it one the capture shares
 const RULES = [SLOW_IMAGE_URL, SLOW_IMAGE_URL, FAST_IMAGE_URL, FAST_IMAGE_URL]
 	.map((url, index) => ".c" + index + "{background:url(" + url + ")}").join("");
 const PROPERTY_RULE = "@property --p{syntax:\"*\";inherits:false;initial-value:url(" + SLOW_IMAGE_URL + ")}";
@@ -32,7 +32,7 @@ const content = await capture({
 	[PAGE_URL]: { body: PAGE },
 	[SLOW_IMAGE_URL]: { body: SLOW_IMAGE, contentType: "image/png", delay: DELAY },
 	[FAST_IMAGE_URL]: { body: FAST_IMAGE, contentType: "image/png" }
-}, { url: PAGE_URL, content: PAGE, groupDuplicateImages: true });
+}, { url: PAGE_URL, content: PAGE });
 const rule = content.match(/:root\{([^}]*)\}/);
 check("the images are grouped into variables", Boolean(rule), true);
 const indexes = rule ? Array.from(rule[1].matchAll(/--sf-img-(\d+):/g)).map(match => Number(match[1])) : [];

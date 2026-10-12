@@ -351,7 +351,7 @@ function getProcessorHelperClass(utilInstance: Util) {
 			const urls = getUrlFunctions(ruleData);
 			// a descriptor takes no var(), so only a style rule or a style attribute has its url()s grouped: those of an
 			// at-rule's own block, @property's initial-value say, come here one declaration at a time and stay in place
-			const groupDuplicates = options.groupDuplicateImages && (ruleData.type == "Rule" || ruleData.type == "DeclarationList");
+			const groupDuplicates = ruleData.type == "Rule" || ruleData.type == "DeclarationList";
 			await Promise.all(urls.map(async urlNode => {
 				const originalResourceURL = urlNode.value;
 				if (!options.blockImages) {
@@ -359,8 +359,7 @@ function getProcessorHelperClass(utilInstance: Util) {
 					if (!testIgnoredPath(resourceURL) && testValidURL(resourceURL)) {
 						let { content, indexResource, duplicate } = await batchRequest.addURL(resourceURL, { asBinary: true, expectedType: "image", groupDuplicates, ...getStylesheetReferrer(resourceURL, options) });
 						if (!originalResourceURL.startsWith("#")) {
-							const maxSizeDuplicateImages = options.maxSizeDuplicateImages || SINGLE_FILE_VARIABLE_MAX_SIZE;
-							if (duplicate && groupDuplicates && util.getContentSize(content) < maxSizeDuplicateImages) {
+							if (duplicate && groupDuplicates && util.getContentSize(content) < SINGLE_FILE_VARIABLE_MAX_SIZE) {
 								const varNode = cssTree.parse("var(" + SINGLE_FILE_VARIABLE_NAME_PREFIX + indexResource + ")", { context: "value" });
 								for (let keyName of Object.keys(varNode.children.head.data)) {
 									urlNode[keyName] = varNode.children.head.data[keyName];

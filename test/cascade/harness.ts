@@ -29,8 +29,6 @@ const DEFAULT_OPTIONS = {
 	removeAlternativeFonts: true,
 	removeAlternativeMedias: true,
 	removeAlternativeImages: true,
-	groupDuplicateImages: true,
-	maxSizeDuplicateImages: 512 * 1024,
 	saveRawPage: false,
 	blockScripts: true,
 	blockVideos: true,
@@ -55,7 +53,7 @@ const DEFAULT_OPTIONS = {
 const PROBE_SCRIPT = "(" + installCascadeProbe.toString() + ")()";
 
 // the passes that rewrite the page, each an option a round trip can be rerun without
-const BLAMABLE_PASSES = ["removeUnusedStyles", "compressHTML", "removeHiddenElements", "removeUnusedFonts", "removeAlternativeFonts", "removeAlternativeMedias", "removeAlternativeImages", "groupDuplicateImages"];
+const BLAMABLE_PASSES = ["removeUnusedStyles", "compressHTML", "removeHiddenElements", "removeUnusedFonts", "removeAlternativeFonts", "removeAlternativeMedias", "removeAlternativeImages"];
 
 // a difference that is a consequence of another is listed after it
 const KIND_ORDER = { removed: 0, added: 1, style: 2, rect: 3 };
