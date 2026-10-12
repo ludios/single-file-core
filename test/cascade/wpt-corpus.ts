@@ -80,7 +80,6 @@ const KNOWN_FAILURES: Record<string, string> = {
 	"css/css-nesting/conditional-rules.html": NESTED_SCOPE,
 	"css/css-nesting/nest-containing-forgiving.html": "a nested :is() list with an invalid item next to & is forgiving in Chrome, but the pass cannot parse it and removes the rule",
 	"css/css-nesting/nesting-layer.html": NESTED_LAYER_STATEMENT,
-	"css/css-nesting/nesting-revert-rule.html": "removing an empty nested rule merges the nested declarations around it into one rule, which changes what revert-rule reverts",
 	"css/css-shadow/css-scoping-shadow-slotted-nested.html": "a ::slotted() rule in a shadow tree whose slot is itself slotted into an inner shadow tree is removed",
 	"css/css-shadow/part/complex-non-matching.html": SCRIPT_SHADOW,
 	"css/css-shadow/part/exportparts-different-scope.html": SCRIPT_SHADOW,

@@ -113,7 +113,11 @@ const nesting: Case[] = [
 	{ name: "NE-layer-statement-ignored a nested @layer statement is dropped", html: page(".a{@layer theme, base;}@layer base, theme;.a{@layer theme{& {color:green}}}@layer base{.a{color:red}}", "<p id=\"t\" class=\"a\">t</p>"), known: "a @layer statement nested in a style rule is invalid and sets no order, but the pass counts it" },
 	{ name: "NE-at-nest @nest is an unknown at-rule", html: page("p{color:green;@nest & {color:red}}", T) },
 	{ name: "NE-amp-list & substituted into a selector list", html: page(".a, .b{& > span{color:green}}span{color:red}", "<div class=\"b\"><span id=\"t\">t</span></div>") },
-	{ name: "NE-nested-media-in-nested a nested at-rule in a nested rule", html: page(".a{& p{color:red;@media screen{color:green}}}", "<div class=\"a\">" + T + "</div>") }
+	{ name: "NE-nested-media-in-nested a nested at-rule in a nested rule", html: page(".a{& p{color:red;@media screen{color:green}}}", "<div class=\"a\">" + T + "</div>") },
+	{ name: "NE-empty-rule-splits-decls an empty nested rule splits the declarations around it", html: page("p{color:red}#t{color:green;.x{}color:red;color:revert-rule}", T) },
+	{ name: "NE-empty-rule-splits-decls a nested rule that matches nothing", html: page("p{color:red}#t{color:green;.x{color:blue}color:red;color:revert-rule}", T) },
+	{ name: "NE-empty-rule-splits-decls a nested rule whose declarations all lose", html: page("p{color:red}#t{color:green;& b{color:blue}color:red;color:revert-rule}", "<p id=\"t\">t <b style=\"color: orange\">b</b></p>") },
+	{ name: "NE-empty-rule-splits-decls a nested at-rule whose rules match nothing", html: page("p{color:red}#t{color:green;@media screen{.x{color:blue}}color:red;color:revert-rule}", T) }
 ];
 
 const layers: Case[] = [

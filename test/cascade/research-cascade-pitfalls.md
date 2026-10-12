@@ -291,6 +291,11 @@ their parent.
   [WPT css-nesting/nesting-layer.html](https://github.com/web-platform-tests/wpt/blob/master/css/css-nesting/nesting-layer.html) [C155]
 - **NE-at-nest** `@nest` was removed from the spec; it is an unknown at-rule now:
   `p { color: green; @nest & { color: red } }` → green. [C155]
+- **NE-empty-rule-splits-decls** A nested rule, even an empty one, ends a run of declarations:
+  `p { color: red } #t { color: green; .x {} color: red; color: revert-rule }` → green, since the run after
+  `.x {}` is a nested declarations rule of its own, which `revert-rule` reverts alone. Removing `.x {}`, as
+  empty or as emptied by the pruning, merges the runs and picks red. An invalid rule (`@layer x;`, `!!{}`)
+  splits nothing. [WPT css-nesting/nesting-revert-rule.html](https://github.com/web-platform-tests/wpt/blob/master/css/css-nesting/nesting-revert-rule.html) [C155]
 - Nested `@scope` inside a style rule: SC-nested-in-rule. Nested `@starting-style`: AT-starting-style.
 
 ## 6. Cascade layers

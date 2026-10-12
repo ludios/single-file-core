@@ -8,7 +8,9 @@ const PAGE_URL = "https://example.com/page.html";
 // pass gave a style rule one order for all its declarations, so a nested rule of equal specificity
 // beat the declarations written after it and both runs of the parent were pruned. Each run after a
 // nested rule now takes its own order, drawn after the rules before it. A nested at-rule is a
-// boundary too, while its own declarations stay in their conditional context.
+// boundary too, while its own declarations stay in their conditional context. A nested rule removed
+// between two runs is left as an empty rule, which keeps them two rules: a revert-rule in the second
+// reverts to the first.
 const cases = [
 	{
 		label: "a declaration after a nested rule beats it",
@@ -37,6 +39,13 @@ const cases = [
 		body: "<p class=\"d n m\">t</p>",
 		kept: ["color:black"],
 		removed: ["color:blue", "color:red", "color:green"]
+	},
+	{
+		label: "a nested rule removed between two runs is left empty, one with no run after it is not",
+		css: "#e { color: green; .x { color: blue } color: red; color: revert-rule; .y { color: blue } }",
+		body: "<p id=\"e\">t</p>",
+		kept: ["#e{color:green;&{}color:red;color:revert-rule}"],
+		removed: ["color:blue"]
 	}
 ];
 

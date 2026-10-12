@@ -99,6 +99,7 @@ const UNSCOPED_PROXIMITY = Infinity;
 const BLOCK_OPEN = "{";
 const BLOCK_CLOSE = "}";
 const EMPTY_STRING = "";
+const EMPTY_NESTED_RULE = "&{}";
 const CSS_IMPORTANCE_NOT_IMPORTANT = 0;
 const CSS_IMPORTANCE_IMPORTANT = 1;
 const IMPORTANT_KEYWORD = "important";
@@ -482,7 +483,7 @@ function minifyStylesheetRules(cssRules: cssTree.List<cssTree.CssNode>, styleshe
 			declarationsOrder = undefined;
 		}
 	}
-	removedRules.forEach(cssRule => cssRules.remove(cssRule));
+	removeRules(cssRules, removedRules);
 }
 
 function minifyRule(ruleData: CssNodeProbe, cssRule: cssTree.ListItem<cssTree.CssNode>, stylesheets: Stylesheets, processingContext: ProcessingContext, removedRules: Set<cssTree.ListItem<cssTree.CssNode>>, docContext: DocContext): void {
@@ -1493,7 +1494,21 @@ function removeStylesheetEmptyRules(cssRules: cssTree.List<cssTree.CssNode>, doc
 			}
 		}
 	}
-	removedRules.forEach(cssRule => cssRules.remove(cssRule));
+	removeRules(cssRules, removedRules);
+}
+
+// Removes the rules of a block, except that a rule between two declarations becomes an empty rule: it keeps
+// them in the two rules the browser made of them, which revert-rule tells apart. removedRules are in the
+// order of the block, so the neighbours of each are those left by the removal of the rules before it.
+function removeRules(cssRules: cssTree.List<cssTree.CssNode>, removedRules: Set<cssTree.ListItem<cssTree.CssNode>>): void {
+	removedRules.forEach(cssRule => {
+		const { prev, next } = cssRule;
+		if (prev && prev.data.type === DECLARATION_TYPE && next && next.data.type === DECLARATION_TYPE) {
+			cssRule.data = parseCss(EMPTY_NESTED_RULE, STYLESHEET_CONTEXT).children.first;
+		} else {
+			cssRules.remove(cssRule);
+		}
+	});
 }
 
 function removeUnmatchedSelectors(ruleData: cssTree.Rule, removedSelectors: SelectorItem[], removedRules: Set<cssTree.ListItem<cssTree.CssNode>>, cssRule: cssTree.ListItem<cssTree.CssNode>, docContext: DocContext): boolean {
