@@ -15,7 +15,7 @@
 import "./dom-stub.ts";
 import { makePageData, makeOptions, runProcess } from "./common.ts";
 import { createPagesArchive } from "../../processors/compression/compression-packager.ts";
-import { router } from "../../processors/compression/compression-router.js";
+import { router } from "../../processors/compression/compression-router.ts";
 import * as zip from "../../vendor/zip/zip.js";
 
 const ARCHIVE_URL = "https://example.com/archive.html";

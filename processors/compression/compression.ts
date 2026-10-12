@@ -33,13 +33,13 @@ import {
 } from "./../../vendor/zip/zip.js";
 import {
 	extract
-} from "./compression-extract.js";
+} from "./compression-extract.ts";
 import {
 	display
-} from "./compression-display.js";
+} from "./compression-display.ts";
 import {
 	router
-} from "./compression-router.js";
+} from "./compression-router.ts";
 import {
 	DEFAULT_MAX_APPENDED_DATA_LENGTH
 } from "./compression-constants.ts";

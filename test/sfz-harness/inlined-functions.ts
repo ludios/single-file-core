@@ -39,9 +39,9 @@ import { stripTypes } from "../../strip-types.js";
 // function declares that function and nothing else, so there is no module scope to close over.
 
 const MODULES = [
-	{ path: "../../processors/compression/compression-display.js", functions: ["display"] },
-	{ path: "../../processors/compression/compression-extract.js", functions: ["extract"] },
-	{ path: "../../processors/compression/compression-router.js", functions: ["router"] }
+	{ path: "../../processors/compression/compression-display.ts", functions: ["display"] },
+	{ path: "../../processors/compression/compression-extract.ts", functions: ["extract"] },
+	{ path: "../../processors/compression/compression-router.ts", functions: ["router"] }
 ];
 const TOP_LEVEL_DECLARATION = /^(?:export\s+)?(?:async\s+)?(?:function|const|let|var|class)\s+([A-Za-z_$][\w$]*)/;
 
@@ -88,9 +88,9 @@ check("getFixInvalidNestingSource compacts with " + COLLAPSE_REPLACEMENTS, util.
 const inline = new Function("text", "return text" + INLINE_REPLACEMENTS) as (text: string) => string;
 const collapse = new Function("text", "return text" + COLLAPSE_REPLACEMENTS) as (text: string) => string;
 const SERIALIZED = [
-	{ path: "../../processors/compression/compression-display.js", name: "display", compact: inline },
-	{ path: "../../processors/compression/compression-extract.js", name: "extract", compact: inline },
-	{ path: "../../processors/compression/compression-router.js", name: "router", compact: inline },
+	{ path: "../../processors/compression/compression-display.ts", name: "display", compact: inline },
+	{ path: "../../processors/compression/compression-extract.ts", name: "extract", compact: inline },
+	{ path: "../../processors/compression/compression-router.ts", name: "router", compact: inline },
 	{ path: "../../processors/compression/compression.ts", name: "getContent", compact: inline },
 	{ path: "../../core/helper.ts", name: "fixInvalidNesting", compact: collapse }
 ];
