@@ -14,6 +14,7 @@ const PAGE_URL = "https://example.com/page.html";
 // The harness has no CSS global, so each case installs a parser stand-in and records what it was
 // asked; the queries themselves are part of what is pinned.
 const CSS_TEXT = [
+	"@namespace svg url(http://www.w3.org/2000/svg);",
 	"ul:not(.plain) { list-style-type: disc; padding-inline-start: 27px }",
 	".lr26 ul, :host-context(.lr26) ul { list-style-type: none; padding-inline-start: 3px }",
 	"@scope (.md-content) { > p { color: red } }",

@@ -203,6 +203,8 @@ interface ProcessingContext {
 	conditionalStack: ConditionalContext[];
 	ownerElement: Element;
 	hasDefaultNamespace: boolean;
+	// the namespace prefixes the stylesheet declares, the default namespace as ""
+	namespacePrefixes: Set<string>;
 	hasUnqueryableSelector?: boolean;
 	hasNestedUnqueryablePseudoClass?: boolean;
 }
@@ -333,7 +335,8 @@ function minifyRules(stylesheets: Stylesheets, docContext: DocContext): void {
 					scopeStack: [],
 					conditionalStack: getTopConditionalStack(stylesheetInfo),
 					ownerElement: getStylesheetOwnerElement(key),
-					hasDefaultNamespace: hasDefaultNamespace(stylesheetInfo.stylesheet.children)
+					hasDefaultNamespace: hasDefaultNamespace(stylesheetInfo.stylesheet.children),
+					namespacePrefixes: getNamespacePrefixes(stylesheetInfo.stylesheet.children)
 				}, docContext);
 			}
 		}
@@ -524,7 +527,8 @@ function minifyImportRule(ruleData: cssTree.Atrule, _cssRule: cssTree.ListItem<c
 		...processingContext,
 		layerStack,
 		conditionalStack,
-		hasDefaultNamespace: processingContext.hasDefaultNamespace || hasDefaultNamespace(urlNode.importedChildren)
+		hasDefaultNamespace: processingContext.hasDefaultNamespace || hasDefaultNamespace(urlNode.importedChildren),
+		namespacePrefixes: getNamespacePrefixes(urlNode.importedChildren)
 	}, docContext);
 }
 
@@ -662,16 +666,24 @@ function collectScopeBoundaryElements(excludeSelectors: ScopePreludeSelector[], 
 }
 
 function hasDefaultNamespace(cssRules: cssTree.List<cssTree.CssNode>): boolean {
+	return getNamespacePrefixes(cssRules).has("");
+}
+
+// Returns the prefixes the @namespace rules of a stylesheet declare, the default namespace as "".
+function getNamespacePrefixes(cssRules: cssTree.List<cssTree.CssNode>): Set<string> {
+	const prefixes = new Set<string>();
 	for (let cssRule = cssRules.head; cssRule; cssRule = cssRule.next) {
 		const ruleData = cssRule.data;
 		if (ruleData.type === AT_RULE_TYPE && ruleData.name && decodeName(ruleData.name) === NAMESPACE_AT_RULE_NAME) {
 			const prelude = ruleData.prelude && ruleData.prelude.children && ruleData.prelude.children.head;
 			if (prelude && (prelude.data.type === URL_TYPE || prelude.data.type === STRING_TYPE)) {
-				return true;
+				prefixes.add("");
+			} else if (prelude && prelude.data.type === IDENTIFIER_TYPE) {
+				prefixes.add(prelude.data.name);
 			}
 		}
 	}
-	return false;
+	return prefixes;
 }
 
 function getStylesheetOwnerElement(key: StylesheetKey): Element {
@@ -715,7 +727,7 @@ function minifyAtRule(ruleData: cssTree.Atrule, cssRule: cssTree.ListItem<cssTre
 
 function minifyStylesheetRule(ruleData: cssTree.Rule, cssRule: cssTree.ListItem<cssTree.CssNode>, stylesheets: Stylesheets, processingContext: ProcessingContext, removedRules: Set<cssTree.ListItem<cssTree.CssNode>>, docContext: DocContext): void {
 	ruleData.order = docContext.rulesCounter++;
-	if (!isPreludeSupported(ruleData.prelude, docContext)) {
+	if (!isPreludeSupported(ruleData.prelude, processingContext.namespacePrefixes, docContext)) {
 		return;
 	}
 	expandRawCssRules(ruleData);
@@ -840,19 +852,32 @@ function analyzeSelector(selector: CssNodeProbe, defaultNamespace: boolean): { h
 	return { hasUnqueryableSelector, hasNestedUnqueryablePseudoClass, startsWithCombinator };
 }
 
-function isPreludeSupported(prelude: cssTree.SelectorList | cssTree.Raw, docContext: DocContext): boolean {
-	if (!globalThis.CSS || !globalThis.CSS.supports) {
-		return true;
-	}
+function isPreludeSupported(prelude: cssTree.SelectorList | cssTree.Raw, namespacePrefixes: Set<string>, docContext: DocContext): boolean {
 	for (let selector = prelude.children.head; selector; selector = selector.next) {
-		if (!isSelectorSupported(selector.data, docContext)) {
+		if (hasUndeclaredNamespacePrefix(selector.data, namespacePrefixes) || !isSelectorSupported(selector.data, docContext)) {
 			return false;
 		}
 	}
 	return true;
 }
 
+// Tells whether the selector holds a type selector whose namespace prefix the stylesheet does not
+// declare, which makes the browser drop the whole rule: removing that selector from the list as
+// unmatched would bring the rule into effect.
+function hasUndeclaredNamespacePrefix(selector: cssTree.CssNode, namespacePrefixes: Set<string>): boolean {
+	return Boolean(cssTree.find(selector, node => {
+		if (node.type === TYPE_SELECTOR_TYPE && typeof node.name === "string" && node.name.includes(NAMESPACE_SEPARATOR)) {
+			const prefix = node.name.substring(0, node.name.lastIndexOf(NAMESPACE_SEPARATOR));
+			return prefix !== "" && prefix !== "*" && !namespacePrefixes.has(prefix);
+		}
+		return false;
+	}));
+}
+
 function isSelectorSupported(selector: cssTree.CssNode, docContext: DocContext): boolean {
+	if (!globalThis.CSS || !globalThis.CSS.supports) {
+		return true;
+	}
 	const selectorNode = cssTree.clone(selector) as cssTree.Selector;
 	cssTree.walk(selectorNode, {
 		visit: TYPE_SELECTOR_TYPE,

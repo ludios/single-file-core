@@ -1,5 +1,5 @@
-// Model-output: Claude Fable 5.1
 // Model-output: Claude Opus 5.5
+// Model-output: Claude Fable 5.1
 // The web-platform-tests for the cascade, selectors, nesting, shadow trees and conditional rules,
 // each loaded as it is and taken through a round trip. The tests were written to pin the browser's
 // behaviour on exactly the constructs the unused-styles pass models, so a page the pass saves
@@ -45,7 +45,6 @@ const SETTLE = `new Promise(resolve => {
 // Tests known to differ after a round trip, each with the reason, so that the suite is green
 // while a fix is pending and goes red when the fix lands and the entry is stale. The reasons
 // are collected in ai-code-reviews/global-todo.md.
-const REVIVED_RULE = "a @namespace the browser ignores because a rule precedes it is revived when the capture removes that rule";
 const NESTED_SCOPE = "the rules of a @scope nested in a style rule are removed";
 const NAMESPACE_LOST = "an element a script created in another namespace with the name of an HTML element is reparsed as that HTML element";
 const CANVAS = "a canvas is saved with its image as a background, which is not a cascade difference";
@@ -55,10 +54,6 @@ const KNOWN_FAILURES: Record<string, string> = {
 	"css/css-cascade/revert-val-008.html": LAYOUT_UNTRIAGED + " (h1 margins)",
 	"css/css-cascade/revert-val-009.html": LAYOUT_UNTRIAGED + " (h1 margins)",
 	"css/css-cascade/revert-val-010.html": LAYOUT_UNTRIAGED + " (h1 margins)",
-	"css/css-conditional/at-media-003.html": REVIVED_RULE,
-	"css/css-conditional/at-supports-045.html": REVIVED_RULE,
-	"css/css-conditional/at-supports-namespace-001.html": REVIVED_RULE,
-	"css/css-conditional/at-supports-namespace-002.html": REVIVED_RULE,
 	"css/css-conditional/container-queries/canvas-as-container-001.html": CANVAS,
 	"css/css-conditional/container-queries/canvas-as-container-002.html": CANVAS,
 	"css/css-conditional/container-queries/canvas-as-container-003.html": CANVAS,

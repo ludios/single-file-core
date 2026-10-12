@@ -98,6 +98,40 @@ const cases = [
 		body: "<a>x</a>",
 		kept: ["a{color:red}"],
 		removed: ["blue"]
+	},
+	// A browser drops a whole rule when a selector of its list names a prefix the sheet does not
+	// declare. Removing that selector as unmatched would leave a valid rule, so the rule is left as
+	// written and out of the cascade.
+	{
+		label: "an undeclared prefix leaves its rule as written",
+		css: "a { color: blue } y|x, a { color: red }",
+		body: "<a>x</a>",
+		kept: ["a{color:blue}", "y|x,a{color:red}"],
+		removed: []
+	},
+	// A @namespace after a rule other than @charset, @import, @namespace or a leading @layer
+	// statement is ignored, and the empty block before it, which the pass removes, would make it
+	// valid in the saved page (WPT css-conditional/at-supports-namespace-001), so it is dropped.
+	{
+		label: "a @namespace after a block is dropped",
+		css: "@supports (display: block) {} " + NAMESPACE + " a { color: blue } svg|a { color: red }",
+		body: "<a>x</a>",
+		kept: ["a{color:blue}", "svg|a{color:red}"],
+		removed: ["@namespace", "@supports"]
+	},
+	{
+		label: "control: a @namespace after @charset, a @layer statement and an @import is kept",
+		css: "@charset \"utf-8\"; @layer a; @import url(data:text/css,b{}); " + NAMESPACE + " svg|a { color: red }",
+		body: "<a>x</a>",
+		kept: ["@namespace svg"],
+		removed: []
+	},
+	{
+		label: "but not after a @layer statement that follows it",
+		css: NAMESPACE + " @layer a; @namespace h url(http://www.w3.org/1999/xhtml); h|a { color: red }",
+		body: "<a>x</a>",
+		kept: ["@namespace svg", "h|a{color:red}"],
+		removed: ["@namespace h"]
 	}
 ];
 

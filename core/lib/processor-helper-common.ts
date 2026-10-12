@@ -470,6 +470,23 @@ abstract class ProcessorHelperCommon {
 		});
 	}
 
+	// Removes from a parsed stylesheet the @namespace rules the browser ignores: those after a rule
+	// other than @charset, @import, @namespace, or a @layer statement that precedes every @import
+	// and @namespace. Removing that rule, as the passes may, would bring them into effect.
+	removeIgnoredNamespaceRules(stylesheet: any): void {
+		let importOrNamespaceFound = false, namespaceAllowed = true;
+		stylesheet.children.forEach((ruleData, item, list) => {
+			const name = ruleData.type == "Atrule" && decodeName(ruleData.name);
+			if (name == "namespace" && !namespaceAllowed) {
+				list.remove(item);
+			} else if (name == "import" || name == "namespace") {
+				importOrNamespaceFound = true;
+			} else if (name != "charset" && (name != "layer" || ruleData.block || importOrNamespaceFound)) {
+				namespaceAllowed = false;
+			}
+		});
+	}
+
 	resolveStylesheetURLs(stylesheet: CssNode, baseURI: string, workStylesheet: HTMLStyleElement, stylesheetReferrer?: StylesheetReferrer, stylesheetReferrers?: Map<string, StylesheetReferrer>): void {
 		const urls = getUrlFunctions(stylesheet);
 		urls.map(urlNode => {

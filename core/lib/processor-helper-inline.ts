@@ -214,6 +214,7 @@ function getProcessorHelperClass(utilInstance: Util) {
 		async resolveImportURLs(stylesheet: cssTree.StyleSheet, baseURI: string, options: any, workStylesheet: HTMLStyleElement, importedStyleSheets: Set<string> = new Set(), stylesheetReferrer?: StylesheetReferrer): Promise<boolean> {
 			let importFound: boolean;
 			this.removeIgnoredImports(stylesheet);
+			this.removeIgnoredNamespaceRules(stylesheet);
 			this.resolveStylesheetURLs(stylesheet, baseURI, workStylesheet, stylesheetReferrer, options.stylesheetReferrers);
 			const imports = getImportFunctions(stylesheet);
 			await Promise.all(imports.map(async node => {
