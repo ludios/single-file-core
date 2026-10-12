@@ -358,7 +358,7 @@ function refreshInfobarInfo(doc, { saveUrl, infobarContent, saveDate }) {
 
 function displayIcon(doc: Document, useShadowRoot?: boolean, options: any = {}): void {
 	const infoData: any = extractInfobarData(doc);
-	if (infoData.saveUrl) {
+	if (infoData && infoData.saveUrl) {
 		infoData.openInfobar = options.openInfobar;
 		infoData.animateInfobar = options.animateInfobar;
 		infoData.infobarPositionAbsolute = options.infobarPositionAbsolute;

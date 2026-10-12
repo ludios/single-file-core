@@ -111,12 +111,12 @@ function process(doc: any, stylesheets: Map<any, any> | any[], styles: Map<any, 
 	});
 	styles.forEach(declarations => getCustomProperties(declarations.children, customProperties));
 	options = Object.assign({}, options, { customProperties });
-	helper.getStylesheetsInCascadeOrder(stylesheets as Map<any, any>).forEach(({ stylesheetInfo }) => {
+	helper.getStylesheetsInCascadeOrder(stylesheets).forEach(({ stylesheetInfo }) => {
 		if (stylesheetInfo.stylesheet) {
 			const cssRules = stylesheetInfo.stylesheet.children;
 			if (cssRules) {
-				(stats as any).processed += cssRules.size;
-				(stats as any).discarded += cssRules.size;
+				stats.rules.processed += cssRules.size;
+				stats.rules.discarded += cssRules.size;
 				getFontsInfo(cssRules, fontsInfo, options);
 				docContent = getRulesTextContent(doc, cssRules, workStyleElement, docContent);
 			}

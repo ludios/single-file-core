@@ -163,7 +163,7 @@ function getInstance(utilOptions?: any) {
 			return helper.getNestingMarkerData(element);
 		},
 		markInvalidNesting(doc: Document): void {
-			(helper.markInvalidNesting as (...args: any[]) => void)(doc, helper.NESTING_TRACK_ID_ATTRIBUTE_NAME);
+			helper.markInvalidNesting(doc);
 		},
 		getFixInvalidNestingSource(): string {
 			return helper.fixInvalidNesting.toString().replace(/\s+/g, " ");

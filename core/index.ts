@@ -271,7 +271,7 @@ class Runner {
 
 	async run(): Promise<void> {
 		if (this.root) {
-			(this.processor as any).initialize(this.batchRequest);
+			this.processor.initialize();
 			await this.onprogress(new ProgressEvent(RESOURCES_INITIALIZED, { pageURL: this.options.url, max: this.processor.maxResources, options: this.options }));
 		}
 		await this.batchRequest.run(async detail => {
