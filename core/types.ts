@@ -40,3 +40,66 @@ export type UsedFont = [family: string, weight: string, style: string, variant: 
 // The code points drawn with one family and style, as inclusive ranges; unknown is 1 when some of
 // the text could not be read.
 export type UsedFontCharactersData = [family: string, style: string, ranges: [number, number][], unknown: 0 | 1];
+
+// An archive file, named as referenced in saved content.
+export interface Resource {
+	name: string;
+	content?: Uint8Array | string;
+	extension?: string;
+	contentType?: string;
+	url?: string;
+}
+
+// A resource fetched as bytes: an image or a font.
+export interface BinaryResource extends Resource {
+	content: Uint8Array;
+}
+
+// An archive stylesheet, serialized after all stylesheets are finalized.
+export interface StylesheetResource extends Resource {
+	content?: string;
+	stylesheet?: cssTree.StyleSheet | null;
+	urlNode?: cssTree.Url | cssTree.StringNode;
+}
+
+// An archived frame document and its resources.
+export interface FrameResource extends Resource {
+	content: string;
+	resources: ResourceLists;
+	title: string;
+}
+
+export interface WorkletResource extends Resource {
+	workletOptions: unknown;
+}
+
+// An image inlined once as a custom property on :root, for the url() values that share it.
+export interface CssVariableResource {
+	content: string;
+	url: string;
+}
+
+// Archive fonts are files; inline fonts map each url() node to its source URLs.
+export type ArchiveFonts = Map<number, BinaryResource>;
+export type InlineFonts = Map<cssTree.Url, string[]>;
+
+// Resource maps keyed by index or frame window ID; TFonts selects the mode's font map.
+export interface Resources<TFonts = ArchiveFonts | InlineFonts> {
+	cssVariables: Map<number, CssVariableResource>;
+	fonts: TFonts;
+	worklets: Map<number, WorkletResource>;
+	stylesheets: Map<number, StylesheetResource>;
+	scripts: Map<number, Resource>;
+	images: Map<number, BinaryResource>;
+	frames: Map<string, FrameResource>;
+}
+
+// Archive files grouped by resource type for page data.
+export type ResourceLists = Record<string, Resource[]>;
+
+// Archive metadata and resource lists added to page data.
+export interface AdditionalPageData {
+	doctype?: string;
+	resources?: ResourceLists;
+	viewport?: string;
+}

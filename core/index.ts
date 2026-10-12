@@ -27,6 +27,8 @@ import {
 	getProcessorHelperClass,
 	cssTree
 } from "./processor-helper.ts";
+import type { Resources, Stylesheets } from "./types.ts";
+import type { Util } from "./util.ts";
 
 const DEBUG = false;
 
@@ -35,7 +37,7 @@ const Map = globalThis.Map;
 const JSON = globalThis.JSON;
 const URL = globalThis.URL;
 
-let util;
+let util: Util;
 
 export {
 	getClass
@@ -301,7 +303,7 @@ class Runner {
 		return this.processor.doc;
 	}
 
-	getStyleSheets(): Map<any, any> {
+	getStyleSheets(): Stylesheets {
 		return this.processor.stylesheets;
 	}
 
@@ -515,10 +517,10 @@ class Processor {
 	declare stats: Stats;
 	declare baseURI: string;
 	declare batchRequest: BatchRequest;
-	declare stylesheets: Map<any, any>;
-	declare styles: Map<Element, any>;
-	declare resources: Record<string, Map<any, any>>;
-	declare fontTests: Map<any, any>;
+	declare stylesheets: Stylesheets;
+	declare styles: Map<Element, cssTree.DeclarationList>;
+	declare resources: Resources;
+	declare fontTests: Map<string, boolean>;
 	declare frameManifests: any[];
 	declare startDate: Date;
 	declare maffMetaDataPromise: Promise<any>;

@@ -82,7 +82,7 @@ import {
 import type { FontSource, FontStats, StylesheetReferrer } from "./processor-helper-common.ts";
 import { getFontWeight } from "./../helper.ts";
 import type { SrcsetCandidate } from "./../../vendor/html-srcset-parser.js";
-import type { StylesheetInfo, Stylesheets, UsedFont } from "./../types.ts";
+import type { InlineFonts, Resources, StylesheetInfo, Stylesheets, UsedFont } from "./../types.ts";
 import type { Util } from "./../util.ts";
 import type { BatchRequest } from "./../index.ts";
 
@@ -96,6 +96,7 @@ type FontFaceInfo = { ruleData: cssTree.Atrule; cssRule: cssTree.ListItem<cssTre
 // Faces of a family that differ only in weight, with the range each declares.
 type FontFaceGroup = { fontFace: FontFaceInfo; range: [number, number] }[];
 type FontFamilyInfo = { name: string; groups: Map<string, FontFaceGroup>; mergeable: boolean };
+type InlineResources = Resources<InlineFonts>;
 
 function getProcessorHelperClass(utilInstance: Util) {
 	util = utilInstance;
@@ -321,7 +322,7 @@ function getProcessorHelperClass(utilInstance: Util) {
 			}
 		}
 
-		async processFont(resourceURL: string, urlNode: cssTree.Url, originalResourceURL: string, baseURI: string, options: any, resources: any, batchRequest: BatchRequest): Promise<void> {
+		async processFont(resourceURL: string, urlNode: cssTree.Url, originalResourceURL: string, baseURI: string, options: any, resources: InlineResources, batchRequest: BatchRequest): Promise<void> {
 			let { content } = await batchRequest.addURL(resourceURL, {
 				asBinary: true,
 				expectedType: "font",
@@ -342,7 +343,7 @@ function getProcessorHelperClass(utilInstance: Util) {
 			}
 		}
 
-		async processStyle(ruleData: cssTree.CssNode, options: any, resources: any, batchRequest: BatchRequest): Promise<void> {
+		async processStyle(ruleData: cssTree.CssNode, options: any, resources: InlineResources, batchRequest: BatchRequest): Promise<void> {
 			const urls = getUrlFunctions(ruleData);
 			// a descriptor takes no var(), so only a style rule or a style attribute has its url()s grouped: those of an
 			// at-rule's own block, @property's initial-value say, come here one declaration at a time and stay in place
@@ -376,7 +377,7 @@ function getProcessorHelperClass(utilInstance: Util) {
 			}));
 		}
 
-		async processAttribute(doc: Document, resourceElements: NodeListOf<Element>, attributeName: string, baseURI: string, options: any, expectedType: string, resources: any, removeElementIfMissing: boolean, batchRequest: BatchRequest): Promise<void> {
+		async processAttribute(doc: Document, resourceElements: NodeListOf<Element>, attributeName: string, baseURI: string, options: any, expectedType: string, resources: InlineResources, removeElementIfMissing: boolean, batchRequest: BatchRequest): Promise<void> {
 			await Promise.all(Array.from(resourceElements).map(async (resourceElement: HTMLElement | SVGElement) => {
 				let resourceURL = resourceElement.getAttribute(attributeName);
 				if (resourceURL != null) {
@@ -470,7 +471,7 @@ function getProcessorHelperClass(utilInstance: Util) {
 			}));
 		}
 
-		async processImageSrcset(resourceURL: string, srcsetValue: SrcsetCandidate, resources: any, batchRequest: BatchRequest, resourceElement: Element): Promise<string> {
+		async processImageSrcset(resourceURL: string, srcsetValue: SrcsetCandidate, resources: InlineResources, batchRequest: BatchRequest, resourceElement: Element): Promise<string> {
 			const { content } = await batchRequest.addURL(resourceURL, { asBinary: true, expectedType: "image", referrerPolicy: getReferrerPolicy(resourceElement) });
 			const forbiddenPrefixFound = PREFIXES_FORBIDDEN_DATA_URI.filter(prefixDataURI => content.startsWith(prefixDataURI)).length;
 			if (forbiddenPrefixFound) {
@@ -561,7 +562,7 @@ function getProcessorHelperClass(utilInstance: Util) {
 			doc.querySelectorAll("link[rel*=stylesheet][rel*=alternate][title]").forEach(element => element.remove());
 		}
 
-		groupDuplicateFonts(stylesheets?: Stylesheets, fonts?: Map<any, any>, options?: any): void {
+		groupDuplicateFonts(stylesheets?: Stylesheets, fonts?: InlineFonts, options?: any): void {
 			if (options.usedFonts && options.usedFonts.length) {
 				const fontFaces: FontFaceInfo[] = [];
 				const scopeIds = new Map<Element | null, number>();
@@ -658,7 +659,7 @@ function getProcessorHelperClass(utilInstance: Util) {
 			}
 		}
 
-		async processFontFaceRule(ruleData: cssTree.Atrule, fontInfo: FontSource[], fontDeclarations: Map<any, any>, fontTests: Map<string, boolean>, stats: FontStats): Promise<boolean> {
+		async processFontFaceRule(ruleData: cssTree.Atrule, fontInfo: FontSource[], fontDeclarations: InlineFonts, fontTests: Map<string, boolean>, stats: FontStats): Promise<boolean> {
 			const removedNodes = [];
 			for (let node = ruleData.block.children.head; node; node = node.next) {
 				if (node.data.type == "Declaration" && node.data.property == "src") {

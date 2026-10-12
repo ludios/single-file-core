@@ -36,7 +36,7 @@ import { getNestedChildren } from "./../../modules/css-nested-rules.ts";
 import { decodeName } from "./../../modules/css-identifier.ts";
 import type { Atrule, CssNode, Declaration, FunctionNode, List, ListItem, Url } from "./../../vendor/css-tree.js";
 import type { SrcsetCandidate } from "./../../vendor/html-srcset-parser.js";
-import type { CssNodeProbe, Stylesheets } from "./../types.ts";
+import type { BinaryResource, CssNodeProbe, Resources, Stylesheets } from "./../types.ts";
 import type { FetchResponse, Util } from "./../util.ts";
 import type { BatchRequest } from "./../index.ts";
 
@@ -132,13 +132,13 @@ function getProcessorHelperCommonClass(utilInstance: Util, cssTreeInstance: CssT
 
 abstract class ProcessorHelperCommon {
 	// implemented by the subclasses in processor-helper.ts and processor-helper-inline.ts
-	abstract processAttribute(doc: Document, resourceElements: NodeListOf<Element>, attributeName: string, baseURI: string, options: any, expectedType: string, resources: any, removeElementIfMissing: boolean, batchRequest: BatchRequest): Promise<void>;
-	abstract processStyle(ruleData: CssNode, options: any, resources: any, batchRequest: BatchRequest): Promise<void>;
-	abstract processFont(resourceURL: string, urlNode: Url, originalResourceURL: string, baseURI: string, options: any, resources: any, batchRequest: BatchRequest): Promise<void>;
-	abstract processImageSrcset(resourceURL: string, srcsetValue: SrcsetCandidate, resources: any, batchRequest: BatchRequest, resourceElement: Element): Promise<string>;
-	abstract processFontFaceRule(ruleData: Atrule, fontInfo: FontSource[], fontResources: Map<any, any>, fontTests: Map<string, boolean>, stats: FontStats): Promise<boolean>;
+	abstract processAttribute(doc: Document, resourceElements: NodeListOf<Element>, attributeName: string, baseURI: string, options: any, expectedType: string, resources: Resources, removeElementIfMissing: boolean, batchRequest: BatchRequest): Promise<void>;
+	abstract processStyle(ruleData: CssNode, options: any, resources: Resources, batchRequest: BatchRequest): Promise<void>;
+	abstract processFont(resourceURL: string, urlNode: Url, originalResourceURL: string, baseURI: string, options: any, resources: Resources, batchRequest: BatchRequest): Promise<void>;
+	abstract processImageSrcset(resourceURL: string, srcsetValue: SrcsetCandidate, resources: Resources, batchRequest: BatchRequest, resourceElement: Element): Promise<string>;
+	abstract processFontFaceRule(ruleData: Atrule, fontInfo: FontSource[], fontResources: Resources["fonts"], fontTests: Map<string, boolean>, stats: FontStats): Promise<boolean>;
 
-	async processPageResources(doc: Document, baseURI: string, options: any, resources: any, batchRequest: BatchRequest): Promise<void> {
+	async processPageResources(doc: Document, baseURI: string, options: any, resources: Resources, batchRequest: BatchRequest): Promise<void> {
 		const processAttributeArgs: [string, string, boolean?][] = [
 			["link[href][rel*=\"icon\"]", "href", true],
 			["object[type=\"image/svg+xml\"], object[type=\"image/svg-xml\"], object[data*=\".svg\"]", "data"],
@@ -224,7 +224,7 @@ abstract class ProcessorHelperCommon {
 		}));
 	}
 
-	async processStylesheet(cssRules: List<CssNodeProbe>, baseURI: string, options: any, resources: any, batchRequest: BatchRequest, fontFaceInvalid = false): Promise<void> {
+	async processStylesheet(cssRules: List<CssNodeProbe>, baseURI: string, options: any, resources: Resources, batchRequest: BatchRequest, fontFaceInvalid = false): Promise<void> {
 		const promises = [];
 		const removedRules = [];
 		const processorHelper = this;
@@ -270,7 +270,7 @@ abstract class ProcessorHelperCommon {
 		}
 	}
 
-	async processSrcset(resourceElements: NodeListOf<Element>, baseURI: string, options: any, resources: any, batchRequest: BatchRequest): Promise<void> {
+	async processSrcset(resourceElements: NodeListOf<Element>, baseURI: string, options: any, resources: Resources, batchRequest: BatchRequest): Promise<void> {
 		await Promise.all(Array.from(resourceElements).map(async resourceElement => {
 			const originSrcset = resourceElement.getAttribute("srcset");
 			const srcset = util.parseSrcset(originSrcset);
@@ -472,7 +472,7 @@ abstract class ProcessorHelperCommon {
 		});
 	}
 
-	async removeAlternativeFonts(doc: Document, stylesheets: Stylesheets, fonts: Map<any, any>, fontTests: Map<string, boolean>): Promise<FontStats> {
+	async removeAlternativeFonts(doc: Document, stylesheets: Stylesheets, fonts: Resources["fonts"], fontTests: Map<string, boolean>): Promise<FontStats> {
 		const fontsDetails = this.createFontsDetailsInfo();
 		const stats = { rules: { processed: 0, discarded: 0 }, fonts: { processed: 0, discarded: 0 } };
 		const ruleScopes = new Map<Atrule, Element>();
@@ -533,7 +533,7 @@ abstract class ProcessorHelperCommon {
 		fontsDetails.layers.forEach(layerFontsDetails => this.markRepeatedFontFaceRules(layerFontsDetails, ruleScopes, scopeIds));
 	}
 
-	async processFontFaceRules(cssRules: List<CssNode>, sheetIndex: number, fontsDetails: FontsDetails, fonts: Map<any, any>, fontTests: Map<string, boolean>, stats: FontStats): Promise<void> {
+	async processFontFaceRules(cssRules: List<CssNode>, sheetIndex: number, fontsDetails: FontsDetails, fonts: Resources["fonts"], fontTests: Map<string, boolean>, stats: FontStats): Promise<void> {
 		const removedRules = [];
 		let mediaIndex = 0, supportsIndex = 0, layerIndex = 0;
 		for (let cssRule = cssRules.head; cssRule; cssRule = cssRule.next) {
@@ -668,7 +668,7 @@ abstract class ProcessorHelperCommon {
 	}
 }
 
-function processFontDetails(fontsDetails: FontsDetails, fontResources?: Map<any, any>): void {
+function processFontDetails(fontsDetails: FontsDetails, fontResources?: Resources["fonts"]): void {
 	fontsDetails.fonts.forEach((fontInfo, fontKey) => {
 		fontsDetails.fonts.set(fontKey, fontInfo.map(({ src }) => {
 			const fontFormatMatch = src.match(REGEXP_FONT_FORMAT_VALUE);
@@ -704,7 +704,8 @@ function processFontDetails(fontsDetails: FontsDetails, fontResources?: Map<any,
 				}
 			}
 			if (fontResources) {
-				const fontResource = Array.from(fontResources.values()).find(info => info.name == fontUrl);
+				// inline fonts store source URLs without resource metadata
+				const fontResource = [...fontResources.values()].find((info): info is BinaryResource => !Array.isArray(info) && info.name == fontUrl);
 				return { src, fontUrl, format: fontFormat, tech: fontTech, contentType: fontResource && fontResource.contentType };
 			} else {
 				return { src, fontUrl, format: fontFormat, tech: fontTech };
