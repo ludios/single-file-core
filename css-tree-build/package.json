@@ -2,7 +2,7 @@
 	"name": "single-file-core-css-tree-build",
 	"private": true,
 	"type": "module",
-	"description": "Rebuilds ../vendor/css-tree.js from the css-tree sources with the 16MB token-offset fix",
+	"description": "Rebuilds ../vendor/css-tree.js from the css-tree sources with the patches build.js lists",
 	"scripts": {
 		"build": "node build.js"
 	},

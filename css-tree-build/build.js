@@ -42,7 +42,7 @@ const PATCHES = [
 		name: "nested rule whose selector starts like a declaration",
 		file: /[/\\]css-tree[/\\].*[/\\]syntax[/\\]node[/\\]Block\.js$/,
 		replacements: [
-			["    Function,\n    AtKeyword,\n", "    AtKeyword,\n", 1],
+			["import {\n    WhiteSpace,\n", "import { isCustomProperty } from '../../utils/names.js';\nimport {\n    WhiteSpace,\n", 1],
 			[
 				`    // If next token is colon, we need to look further ahead to distinguish
     // between property declarations (p: value) and pseudo-class selectors (p:hover)
@@ -90,7 +90,7 @@ const PATCHES = [
     // always a declaration. So the tokens after the colon are scanned at the current nesting level
     // for what comes first: a '{' (a rule) or a ';' / the end of the enclosing block (a declaration)
     if (nextTokenType === Colon) {
-        if (this.source.startsWith('--', this.tokenStart)) {
+        if (isCustomProperty(this.source, this.tokenStart)) {
             return false;
         }
 
@@ -133,6 +133,14 @@ const PATCHES = [
 				1
 			]
 		]
+	},
+	{
+		name: "nested rules inside a nested conditional at-rule",
+		file: /[/\\]css-tree[/\\].*[/\\]syntax[/\\]atrule[/\\](supports|container|scope|starting-style)\.js$/,
+		files: 4,
+		replacements: [
+			["        block(nested = false) {\n            return this.Block(nested);", "        block(nested = false, { allowNestedRules = false } = {}) {\n            return this.Block(nested, { allowNestedRules });", 1]
+		]
 	}
 ];
 
@@ -150,7 +158,7 @@ function applyPatch(patch, source) {
 const patchPlugin = {
 	name: "patch-css-tree",
 	setup(build) {
-		const applied = new Set();
+		const applied = new Map(); // patch → number of files it was applied to
 		const patchesByFile = new Map();
 		for (const patch of PATCHES) {
 			patchesByFile.set(patch.file.source, (patchesByFile.get(patch.file.source) || []).concat(patch));
@@ -159,7 +167,7 @@ const patchPlugin = {
 			build.onLoad({ filter: new RegExp(source) }, args => {
 				let contents = readFileSync(args.path, "utf8");
 				for (const patch of patches) {
-					applied.add(patch);
+					applied.set(patch, (applied.get(patch) || 0) + 1);
 					contents = applyPatch(patch, contents);
 				}
 				return { contents, loader: "js" };
@@ -167,8 +175,9 @@ const patchPlugin = {
 		}
 		build.onEnd(() => {
 			for (const patch of PATCHES) {
-				if (!applied.has(patch)) {
-					throw new Error(`${patch.file} was not loaded — the ${patch.name} patch was not applied`);
+				const expected = patch.files || 1;
+				if ((applied.get(patch) || 0) != expected) {
+					throw new Error(`${patch.file} matched ${applied.get(patch) || 0} file(s), expected ${expected} — the ${patch.name} patch was not applied everywhere`);
 				}
 			}
 		});
@@ -183,8 +192,10 @@ const banner = [
 	"// buffer never shrinks, so every later parse was paying for the largest source),",
 	"// with url() decoding keeping an escaped whitespace at the end of the value",
 	"// (the decoder trimmed it and lost everything before the escape),",
-	"// and with a nested rule whose selector starts like a declaration, em :not(.a), a:is(.b) {",
-	"// or em::before {, read as a rule (the parser gave up after 15 tokens and read a declaration)",
+	"// with a nested rule whose selector starts like a declaration, em :not(.a), a:is(.b) {",
+	"// or em::before {, read as a rule (the parser looked 15 tokens ahead for the {, and only",
+	"// past an identifier or a function), and with the rules nested in a @supports, @container,",
+	"// @scope or @starting-style inside a style rule read as rules (they were read as declarations)",
 	"",
 	"/*",
 	readFileSync(licensePath, "utf8").trim().split("\n").map(line => (" * " + line).trimEnd()).join("\n"),

@@ -129,6 +129,9 @@ const nesting: Case[] = [
 	{ name: "NE-dropped-rule-splits-nothing an invalid selector between declarations", html: page("p{color:blue}#t{color:green;.x:bogus{}color:red;color:revert-rule}", T) },
 	{ name: "NE-nested-pseudo-element a nested rule with a pseudo-element selector", html: page(".c{b::before{content:\"x\";color:green}}b::before{color:red}", "<p id=\"t\" class=\"c\">t<b>u</b></p>") },
 	{ name: "NE-nested-pseudo-element a pseudo-element of a descendant", html: page(".c{b ::before{content:\"x\"}}", "<p id=\"t\" class=\"c\"><b><i>u</i></b></p>") },
+	{ name: "NE-nested-conditional-rule a rule in a @supports nested in a style rule", html: page(".c{@supports (display:grid){b ::before{content:\"x\"}}}", "<p id=\"t\" class=\"c\"><b><i>u</i></b></p>") },
+	{ name: "NE-nested-conditional-rule a rule in a @container nested in a style rule", html: page(".c{container-type:inline-size;@container (width > 0px){b ::before{content:\"x\"}}}", "<p id=\"t\" class=\"c\"><b><i>u</i></b></p>") },
+	{ name: "NE-nested-conditional-rule a rule in a @scope nested in a style rule", html: page(".c{@scope (b){i ::before{content:\"x\"}}}", "<p id=\"t\" class=\"c\"><b><i><u>u</u></i></b></p>") },
 ];
 
 const layers: Case[] = [

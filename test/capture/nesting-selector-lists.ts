@@ -134,7 +134,7 @@ const cases = [
 		removed: []
 	},
 	{
-		label: "a nested rule starting with a type selector and a pseudo-class, which css-tree reads as a declaration, is a rule",
+		label: "a nested rule starting with a type selector and a pseudo-class, which looks like a declaration, is a rule",
 		css: "#absent, .nav { a:hover { color: red } span:hover { color: blue } }",
 		body: "<div class=\"nav\"><a>t</a></div>",
 		kept: ["#absent,.nav{a:hover{color:red}}"],

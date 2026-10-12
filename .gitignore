@@ -5,3 +5,5 @@
 !/test/capture/
 !/test/run.ts
 !/test/cascade/
+/css-tree-build/pnpm-lock.yaml
+/css-tree-build/pnpm-workspace.yaml

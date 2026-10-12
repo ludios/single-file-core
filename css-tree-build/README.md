@@ -2,10 +2,10 @@
 
 [`../vendor/css-tree.js`](../vendor/css-tree.js) is a custom build of
 [@eslint/css-tree](https://www.npmjs.com/package/@eslint/css-tree), the ESLint
-fork of [css-tree](https://www.npmjs.com/package/css-tree), with four patches
+fork of [css-tree](https://www.npmjs.com/package/css-tree), with five patches
 applied to the npm sources. The fork is installed under the `css-tree` alias in
 `package.json`. It is maintained where upstream is not, and it parses nested
-rules that upstream 3.2.1 kept as raw text, but it still carries the four
+rules that upstream 3.2.1 kept as raw text, but it still carries the five
 defects below.
 
 `lib/tokenizer/TokenStream.js`: the token offset field is widened from 24 to
@@ -56,6 +56,15 @@ block is the whole value) or `;` or the end of the block (a declaration). This
 is the rewrite pending upstream as https://github.com/eslint/csstree/pull/159,
 for https://github.com/eslint/csstree/issues/158; the patch goes once it merges.
 
+`lib/syntax/atrule/supports.js`, `container.js`, `scope.js` and
+`starting-style.js`: the `block()` hooks of these at-rules call
+`this.Block(nested)` without the `allowNestedRules` option that `media.js` and
+`layer.js` pass on, so inside a style rule, `.c { @supports (display: grid) {
+em :not(.a) { … } .a { … } } }`, every item of their block was read as a
+declaration, or kept as raw text where that failed, although a nested
+conditional rule holds rules as well as declarations. The patch passes the
+option on as `media.js` does. Not reported upstream yet.
+
 This directory rebuilds the file deterministically. All dependencies are
 pinned to exact versions by `package.json` and `package-lock.json`:
 
@@ -80,7 +89,8 @@ the patch. The plugin registers one `onLoad` per patched FILE and applies
 every patch for that file in it, because esbuild stops at the first `onLoad`
 whose filter matches: two handlers on one file would silently drop the second
 patch. The same guard catches that too, and did when the second
-`TokenStream.js` patch was added.
+`TokenStream.js` patch was added. A patch for several files says how many it
+expects (`files`), so that a file renamed by an update fails the build too.
 
 ## Updating css-tree
 
@@ -89,7 +99,8 @@ patch. The same guard catches that too, and did when the second
 2. Run `npm run build`. If the build fails because a patched file changed,
    review that patch in `build.js` against the new sources (or drop it once
    upstream has the fix: wider token offsets, the bounded balance fill, the
-   `url()` decoding, or the nested rule read as a declaration).
+   `url()` decoding, the nested rule read as a declaration, or the at-rule
+   hooks dropping the nested-rules option).
 3. Commit the regenerated `../vendor/css-tree.js` and `../vendor/css-tree.d.ts`
    together with the changes in this directory.
 
