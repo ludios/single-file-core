@@ -87,6 +87,9 @@ const INVOKABLE_ELEMENTS_SELECTOR = "[popover][id], dialog[id]";
 const INVOKER_ATTRIBUTE_NAMES = ["popovertarget", "commandfor"];
 const INVOKERS_SELECTOR = INVOKER_ATTRIBUTE_NAMES.map(attributeName => "[" + attributeName + "]").join(",");
 const IGNORED_TAG_NAMES = ["SCRIPT", "NOSCRIPT", "META", "LINK", "TEMPLATE"];
+// the properties by which a box of no size that shows nothing still acts on the page: as the anchor
+// of positioned elements, or as a step of a counter the text shows
+const BOX_EFFECT_PROPERTIES = ["anchor-name", "counter-increment", "counter-reset", "counter-set"];
 const ROOT_PSEUDO_ELEMENT_NAMES = [":before", ":after"];
 const BLOCK_CONTAINER_DISPLAY_VALUES = ["block", "flow-root", "list-item", "inline-block", "table-cell", "table-caption"];
 const REGEXP_SIMPLE_QUOTES_STRING = /^'(.*?)'$/;
@@ -1239,14 +1242,15 @@ function testHiddenElement(element: Element, computedStyle: CSSStyleDeclaration)
 		const position = computedStyle.getPropertyValue("position");
 		const tagName = element.tagName && element.tagName.toUpperCase();
 		hidden = display == "none" || (visibility == "hidden" && tagName == "IFRAME");
-		// an invisible element is hidden when its box takes no room, which a box of no size does only
-		// out of the flow: in it, an empty inline-block holds its line open, a block takes its margins
-		// and those of its children collapsing through it, a flex or grid item its gap, and a box scaled
-		// to nothing its layout size; an element with display: contents has no box: its opacity applies
-		// to nothing, and its visibility is inherited by its children, which are tested on their own boxes
+		// an invisible element is hidden when its box takes no room and acts on nothing, which a box of
+		// no size does when absolutely or fixed positioned: in the flow, an empty inline-block holds its
+		// line open, a block takes its margins and those of its children collapsing through it, a flex or
+		// grid item its gap, a float its margins, and a box scaled to nothing its layout size; an element
+		// with display: contents has no box: its opacity applies to nothing, and its visibility is
+		// inherited by its children, which are tested on their own boxes
 		if (!hidden && display != "contents" && (position == "absolute" || position == "fixed") && (opacity == "0" || visibility == "hidden") && element.getBoundingClientRect) {
 			const boundingRect = element.getBoundingClientRect();
-			hidden = !boundingRect.width && !boundingRect.height;
+			hidden = !boundingRect.width && !boundingRect.height && BOX_EFFECT_PROPERTIES.every(property => ["none", ""].includes(computedStyle.getPropertyValue(property)));
 		}
 	}
 	return Boolean(hidden);

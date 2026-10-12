@@ -455,10 +455,11 @@ Proximity is compared after specificity and before order; unscoped rules have in
 - **SC-limit-excluded** `@scope (.a) to (.b) { … }`: the limit element and its descendants are out of scope:
   `span { color: green } @scope (.a) to (.b) { span { color: red } }` on `.a > .b > span#t` → green; the
   `.b` element itself too. `to (.b > *)` makes `.b` in scope and its children out. [C155]
-- **SC-limit-as-amp** Only the subject of a scoped rule has to be in scope, so `&` in a nested rule may stand for
-  a limit element: `@scope (.b) to (.c) { :scope .c { & + .a { color: green } } } .a { color: red }` on
-  `.b > .c + .a#t` → green, although `:scope .c` matches nothing in scope. A pruner that drops the parent as
-  unmatched loses the nested rule. [C155]
+- **SC-amp-out-of-scope** Only the subject of a scoped rule has to be in scope, so `&` in a nested rule may stand for
+  an element out of scope: a limit element, `@scope (.b) to (.c) { :scope .c { & + .a { color: green } } } .a { color: red }`
+  on `.b > .c + .a#t` → green, or one outside the root, `@scope (.b) { .p:has(> :scope) { & .x { color: green } } } .x { color: red }`
+  on `.p > .b > .x#t` → green, although the parent matches nothing in scope either way. A pruner that drops the
+  parent as unmatched loses the nested rule. [C155]
 - **SC-to-scope-empty** `<scope-end>` selectors are relative to the root like scoped rules, so `to (.a)` means
   `:scope .a` and never matches the root itself (`@scope (.a) to (.a) { span { color: green } } span { color: red }`
   → green), but `to (:scope)` does match the root and empties the scope: `@scope (.a) to (:scope) { … }`

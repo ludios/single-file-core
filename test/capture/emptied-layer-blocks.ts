@@ -11,8 +11,9 @@ const PAGE_URL = "https://example.com/page.html";
 // and applied a's rules over b's. Blue live, red saved in Chromium. An emptied named block is now
 // left in place as `@layer a {}`, which is all a block does for the order once it is empty. It stays
 // a block rather than becoming the statement `@layer a;`, which is invalid nested in a style rule,
-// where Chrome ignores it, and which would make an @import or @namespace after it valid. An
-// anonymous layer cannot be named again, so an emptied one is still removed.
+// where Chrome ignores it. A style rule matching nothing and a @scope matching no root are kept for
+// the named block they hold, since Chrome places its layer whatever they match. An anonymous layer
+// cannot be named again, so an emptied one is still removed.
 const cases = [
 	{
 		label: "an emptied named layer stays an empty block that keeps its place",
@@ -41,6 +42,20 @@ const cases = [
 		body: "<p class=\"a\">t</p>",
 		kept: [".a{@layer x{}}@layer y{p{color:blue}}@layer x{}"],
 		removed: [".absent", "red"]
+	},
+	{
+		label: "a named layer nested in a rule matching nothing keeps its place",
+		css: ".absent { @layer x { p { color: red } } } @layer y { p { color: blue } } @layer x { p { color: red } }",
+		body: "<p>t</p>",
+		kept: [".absent{@layer x{}}@layer y{p{color:blue}}@layer x{}"],
+		removed: ["red"]
+	},
+	{
+		label: "a named layer in a @scope matching nothing keeps its place",
+		css: "@scope (.absent) { @layer x { p { color: red } } } @layer y { p { color: blue } } @layer x { p { color: red } }",
+		body: "<p>t</p>",
+		kept: ["@scope (.absent){@layer x{}}@layer y{p{color:blue}}@layer x{}"],
+		removed: ["red"]
 	},
 	{
 		label: "an emptied layer inside a conditional group keeps the group",

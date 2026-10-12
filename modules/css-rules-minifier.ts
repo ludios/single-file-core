@@ -95,7 +95,7 @@ const CONTEXT_KEY_SEPARATOR = "|";
 const REVERT_RULE_KEYWORD = "revert-rule";
 const REVERT_LAYER_KEYWORDS = ["revert-layer", REVERT_RULE_KEYWORD];
 const REVERT_LAYER_TEST = /(^|[^-\w])revert-(layer|rule)([^-\w]|$)/i;
-const SCOPE_AT_RULE_TEST = /@scope\b/i;
+const SCOPE_OR_NAMED_LAYER_TEST = /@scope\b|@layer\s+[^\s{;]/i;
 const NAMESPACE_AT_RULE_NAME = "namespace";
 const URL_TYPE = "Url";
 const STRING_TYPE = "String";
@@ -553,9 +553,8 @@ function minifyLayerRule(ruleData: cssTree.Atrule, cssRule: cssTree.ListItem<css
 }
 
 // Whether an at-rule emptied of its rules still does something: a named @layer block, `@layer a {}`,
-// places a in the layer order where it stands. The statement `@layer a;` would too, but is invalid
-// nested in a style rule, and an @import or @namespace the browser ignored after the block would
-// become valid after it. An anonymous layer cannot be named again, so its emptied block goes.
+// places a in the layer order where it stands, and stays a block since the statement `@layer a;` is
+// invalid nested in a style rule. An anonymous layer cannot be named again, so its emptied block goes.
 function isNamedLayerRule(ruleData: cssTree.Atrule): boolean {
 	return decodeName(ruleData.name) === LAYER_NAME && hasChildNodes(ruleData.prelude);
 }
@@ -580,6 +579,7 @@ function minifyScopeRule(ruleData: cssTree.Atrule, cssRule: cssTree.ListItem<css
 		}
 	}
 	if (!scopeContext) {
+		// an invalid prelude drops the whole @scope, as in the browser
 		docContext.stats.discarded++;
 		removedRules.add(cssRule);
 		return;
@@ -621,10 +621,9 @@ function buildScopeContext(parsedPrelude: ScopePrelude, processingContext: Proce
 	if (!rootElements.length && (unmodelled || includeAnalysis.hasNestedUnqueryablePseudoClass || processingContext.hasNestedUnqueryablePseudoClass)) {
 		rootElements = scopeStack.length ? Array.from(scopeStack[scopeStack.length - 1].rootElements) : getDefaultScopeRoots(docContext);
 	}
+	// a @scope whose prelude matches no root is walked all the same: its rules match nothing, and a
+	// named @layer block in it still places its layer in the order
 	const uniqueRoots = Array.from(new Set(rootElements.filter(Boolean)));
-	if (!uniqueRoots.length) {
-		return null;
-	}
 	const boundaryElements = collectScopeBoundaryElements(excludeSelectors, uniqueRoots, docContext, processingContext.hasDefaultNamespace);
 	return {
 		id: docContext.scopeIdCounter++,
@@ -650,10 +649,8 @@ function collectScopeRootElements(includeSelectors: ScopePreludeSelector[], proc
 	const roots: Set<Element> = new Set();
 	includeSelectors.forEach(selectorInfo => {
 		const nestedSelector = getNestedSelector(selectorInfo, ancestorsSelectors, Boolean(scopeStack.length), docContext);
-		const selectorText = sanitizeSelector(nestedSelector === null ? selectorInfo : nestedSelector, docContext);
-		const matchedNodes = scopeStack.length
-			? matchElementsInScope(getScopedSelectorText(selectorText, docContext), scopeStack)
-			: querySelectorAll(docContext.doc, selectorText);
+		const selectorText = getMatchedSelectorText(selectorInfo, nestedSelector, scopeStack, false, docContext);
+		const matchedNodes = scopeStack.length ? matchElementsInScope(selectorText, scopeStack) : querySelectorAll(docContext.doc, selectorText);
 		filterElementsByScopes(matchedNodes, scopeStack).forEach(match => roots.add(match));
 	});
 	return Array.from(roots);
@@ -749,15 +746,23 @@ function minifyStylesheetRule(ruleData: cssTree.Rule, cssRule: cssTree.ListItem<
 		return;
 	}
 	expandRawCssRules(ruleData);
-	const removedSelectors = getRemovableSelectors(ruleData, processSelectors(ruleData, processingContext, docContext), docContext);
-	const wasDiscarded = removeUnmatchedSelectors(ruleData, removedSelectors, removedRules, cssRule, docContext);
+	const unmatchedSelectors = processSelectors(ruleData, processingContext, docContext);
+	const appliesToNothing = unmatchedSelectors.length === ruleData.prelude.children.size;
+	const scoped = Boolean(processingContext.scopeStack && processingContext.scopeStack.length);
+	const wasDiscarded = removeUnmatchedSelectors(ruleData, getRemovableSelectors(ruleData, unmatchedSelectors, scoped, docContext), removedRules, cssRule, docContext);
 	if (!wasDiscarded && hasChildNodes(ruleData.block)) {
+		if (appliesToNothing) {
+			// the rule stays for the rules nested in it
+			removeDeclarations(ruleData.block.children);
+		}
 		processNestedRules(ruleData, stylesheets, processingContext, docContext);
 	}
 }
 
+// Matches the selectors of a rule and registers what they match; returns the selectors that match
+// nothing, which the rule may still need (see getRemovableSelectors).
 function processSelectors(ruleData: cssTree.Rule, processingContext: ProcessingContext, docContext: DocContext): SelectorItem[] {
-	const removedSelectors = [];
+	const unmatchedSelectors = [];
 	const { ancestorsSelectors, scopeStack } = processingContext;
 	for (let selector = ruleData.prelude.children.head, selectorIndex = 0; selector; selector = selector.next, selectorIndex++) {
 		const analysis = analyzeSelector(selector.data, processingContext.hasDefaultNamespace);
@@ -784,52 +789,50 @@ function processSelectors(ruleData: cssTree.Rule, processingContext: ProcessingC
 			} else {
 				updateMatchingSelectors(matchedElements, selector, docContext);
 			}
-		} else if (!hasNestedUnqueryablePseudoClass && !anchorsNestedRules(ruleData, selectorText, scopeStack)) {
-			removedSelectors.push(selector);
+		} else if (!hasNestedUnqueryablePseudoClass) {
+			unmatchedSelectors.push(selector);
 		}
 	}
-	return removedSelectors;
+	return unmatchedSelectors;
 }
 
-// Whether a selector of a scoped rule that matches nothing in scope is still needed by the rules
-// nested in it, where & stands for it: only the subject of a nested rule has to be in scope, so
-// `:scope .c { & + .a {} }` applies to the sibling of a limit element that `:scope .c` matches. The
-// selector is kept when it matches anything under a root of the scope, in scope or not.
-function anchorsNestedRules(ruleData: cssTree.Rule, selectorText: string, scopeStack: ScopeContext[]): boolean {
-	if (!(scopeStack && scopeStack.length) || !hasNestedRules(ruleData)) {
-		return false;
+// The unmatched selectors a rule can lose, all of them unless rules are nested in it, where & stands
+// for the whole list. Inside @scope it loses none: & may stand for an element out of scope, a limit
+// element or one outside the root, since only the subject of a nested rule has to be in scope, so
+// `:scope .c { & + .a {} }` applies to the sibling of a limit element. Losing them all, it keeps them
+// when it holds a @scope or a named @layer block, which act whatever the rule matches; the declarations
+// of a rule kept for its nested rules go (see minifyStylesheetRule). Otherwise it keeps the unmatched
+// selectors more specific than any matched one, since & weighs the most specific selector of the list.
+function getRemovableSelectors(ruleData: cssTree.Rule, unmatchedSelectors: SelectorItem[], scoped: boolean, docContext: DocContext): SelectorItem[] {
+	if (!unmatchedSelectors.length || !hasNestedRules(ruleData)) {
+		return unmatchedSelectors;
 	}
-	const { rootElements } = scopeStack[scopeStack.length - 1];
-	return Array.from(rootElements).some(root => matchSelectorWithinRoot(root, selectorText).length > 0);
-}
-
-// The unmatched selectors a rule can lose: none when they are all of them and the rule holds a
-// @scope, whose rules Chrome may apply whatever the rule matches (see buildScopeContext).
-function getRemovableSelectors(ruleData: cssTree.Rule, removedSelectors: SelectorItem[], docContext: DocContext): SelectorItem[] {
-	if (removedSelectors.length === ruleData.prelude.children.size && holdsScope(ruleData)) {
+	if (scoped) {
 		return [];
 	}
-	if (!removedSelectors.length || removedSelectors.length === ruleData.prelude.children.size || !hasNestedRules(ruleData)) {
-		return removedSelectors;
+	if (unmatchedSelectors.length === ruleData.prelude.children.size) {
+		return holdsScopeOrNamedLayer(ruleData) ? [] : unmatchedSelectors;
 	}
-	const removedSet = new Set(removedSelectors);
+	const unmatchedSet = new Set(unmatchedSelectors);
 	let keptSpecificity = { a: 0, b: 0, c: 0 };
 	for (let selector = ruleData.prelude.children.head; selector; selector = selector.next) {
-		if (!removedSet.has(selector) && !hasPseudoElement(selector.data)) {
+		if (!unmatchedSet.has(selector) && !hasPseudoElement(selector.data)) {
 			const { specificity } = docContext.selectorData.get(selector);
 			if (compareSpecificities(specificity, keptSpecificity) > 0) {
 				keptSpecificity = specificity;
 			}
 		}
 	}
-	return removedSelectors.filter(selector => compareSpecificities(docContext.selectorData.get(selector).specificity, keptSpecificity) <= 0);
+	return unmatchedSelectors.filter(selector => compareSpecificities(docContext.selectorData.get(selector).specificity, keptSpecificity) <= 0);
 }
 
-// Whether a @scope is nested in the rule at any depth, including in the raw text of the rules
-// css-tree leaves unparsed until the pass reaches them.
-function holdsScope(ruleData: cssTree.Rule): boolean {
-	return ruleData.block.children.some(node => node.type !== DECLARATION_TYPE) &&
-		Boolean(cssTree.find(ruleData.block, node => (node.type === AT_RULE_TYPE && decodeName(node.name) === SCOPE_NAME) || (node.type === RAW_TYPE && holdsBlock(node.value) && SCOPE_AT_RULE_TEST.test(node.value))));
+// Whether a @scope or a named @layer block is nested in the rule at any depth, including in the raw
+// text of the rules css-tree leaves unparsed until the pass reaches them: Chrome may apply the rules
+// of the @scope whatever the rule matches (see buildScopeContext), and the block places its layer.
+function holdsScopeOrNamedLayer(ruleData: cssTree.Rule): boolean {
+	return Boolean(cssTree.find(ruleData.block, node =>
+		(node.type === AT_RULE_TYPE && Boolean(node.block) && (decodeName(node.name) === SCOPE_NAME || isNamedLayerRule(node as cssTree.Atrule))) ||
+		(node.type === RAW_TYPE && holdsBlock(node.value) && SCOPE_OR_NAMED_LAYER_TEST.test(node.value))));
 }
 
 function hasNestedRules(ruleData: cssTree.Rule): boolean {
@@ -1207,7 +1210,7 @@ function getConditionalStackForSelector(selector: SelectorItem | undefined, docC
 
 // The text a selector is matched by: the nested form when the rule is nested, anchored at the scope
 // root inside @scope, where a selector starting with a combinator is relative to the root.
-function getMatchedSelectorText(selector: SelectorItem, nestedSelector: SelectorRef | null, scopeStack: ScopeContext[], relativeToScope: boolean, docContext: DocContext): string {
+function getMatchedSelectorText(selector: SelectorRef, nestedSelector: SelectorRef | null, scopeStack: ScopeContext[], relativeToScope: boolean, docContext: DocContext): string {
 	const selectorText = sanitizeSelector(nestedSelector === null ? selector : nestedSelector, docContext);
 	if (relativeToScope) {
 		return SCOPE_PSEUDO_CLASS + selectorText;
@@ -1593,6 +1596,15 @@ function removeStylesheetEmptyRules(cssRules: cssTree.List<cssTree.CssNode>, doc
 		}
 	}
 	removeRules(cssRules, removedRules, docContext);
+}
+
+function removeDeclarations(cssRules: cssTree.List<cssTree.CssNode>): void {
+	for (let cssRule = cssRules.head, next; cssRule; cssRule = next) {
+		next = cssRule.next;
+		if (cssRule.data.type === DECLARATION_TYPE) {
+			cssRules.remove(cssRule);
+		}
+	}
 }
 
 // Removes the rules of a block, except that a rule between two declarations becomes an empty rule when
