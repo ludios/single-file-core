@@ -5,8 +5,10 @@ import { stripTypes } from "../../strip-types.js";
 // while deferred content loads, so that what the page reads from them cannot change what it shows,
 // and gives them back when the loading ends. The indexedDB branch of the end handler tested whether
 // the saved copy was missing rather than present, so indexedDB stayed blocked once a capture was
-// over, and a page that was never blocked lost it to undefined. In a browser, both are accessors
-// of the window itself, which is how the stubs below define them.
+// over, and a page that was never blocked lost it to undefined. Both branches also tested the
+// saved copy for truth, which a storage the browser gives as null fails: Firefox does with
+// dom.storage.enabled or dom.indexedDB.enabled off, and the storage then stayed blocked. In a
+// browser, both are accessors of the window itself, which is how the stubs below define them.
 
 const BLOCK_STORAGE_START_EVENT = "single-file-block-storage-start";
 const BLOCK_STORAGE_END_EVENT = "single-file-block-storage-end";
@@ -15,22 +17,22 @@ const STORAGE_NAMES = ["localStorage", "indexedDB"];
 
 let failed = false;
 
-const storages = installStubs();
+installStubs();
 new Function(stripTypes(await Deno.readTextFile(HOOK_PATH)))();
 
-for (const capture of ["first", "second"]) {
-	dispatch(BLOCK_STORAGE_START_EVENT);
-	STORAGE_NAMES.forEach(name => check(`${name} throws while the ${capture} capture loads deferred content`, read(name), "blocked"));
+for (const page of ["a page", "a page whose storages are null"]) {
+	const storages = setStorages(page == "a page" ? name => ({ toString: () => "the " + name + " of the page" }) : () => null);
+	for (const capture of ["first", "second"]) {
+		dispatch(BLOCK_STORAGE_START_EVENT);
+		STORAGE_NAMES.forEach(name => check(`on ${page}, ${name} throws while the ${capture} capture loads deferred content`, read(name), "blocked"));
+		dispatch(BLOCK_STORAGE_END_EVENT);
+		STORAGE_NAMES.forEach(name => {
+			check(`on ${page}, ${name} is given back when the ${capture} capture is done`, read(name), storages[name]);
+			check(`on ${page}, the saved ${name} is gone from the window after the ${capture} capture`, `_singleFile_${name}` in globalThis, false);
+		});
+	}
 	dispatch(BLOCK_STORAGE_END_EVENT);
-	STORAGE_NAMES.forEach(name => {
-		check(`${name} is given back when the ${capture} capture is done`, read(name), storages[name]);
-		check(`the saved ${name} is gone from the window after the ${capture} capture`, `_singleFile_${name}` in globalThis, false);
-	});
-}
-
-{
-	dispatch(BLOCK_STORAGE_END_EVENT);
-	STORAGE_NAMES.forEach(name => check(`an end without a start leaves ${name} as it was`, read(name), storages[name]));
+	STORAGE_NAMES.forEach(name => check(`on ${page}, an end without a start leaves ${name} as it was`, read(name), storages[name]));
 }
 
 console.log(failed ? "\nsome checks FAILED" : "\nall checks passed");
@@ -60,19 +62,24 @@ function check(label: string, actual: any, expected: any): void {
 }
 
 /**
- * Installs what the hook touches while it installs itself, and the two storages.
+ * Gives the window the two storages, as accessors of its own, the way a browser does.
  *
- * @returns the object each storage name gives the page when nothing blocks it
+ * @param getStorage gives the object the page gets for a storage name
+ * @returns that object for each storage name
  */
-function installStubs(): Record<string, object> {
-	globalThis.document = new globalThis.EventTarget() as any;
-	globalThis.CSSStyleSheet = class CSSStyleSheet { } as any;
-	globalThis.Element = class Element { } as any;
+function setStorages(getStorage: (name: string) => object): Record<string, object> {
 	const storages = {};
 	STORAGE_NAMES.forEach(name => {
-		const storage = { toString: () => "the " + name + " of the page" };
+		const storage = getStorage(name);
 		storages[name] = storage;
 		Object.defineProperty(globalThis, name, { get: () => storage, configurable: true, enumerable: true });
 	});
 	return storages;
+}
+
+// what the hook touches while it installs itself
+function installStubs(): void {
+	globalThis.document = new globalThis.EventTarget() as any;
+	globalThis.CSSStyleSheet = class CSSStyleSheet { } as any;
+	globalThis.Element = class Element { } as any;
 }

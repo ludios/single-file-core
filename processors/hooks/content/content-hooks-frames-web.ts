@@ -248,23 +248,23 @@
 	}
 
 	function onBlockStorageStart(): void {
-		if (!globalThis._singleFile_localStorage) {
+		if (!("_singleFile_localStorage" in globalThis)) {
 			globalThis._singleFile_localStorage = globalThis.localStorage;
 			globalThis.__defineGetter__("localStorage", () => { throw new Error("localStorage temporary blocked by SingleFile"); });
 		}
-		if (!globalThis._singleFile_indexedDB) {
+		if (!("_singleFile_indexedDB" in globalThis)) {
 			globalThis._singleFile_indexedDB = globalThis.indexedDB;
 			globalThis.__defineGetter__("indexedDB", () => { throw new Error("indexedDB temporary blocked by SingleFile"); });
 		}
 	}
 
 	function onBlockStorageEnd(): void {
-		if (globalThis._singleFile_localStorage) {
+		if ("_singleFile_localStorage" in globalThis) {
 			delete globalThis.localStorage;
 			globalThis.localStorage = globalThis._singleFile_localStorage;
 			delete globalThis._singleFile_localStorage;
 		}
-		if (globalThis._singleFile_indexedDB) {
+		if ("_singleFile_indexedDB" in globalThis) {
 			delete globalThis.indexedDB;
 			globalThis.indexedDB = globalThis._singleFile_indexedDB;
 			delete globalThis._singleFile_indexedDB;
