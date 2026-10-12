@@ -4,7 +4,7 @@
 // element that renders, a hash of its whole computed style and of the computed styles of its
 // pseudo-elements, and its box, so that a declaration the capture dropped or a selector it broke
 // shows up as a different hash. Elements are matched between the two pages by an attribute this
-// script adds, since a saved page loses the hidden elements and so loses the positions of the rest.
+// script adds, since a saved page can lose the hidden elements and so the positions of the rest.
 //
 // installCascadeProbe is injected as the text of its own source, so it must name nothing outside
 // itself. It installs globalThis.__cascade.

@@ -7,7 +7,8 @@
 // pass to be wrong in one direction, the markup is arranged so that the wrong choice shows: a
 // declaration the pass thinks beaten is the one the browser uses, or a rule the pass thinks dead is
 // the one that applies.
-import { runCases, page, withAllPasses } from "./common.ts";
+import { runCases, page } from "./common.ts";
+import { ALL_PASSES_OPTIONS } from "./harness.ts";
 import type { Case } from "./common.ts";
 
 const T = "<p id=\"t\" class=\"c\">t</p>";
@@ -392,32 +393,32 @@ const quirks: Case[] = [
 	{ name: "QM-control no-quirks rejects the unitless length", html: page("div{width:100px}div{width:200}", "<div id=\"t\">t</div>") }
 ];
 
-// most of these are changes made by the hidden-element removal and the HTML minifier, which the
-// extension leaves off, so they run with every pass on
+// the cases about hidden elements, whitespace and empty attributes run with every pass on, since
+// the extension leaves the hidden-element removal and the HTML minifier off
 const domChanges: Case[] = [
-	{ name: "DM-structural-removed :nth-child after a hidden sibling", html: page("li:nth-child(2){color:green}li{color:red}", "<ul><li hidden></li><li id=\"t\">x</li></ul>") },
-	{ name: "DM-structural-removed :first-child after a hidden sibling", html: page("li:first-child{color:red}li{color:green}", "<ul><li hidden></li><li id=\"t\">x</li></ul>") },
-	{ name: "DM-structural-removed :only-child with a hidden sibling", html: page("li:only-child{color:red}li{color:green}", "<ul><li hidden></li><li id=\"t\">x</li></ul>") },
-	{ name: "DM-structural-removed + after a hidden sibling", html: page("li + li{color:green}li{color:red}", "<ul><li hidden></li><li id=\"t\">x</li></ul>") },
-	{ name: "DM-structural-removed :has() of a hidden child", html: page("div:has(> .h){color:green}div{color:red}", "<div id=\"t\"><span class=\"h\" hidden></span>x</div>") },
-	{ name: "DM-structural-removed :empty with a hidden child", html: page("div:empty{color:red}div{color:green}", "<div id=\"t\"><span hidden></span></div>") },
+	{ name: "DM-structural-removed :nth-child after a hidden sibling", html: page("li:nth-child(2){color:green}li{color:red}", "<ul><li hidden></li><li id=\"t\">x</li></ul>"), options: ALL_PASSES_OPTIONS },
+	{ name: "DM-structural-removed :first-child after a hidden sibling", html: page("li:first-child{color:red}li{color:green}", "<ul><li hidden></li><li id=\"t\">x</li></ul>"), options: ALL_PASSES_OPTIONS },
+	{ name: "DM-structural-removed :only-child with a hidden sibling", html: page("li:only-child{color:red}li{color:green}", "<ul><li hidden></li><li id=\"t\">x</li></ul>"), options: ALL_PASSES_OPTIONS },
+	{ name: "DM-structural-removed + after a hidden sibling", html: page("li + li{color:green}li{color:red}", "<ul><li hidden></li><li id=\"t\">x</li></ul>"), options: ALL_PASSES_OPTIONS },
+	{ name: "DM-structural-removed :has() of a hidden child", html: page("div:has(> .h){color:green}div{color:red}", "<div id=\"t\"><span class=\"h\" hidden></span>x</div>"), options: ALL_PASSES_OPTIONS },
+	{ name: "DM-structural-removed :empty with a hidden child", html: page("div:empty{color:red}div{color:green}", "<div id=\"t\"><span hidden></span></div>"), options: ALL_PASSES_OPTIONS },
 	{ name: "DM-structural-removed script + p", html: page("script + p{color:green}p{color:red}", "<script></script>" + T) },
 	{ name: "DM-structural-removed p:has(+ script)", html: page("p:has(+ script){color:green}p{color:red}", T + "<script></script>") },
 	{ name: "DM-structural-removed body > :last-child before a script", html: page("body > :last-child{color:green}p{color:red}", T + "<script></script>") },
 	{ name: "DM-structural-removed :nth-child counting a script", html: page("p:nth-child(2){color:green}p{color:red}", "<script></script>" + T) },
-	{ name: "DM-structural-removed :nth-last-child counting a hidden element", html: page("p:nth-last-child(2){color:green}p{color:red}", T + "<p hidden></p>") },
-	{ name: "DM-structural-removed :last-of-type with a hidden later sibling", html: page("p:last-of-type{color:red}p{color:green}", T + "<p hidden></p>") },
+	{ name: "DM-structural-removed :nth-last-child counting a hidden element", html: page("p:nth-last-child(2){color:green}p{color:red}", T + "<p hidden></p>"), options: ALL_PASSES_OPTIONS },
+	{ name: "DM-structural-removed :last-of-type with a hidden later sibling", html: page("p:last-of-type{color:red}p{color:green}", T + "<p hidden></p>"), options: ALL_PASSES_OPTIONS },
 	{ name: "DM-structural-removed template counted by :nth-child", html: page("p:nth-child(2){color:green}p{color:red}", "<template></template>" + T) },
 	{ name: "DM-structural-removed noscript counted by :nth-child", html: page("p:nth-child(2){color:green}p{color:red}", "<noscript></noscript>" + T) },
-	{ name: "DM-structural-removed a zero-size invisible sibling", html: page("p + p{color:green}p{color:red}", "<p style=\"visibility: hidden; height: 0; width: 0; margin: 0; padding: 0\"></p>" + T) },
-	{ name: "DM-structural-removed an opacity 0 sibling with a box", html: page("p + p{color:green}p{color:red}", "<p style=\"opacity: 0\">u</p>" + T) },
-	{ name: "DM-whitespace-empty whitespace is not :empty in Chrome", html: page("p{color:green}p:empty{color:red}", "<p id=\"t\"> </p>") },
-	{ name: "DM-whitespace-empty a comment is :empty", html: page("p{color:red}p:empty{color:green}", "<p id=\"t\"><!-- c --></p>") },
-	{ name: "DM-whitespace-pre whitespace in pre", html: page("pre{color:green}", "<pre id=\"t\">\n a  b\n</pre>") },
-	{ name: "DM-whitespace-break-spaces", html: page("p{white-space:break-spaces}", "<p id=\"t\">a   b   </p>") },
-	{ name: "DM-whitespace-pre-wrap-inline", html: page("span{white-space:pre-wrap}", "<p>a <span id=\"t\">  b  </span> c</p>") },
-	{ name: "DM-empty-attribute [class] on an empty class", html: page("p{color:red}p[class]{color:green}", "<p id=\"t\" class=\"\">t</p>") },
-	{ name: "DM-empty-attribute [hidden] on an empty hidden", html: page("p{color:red}p[hidden]{color:green;display:block}", "<p id=\"t\" hidden=\"\">t</p>") },
+	{ name: "DM-structural-removed a zero-size invisible sibling", html: page("p + p{color:green}p{color:red}", "<p style=\"visibility: hidden; height: 0; width: 0; margin: 0; padding: 0\"></p>" + T), options: ALL_PASSES_OPTIONS },
+	{ name: "DM-structural-removed an opacity 0 sibling with a box", html: page("p + p{color:green}p{color:red}", "<p style=\"opacity: 0\">u</p>" + T), options: ALL_PASSES_OPTIONS },
+	{ name: "DM-whitespace-empty whitespace is not :empty in Chrome", html: page("p{color:green}p:empty{color:red}", "<p id=\"t\"> </p>"), options: ALL_PASSES_OPTIONS },
+	{ name: "DM-whitespace-empty a comment is :empty", html: page("p{color:red}p:empty{color:green}", "<p id=\"t\"><!-- c --></p>"), options: ALL_PASSES_OPTIONS },
+	{ name: "DM-whitespace-pre whitespace in pre", html: page("pre{color:green}", "<pre id=\"t\">\n a  b\n</pre>"), options: ALL_PASSES_OPTIONS },
+	{ name: "DM-whitespace-break-spaces", html: page("p{white-space:break-spaces}", "<p id=\"t\">a   b   </p>"), options: ALL_PASSES_OPTIONS },
+	{ name: "DM-whitespace-pre-wrap-inline", html: page("span{white-space:pre-wrap}", "<p>a <span id=\"t\">  b  </span> c</p>"), options: ALL_PASSES_OPTIONS },
+	{ name: "DM-empty-attribute [class] on an empty class", html: page("p{color:red}p[class]{color:green}", "<p id=\"t\" class=\"\">t</p>"), options: ALL_PASSES_OPTIONS },
+	{ name: "DM-empty-attribute [hidden] on an empty hidden", html: page("p{color:red}p[hidden]{color:green;display:block}", "<p id=\"t\" hidden=\"\">t</p>"), options: ALL_PASSES_OPTIONS },
 	{ name: "DM-url-attributes [src$=.png] after embedding", html: page("img{outline:2px solid red}img[src$=\".svg\"]{outline:2px solid green}", "<img id=\"t\" src=\"s.svg\">"), files: { "s.svg": "<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10'></svg>" }, known: "the embedded data: URI no longer ends in .svg; a URL attribute selector cannot survive embedding" },
 	{ name: "DM-url-attributes a[href^=/] after saving", html: page("a{color:red}a[href^=\"/\"]{color:green}", "<a id=\"t\" href=\"/x\">t</a>"), known: "the capture makes every URL absolute so that links keep working, and an attribute selector on the relative form stops matching" },
 	{ name: "DM-lang meta content-language", html: page("p{color:red}p:lang(de){color:green}", T, "<meta http-equiv=\"content-language\" content=\"de\">") },
@@ -431,7 +432,7 @@ const domChanges: Case[] = [
 	{ name: "DM-kept-image the 2x candidate kept for a 1x screen", html: page("img{display:block}", "<img id=\"t\" src=\"a.svg\" srcset=\"b.svg 2x\">"), files: { "a.svg": svg(40, 20), "b.svg": svg(80, 40) } },
 	{ name: "DM-kept-image the largest width candidate keeps its sizes", html: page("img{display:block}", "<img id=\"t\" srcset=\"a.svg 400w, b.svg 800w\" sizes=\"100px\">"), files: { "a.svg": svg(400, 200), "b.svg": svg(800, 400) } },
 	{ name: "DM-kept-image the source of a picture sizes the img", html: page("img{display:block}", "<picture><source srcset=\"b.svg 2x\" width=\"60\" height=\"30\"><img id=\"t\" src=\"a.svg\"></picture>"), files: { "a.svg": svg(40, 20), "b.svg": svg(80, 40) } }
-].map(withAllPasses);
+];
 
 // an SVG image of the given pixel size
 function svg(width: number, height: number): string {

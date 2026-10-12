@@ -57,6 +57,6 @@ const cases: Case[] = [
 	{ name: "imports three levels deep with layers", html: page("@import url(f0.css);", "<p>t</p>"), files: { "f0.css": "@import url(f1.css) layer(a);", "f1.css": "@layer c, a;@import \"f2.css\" layer(b.c) screen;", "f2.css": "@import \"f4.css\" layer(a.b);", "f4.css": "*{margin-left:auto}" } },
 	{ name: "print style in the body keeps its sibling position", html: page("body > :first-child{color:red}", "<style media=\"print\"></style><p>t</p>"), known: "a body style whose media never matches the screen is removed with the alternative medias, so the elements after it move up one sibling position" },
 	{ name: "::before nested in a list led by & under a pseudo-element parent", html: page(".c,::marker{&.b,.a{&::before{content:\"x\"}}}", "<p class=\"c\"><a class=\"a\">t</a></p>"), known: "under a parent list holding a pseudo-element, Chrome 155 computes but does not draw the ::before of a rule nested in a list led by a compound on &, `&.b,.a`; the pass removes `&.b` as matching nothing, and the ::before appears" },
-].map(withAllPasses);
+];
 
-await runCases(cases);
+await runCases(cases.map(withAllPasses));

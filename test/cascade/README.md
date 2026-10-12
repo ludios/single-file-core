@@ -18,7 +18,7 @@ hooks the extension injects), reopened in a second tab and measured again. The m
 every element that renders, a hash of its whole computed style and of its pseudo-elements'
 (`::before`, `::after`, `::marker`, `::first-line`, `::first-letter`, `::placeholder`), and its box.
 Elements are matched between the two pages by a `data-cascade` attribute the probe adds, since the
-saved page loses hidden elements and with them the positions of the rest. A failure prints the
+saved page can lose hidden elements and with them the positions of the rest. A failure prints the
 properties that differ, the passes that take the blame (each switched off alone), and a directory
 holding both pages.
 

@@ -27,9 +27,12 @@ function argument(name: string, fallback: string): string {
 	return found ? found.substring(name.length + 3) : fallback;
 }
 
+// the capture options the pages take in turn by seed, each with the name a FAIL line gives it
+const CONFIGS = [{ name: "the defaults", options: DEFAULT_OPTIONS }, { name: "every pass on", options: ALL_PASSES_OPTIONS }];
+
 // The capture options of a seed's pages, a shrunk page keeping those of the page it came from.
-function optionsOf(seed: number): Record<string, unknown> {
-	return seed % 2 ? ALL_PASSES_OPTIONS : DEFAULT_OPTIONS;
+function configOf(seed: number): { name: string, options: Record<string, unknown> } {
+	return CONFIGS[seed % CONFIGS.length];
 }
 
 function fixtureOf(page: Page): Fixture {
@@ -41,7 +44,7 @@ function fixtureOf(page: Page): Fixture {
 // the capture threw, which is a different finding, nor a page too unstable to measure.
 async function fails(harness: Harness, page: Page): Promise<boolean> {
 	try {
-		return (await harness.roundTrip(fixtureOf(page), optionsOf(page.seed))).differences.length > 0;
+		return (await harness.roundTrip(fixtureOf(page), configOf(page.seed).options)).differences.length > 0;
 	} catch {
 		return false;
 	}
@@ -72,12 +75,12 @@ async function shrink(harness: Harness, page: Page): Promise<Page> {
 // Runs one seed and prints its line; resolves to whether it counts as passed.
 async function runSeed(harness: Harness, seed: number): Promise<boolean> {
 	const page = generatePage(seed);
-	const options = optionsOf(seed);
+	const config = configOf(seed);
 	let result;
 	try {
-		result = await harness.roundTrip(fixtureOf(page), options);
+		result = await harness.roundTrip(fixtureOf(page), config.options);
 	} catch (error) {
-		console.log("FAIL seed " + seed + "\n   error: " + error.message + "\n   " + renderPage(page).html);
+		console.log("FAIL seed " + seed + " with " + config.name + "\n   error: " + error.message + "\n   " + renderPage(page).html);
 		return false;
 	}
 	if (result.unstable) {
@@ -90,17 +93,16 @@ async function runSeed(harness: Harness, seed: number): Promise<boolean> {
 	}
 	const smallest = await shrink(harness, page);
 	const { html, files } = renderPage(smallest);
-	const final = await harness.roundTrip(fixtureOf(smallest), options, { keepPages: true });
-	const blamed = await harness.blame(fixtureOf(smallest), options);
+	const final = await harness.roundTrip(fixtureOf(smallest), config.options, { keepPages: true });
+	const blamed = await harness.blame(fixtureOf(smallest), config.options);
 	const lines = [
 		html,
-		"options: " + (options === ALL_PASSES_OPTIONS ? "every pass on" : "the defaults"),
 		...Object.entries(files).map(([name, text]) => name + ": " + text),
 		formatDifferences(final.differences),
 		"blamed: " + (blamed.length ? blamed.join(", ") : "no single pass"),
 		"pages: " + final.artifacts
 	];
-	console.log("FAIL seed " + seed + "\n" + lines.join("\n").split("\n").map(line => "   " + line).join("\n"));
+	console.log("FAIL seed " + seed + " with " + config.name + "\n" + lines.join("\n").split("\n").map(line => "   " + line).join("\n"));
 	return false;
 }
 

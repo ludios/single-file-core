@@ -7,7 +7,7 @@
 // HTML minifier removed. No case says which color is right: the browser that loads the page says,
 // and the saved page has to agree with it.
 import { runCases, page, withAllPasses } from "./common.ts";
-import { ALL_PASSES_OPTIONS } from "./harness.ts";
+import { DEFAULT_OPTIONS, ALL_PASSES_OPTIONS } from "./harness.ts";
 import type { Case } from "./common.ts";
 
 const NESTED = "<div class=\"outer\"><div class=\"mid\"><div class=\"inner\"><p>t</p></div></div></div>";
@@ -138,7 +138,8 @@ const imports: Case[] = [
 	{ name: "F05 linked sheet importing a layer competes with a later sheet", html: "<!DOCTYPE html><html><head><link rel=\"stylesheet\" href=\"a.css\"><style>@layer b{p{color:blue}}</style></head><body><p>t</p></body></html>", files: { "a.css": "@import url(b.css) layer(a);", "b.css": "@layer a{p{color:red}}" } }
 ];
 
-// the HTML minifier is off by default, so these run with every pass on
+// the HTML minifier is off by default, so these run with every pass on, but for the hidden
+// attribute, which the hidden-element removal would hide all the same
 const emptyAttributes: Case[] = [
 	{ name: "F21 empty class matched by [class]", html: page("[class]{color:red}", "<p class=\"\">t</p>") },
 	{ name: "F21 empty class excluded by :not([class])", html: page("p:not([class]){color:blue}p{color:red}", "<p class=\"\">t</p>") },
@@ -153,12 +154,12 @@ const emptyAttributes: Case[] = [
 	{ name: "F21 empty alt matched on an image", html: page("img[alt]{outline:2px solid red}img{width:10px;height:10px}", "<img alt=\"\">") },
 	{ name: "F21 empty value matched on an input", html: page("input[value]{color:red}", "<input value=\"\">") },
 	{ name: "F21 empty href matched on a link", html: page("a[href]{color:red}", "<a href=\"\">t</a>") },
-	{ name: "F21 empty hidden attribute hides", html: page("p{color:red}", "<p hidden=\"\">h</p><p>t</p>") },
+	{ name: "F21 empty hidden attribute hides", html: page("p{color:red}", "<p hidden=\"\">h</p><p>t</p>"), options: { ...DEFAULT_OPTIONS, compressHTML: true } },
 	{ name: "F21 empty disabled attribute disables", html: page("input:disabled{color:red}", "<input disabled=\"\" value=\"t\">") },
 	{ name: "F21 empty class and a sibling selector", html: page("[class] + p{color:red}", "<p class=\"\">t</p><p>u</p>") },
 	{ name: "F21 empty attribute in :has", html: page("div:has([class]){color:red}", "<div><p class=\"\">t</p></div>") },
 	{ name: "F21 empty for attribute", html: page("label[for]{color:red}", "<label for=\"\">t</label>") },
 	{ name: "F21 empty name attribute", html: page("input[name]{color:red}", "<input name=\"\" value=\"t\">") }
-].map(withAllPasses);
+];
 
-await runCases([...scope, ...layers, ...revertLayer, ...invalid, ...imports, ...emptyAttributes]);
+await runCases([...scope, ...layers, ...revertLayer, ...invalid, ...imports, ...emptyAttributes.map(withAllPasses)]);
