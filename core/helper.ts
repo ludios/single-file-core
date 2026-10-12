@@ -620,7 +620,9 @@ function removeNestingMarkers(doc: Document): void {
 	}
 }
 
-function fixInvalidNesting(document, NESTING_TRACK_ID_ATTRIBUTE_NAME, preventCleanup = false, options = {}) {
+// written into saved pages with its whitespace collapsed: a type annotation leaves nothing behind
+// there only when a space follows it
+function fixInvalidNesting(document, NESTING_TRACK_ID_ATTRIBUTE_NAME, preventCleanup = false, options: any = {}) {
 	const START_MARKER = NESTING_TRACK_ID_ATTRIBUTE_NAME + "-start ";
 	const END_MARKER = NESTING_TRACK_ID_ATTRIBUTE_NAME + "-end ";
 	const RECREATED_ATTRIBUTE_NAME = NESTING_TRACK_ID_ATTRIBUTE_NAME + "-recreated";
@@ -641,7 +643,7 @@ function fixInvalidNesting(document, NESTING_TRACK_ID_ATTRIBUTE_NAME, preventCle
 	});
 	if (!preventCleanup) {
 		roots.forEach(root => {
-			const elements = Array.from(root.querySelectorAll("[" + NESTING_TRACK_ID_ATTRIBUTE_NAME + "]"));
+			const elements: any[] = Array.from(root.querySelectorAll("[" + NESTING_TRACK_ID_ATTRIBUTE_NAME + "]"));
 			if (root.getAttribute && root.getAttribute(NESTING_TRACK_ID_ATTRIBUTE_NAME)) {
 				elements.push(root);
 			}
