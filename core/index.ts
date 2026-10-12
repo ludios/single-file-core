@@ -736,37 +736,29 @@ class Processor {
 	getManifest(): Manifest {
 		const windowId = this.options.windowId || MANIFEST_TOP_WINDOW_ID;
 		const manifestData: ManifestData = this.options.manifestData || {};
+		// the optional fields are set even when absent, so that the keys keep their order in the JSON
 		const frame: ManifestFrame = {
 			id: windowId,
 			parent: windowId.includes(WINDOW_ID_SEPARATOR) ? windowId.substring(0, windowId.lastIndexOf(WINDOW_ID_SEPARATOR)) : null,
 			url: this.baseURI,
+			lastModified: manifestData.lastModified,
+			navigation: manifestData.navigation,
 			resources: this.options.manifestEntries.map((entry: ManifestEntry) => {
 				const timing = manifestData.timings && (manifestData.timings[entry.finalUrl] || manifestData.timings[entry.url]);
 				return timing ? Object.assign({}, entry, { timing }) : entry;
 			})
 		};
-		if (manifestData.lastModified) {
-			frame.lastModified = manifestData.lastModified;
-		}
-		if (manifestData.navigation) {
-			frame.navigation = manifestData.navigation;
-		}
 		const frames = [frame, ...this.frameManifests];
 		if (!this.options.rootDocument) {
 			return { frames };
 		}
 		const manifest: Manifest = {
 			subject: { url: this.options.saveUrl, finalUrl: manifestData.url || this.baseURI, title: this.doc.title },
-			time: { captureStarted: this.startDate.toISOString(), captureEnded: new Date().toISOString() },
+			time: { captureStarted: this.startDate.toISOString(), captureEnded: new Date().toISOString(), loaded: manifestData.timeOrigin },
+			environment: manifestData.environment,
 			options: getManifestOptions(this.options),
 			frames
 		};
-		if (manifestData.timeOrigin) {
-			manifest.time.loaded = manifestData.timeOrigin;
-		}
-		if (manifestData.environment) {
-			manifest.environment = manifestData.environment;
-		}
 		return manifest;
 	}
 
