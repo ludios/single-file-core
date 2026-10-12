@@ -145,7 +145,7 @@ async function onMessage(event: MessageEvent): Promise<void> {
 function getAsync(options: any): Promise<any> {
 	const sessionId = getNewSessionId();
 	options = JSON.parse(JSON.stringify(options));
-	return new Promise(resolve => {
+	return new Promise((resolve, reject) => {
 		sessions.set(sessionId, {
 			frames: [],
 			requestTimeouts: {},
@@ -155,7 +155,7 @@ function getAsync(options: any): Promise<any> {
 				resolve(frames);
 			}
 		});
-		void initRequestAsync({ windowId, sessionId, options });
+		initRequestAsync({ windowId, sessionId, options }).catch(reject);
 	});
 }
 

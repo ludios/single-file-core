@@ -14,7 +14,7 @@ Found while converting single-file-core to TypeScript (October 2026) and in the 
 
 The lint pass marked these with `void` to satisfy no-floating-promises, which changes nothing. Handling them properly would change timing, so each needs a look:
 
-- [ ] **getAsync can hang.** `getAsync` (processors/frame-tree/content/content-frame-tree.ts) fires `initRequestAsync` without awaiting it. If `processFrames` or `getFrameData` throws inside it, the rejection is swallowed and `getAsync`'s promise never settles, so frame collection waits for the caller's timeout.
+- [x] **getAsync can hang.** `getAsync` (processors/frame-tree/content/content-frame-tree.ts) fires `initRequestAsync` without awaiting it. If `processFrames` or `getFrameData` throws inside it, the rejection is swallowed and `getAsync`'s promise never settles, so frame collection waits for the caller's timeout.
 - [ ] **lazy.process isn't awaited.** The frame tree's `onMessage` handler starts `lazy.process(...)` without awaiting it.
 - [ ] **setIdleTimeout races.** In `setIdleTimeout` (content-lazy-loader.ts), `clearAsyncTimeout("loadTimeout")`, `clearAsyncTimeout("maxTimeout")` and `lazyLoadEnd(...)` are not awaited, although `deferForceLazyLoadEnd` awaits the same calls. In the extension `clearAsyncTimeout` is a round trip to the background, so a pending `loadTimeout` can fire while `lazyLoadEnd` runs and end deferred loading twice.
 - [ ] **Two calls in getContent.** `getContent` (processors/compression/compression.ts) calls `extractDataFromDocument()` without handling its promise, twice. These carry whole-line `oxlint-disable` comments, because `void` would change the text pasted into archives.
