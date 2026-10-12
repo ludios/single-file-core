@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 /*
  * Copyright 2010-2022 Gildas Lormeau
  * contact : gildas.lormeau <at> gmail.com
@@ -129,10 +130,10 @@ const DEPRECATED_OPTION_NAMES = {
 	loadDeferredImagesBeforeFrames: "loadDeferredContentBeforeFrames",
 	blockAlternativeImages: "removeAlternativeImages"
 };
-const addEventListener = (type, listener, options) => globalThis.addEventListener(type, listener, options);
-const removeEventListener = (type, listener, options) => globalThis.removeEventListener(type, listener, options);
+const addEventListener = (type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void => globalThis.addEventListener(type, listener, options);
+const removeEventListener = (type: string, listener: EventListenerOrEventListenerObject, options?: boolean | EventListenerOptions): void => globalThis.removeEventListener(type, listener, options);
 // eslint-disable-next-line no-unused-vars
-const dispatchEvent = event => { try { globalThis.dispatchEvent(event); } catch (error) {  /* ignored */ } };
+const dispatchEvent = (event: Event): void => { try { globalThis.dispatchEvent(event); } catch (error) {  /* ignored */ } };
 const JSON = globalThis.JSON;
 const crypto = globalThis.crypto;
 const TextEncoder = globalThis.TextEncoder;
@@ -143,6 +144,24 @@ const DOMParser = globalThis.DOMParser;
 const Uint8Array = globalThis.Uint8Array;
 const btoa = globalThis.btoa;
 const FileReader = globalThis.FileReader;
+
+interface DrawnCharacters {
+	characters: string;
+	unknown?: boolean;
+}
+
+interface UsedFontCharacters {
+	fontFamily: string;
+	fontStyle: string;
+	charCodes: Set<number>;
+	unknown: boolean;
+}
+
+interface StylesheetEntry {
+	stylesheetInfo: any;
+	key: any;
+	index: number;
+}
 
 export {
 	initUserScriptHandler,
@@ -211,7 +230,7 @@ export {
 	getPosterDataURI
 };
 
-function normalizeOptions(options) {
+function normalizeOptions(options: any): any {
 	let normalizedOptions = options;
 	if (options) {
 		Object.keys(DEPRECATED_OPTION_NAMES).forEach(deprecatedName => {
@@ -227,7 +246,7 @@ function normalizeOptions(options) {
 	return normalizedOptions;
 }
 
-function getPosterDataURI(canvasElement) {
+function getPosterDataURI(canvasElement: HTMLCanvasElement): string {
 	if (canvasElement.width && canvasElement.height) {
 		for (const contentType of POSTER_CONTENT_TYPES) {
 			const dataURI = canvasElement.toDataURL(contentType, POSTER_QUALITY);
@@ -242,11 +261,11 @@ function getPosterDataURI(canvasElement) {
 	}
 }
 
-function initUserScriptHandler() {
+function initUserScriptHandler(): void {
 	addEventListener(ON_INIT_USERSCRIPT_EVENT, onInitUserScript);
 }
 
-function onInitUserScript({ detail }) {
+function onInitUserScript({ detail }: CustomEvent): void {
 	globalThis[WAIT_FOR_USERSCRIPT_PROPERTY_NAME] = async (eventPrefixName, options) => {
 		const userScriptOptions = Object.assign({}, options);
 		delete userScriptOptions.win;
@@ -290,14 +309,14 @@ function onInitUserScript({ detail }) {
 	};
 }
 
-function initDoc(doc) {
+function initDoc(doc: Document): void {
 	doc.querySelectorAll("meta[http-equiv=refresh]").forEach(element => {
 		element.removeAttribute("http-equiv");
 		element.setAttribute("disabled-http-equiv", "refresh");
 	});
 }
 
-function preProcessDoc(doc, win, options) {
+function preProcessDoc(doc: Document, win: any, options: any): any {
 	doc.querySelectorAll("noscript:not([" + DISABLED_NOSCRIPT_ATTRIBUTE_NAME + "])").forEach(element => {
 		element.setAttribute(DISABLED_NOSCRIPT_ATTRIBUTE_NAME, element.textContent);
 		element.textContent = "";
@@ -307,7 +326,7 @@ function preProcessDoc(doc, win, options) {
 		insertCustomStylesheet(doc, options.customStylesheet);
 	}
 	if (doc.head) {
-		doc.head.querySelectorAll(FLOW_ELEMENTS_SELECTOR).forEach(element => element.hidden = true);
+		doc.head.querySelectorAll(FLOW_ELEMENTS_SELECTOR).forEach((element: HTMLElement) => element.hidden = true);
 	}
 	doc.querySelectorAll("svg foreignObject").forEach(element => {
 		const flowElements = element.querySelectorAll("html > head > " + FLOW_ELEMENTS_SELECTOR + ", html > body > " + FLOW_ELEMENTS_SELECTOR);
@@ -383,11 +402,11 @@ function preProcessDoc(doc, win, options) {
 	};
 }
 
-function getManifestData(doc, win) {
-	const manifestData = { url: doc.documentURI, timings: {} };
+function getManifestData(doc: Document, win: Window): any {
+	const manifestData: any = { url: doc.documentURI, timings: {} };
 	try {
 		const lastModified = new Date(doc.lastModified);
-		if (!isNaN(lastModified)) {
+		if (!isNaN(lastModified as any)) {
 			manifestData.lastModified = lastModified.toISOString();
 		}
 		// eslint-disable-next-line no-unused-vars
@@ -397,13 +416,13 @@ function getManifestData(doc, win) {
 	try {
 		const performance = win.performance;
 		manifestData.timeOrigin = new Date(performance.timeOrigin).toISOString();
-		const [navigation] = performance.getEntriesByType("navigation");
+		const [navigation] = performance.getEntriesByType("navigation") as PerformanceNavigationTiming[];
 		if (navigation) {
 			manifestData.navigation = getTimingData(navigation);
 			manifestData.navigation.type = navigation.type;
 			manifestData.navigation.redirectCount = navigation.redirectCount;
 		}
-		performance.getEntriesByType("resource").forEach(entry => manifestData.timings[entry.name] = getTimingData(entry));
+		performance.getEntriesByType("resource").forEach((entry: PerformanceResourceTiming) => manifestData.timings[entry.name] = getTimingData(entry));
 		// eslint-disable-next-line no-unused-vars
 	} catch (error) {
 		// ignored
@@ -424,8 +443,8 @@ function getManifestData(doc, win) {
 	return manifestData;
 }
 
-function getTimingData(entry) {
-	const timingData = {
+function getTimingData(entry: PerformanceResourceTiming): any {
+	const timingData: any = {
 		transferSize: entry.transferSize,
 		encodedBodySize: entry.encodedBodySize,
 		decodedBodySize: entry.decodedBodySize,
@@ -437,7 +456,7 @@ function getTimingData(entry) {
 	return timingData;
 }
 
-function insertCustomStylesheet(doc, content) {
+function insertCustomStylesheet(doc: Document, content: string): void {
 	const parentElement = doc.body || doc.documentElement;
 	if (parentElement) {
 		const styleElement = doc.createElement("style");
@@ -447,7 +466,7 @@ function insertCustomStylesheet(doc, content) {
 	}
 }
 
-function markInvalidNesting(doc) {
+function markInvalidNesting(doc: Document): void {
 	if (!doc.body) {
 		return;
 	}
@@ -457,16 +476,16 @@ function markInvalidNesting(doc) {
 		markInvalidNestingInRoot(doc, shadowRoot, NESTING_SHADOW_ROOT_TRACK_ID_PREFIX + indexShadowRoot, () => shadowRoot.innerHTML));
 }
 
-function markInvalidNestingInRoot(doc, root, rootTrackId, getContent) {
+function markInvalidNestingInRoot(doc: Document, root: Element | ShadowRoot, rootTrackId: string, getContent: () => string): void {
 	if (rootTrackId) {
 		Array.from(root.children).forEach((child, indexChild) => addTrackIds(child, indexChild, rootTrackId));
 	} else {
-		addTrackIds(root);
+		addTrackIds(root as Element);
 	}
 	const verificationDoc = parseDocContent(getContent());
 	const markedMap = buildTrackIdMap(root);
 	const normalizedMap = buildTrackIdMap(verificationDoc.documentElement);
-	const trackIds = new Set();
+	const trackIds: Set<string> = new Set();
 	const droppedElements = [];
 	Object.keys(markedMap).forEach(id => {
 		if (id in normalizedMap) {
@@ -496,10 +515,10 @@ function markInvalidNestingInRoot(doc, root, rootTrackId, getContent) {
 	if (rootTrackId) {
 		Array.from(root.children).forEach(child => cleanupTrackIds(child, trackIds));
 	} else {
-		cleanupTrackIds(root, trackIds);
+		cleanupTrackIds(root as Element, trackIds);
 	}
 
-	function addTrackIds(element, index = 0, parentTrackId = "") {
+	function addTrackIds(element: Element, index: number = 0, parentTrackId: string = ""): void {
 		const trackId = parentTrackId ? `${parentTrackId}.${index + 1}` : `${index + 1}`;
 		const tagName = element.tagName.toUpperCase();
 		if (!(parentTrackId && (tagName == "BODY" || tagName == "HEAD" || tagName == "HTML"))) {
@@ -508,16 +527,16 @@ function markInvalidNestingInRoot(doc, root, rootTrackId, getContent) {
 		Array.from(element.children).forEach((child, indexChild) => addTrackIds(child, indexChild, trackId));
 	}
 
-	function buildTrackIdMap(root) {
+	function buildTrackIdMap(root: Element | ShadowRoot): Record<string, Element> {
 		const trackIds = {};
-		if (root.getAttribute) {
-			traverse(root);
+		if ((root as Element).getAttribute) {
+			traverse(root as Element);
 		} else {
 			Array.from(root.children).forEach(traverse);
 		}
 		return trackIds;
 
-		function traverse(element) {
+		function traverse(element: Element): void {
 			if (element.getAttribute) {
 				const id = element.getAttribute(NESTING_TRACK_ID_ATTRIBUTE_NAME);
 				if (id) {
@@ -528,7 +547,7 @@ function markInvalidNestingInRoot(doc, root, rootTrackId, getContent) {
 		}
 	}
 
-	function testDroppedElement(element) {
+	function testDroppedElement(element: Element): boolean {
 		if (element.namespaceURI != HTML_NAMESPACE) {
 			return false;
 		}
@@ -543,7 +562,7 @@ function markInvalidNestingInRoot(doc, root, rootTrackId, getContent) {
 		return true;
 	}
 
-	function cleanupTrackIds(element, toKeep) {
+	function cleanupTrackIds(element: Element, toKeep: Set<string>): void {
 		const id = element.getAttribute(NESTING_TRACK_ID_ATTRIBUTE_NAME);
 		if (id && !toKeep.has(id)) {
 			element.removeAttribute(NESTING_TRACK_ID_ATTRIBUTE_NAME);
@@ -552,7 +571,7 @@ function markInvalidNestingInRoot(doc, root, rootTrackId, getContent) {
 	}
 }
 
-function getShadowRoots(element, shadowRoots = []) {
+function getShadowRoots(element: Element | ShadowRoot, shadowRoots: ShadowRoot[] = []): ShadowRoot[] {
 	Array.from(element.children).forEach(child => {
 		if (child.namespaceURI == HTML_NAMESPACE && !child.classList.contains(SINGLE_FILE_UI_ELEMENT_CLASS) && child.tagName.toLowerCase() != INFOBAR_TAGNAME) {
 			const shadowRoot = getShadowRoot(child);
@@ -566,7 +585,7 @@ function getShadowRoots(element, shadowRoots = []) {
 	return shadowRoots;
 }
 
-function getNestingMarkerData(element) {
+function getNestingMarkerData(element: Element): string {
 	return encodeURIComponent(JSON.stringify({
 		tag: element.localName,
 		attributes: Array.from(element.attributes)
@@ -575,24 +594,24 @@ function getNestingMarkerData(element) {
 	}));
 }
 
-function setNestingMarkersData(root) {
-	const walker = (root.ownerDocument || root).createTreeWalker(root, COMMENT_NODE_FILTER);
+function setNestingMarkersData(root: Document | Element | ShadowRoot): void {
+	const walker = (root.ownerDocument || (root as Document)).createTreeWalker(root, COMMENT_NODE_FILTER);
 	while (walker.nextNode()) {
-		const comment = walker.currentNode;
+		const comment = walker.currentNode as Comment;
 		if (comment.data.startsWith(NESTING_START_MARKER)) {
 			const id = comment.data.substring(NESTING_START_MARKER.length).split(" ")[0];
-			comment.data = NESTING_START_MARKER + id + " " + getNestingMarkerData(comment.parentNode);
+			comment.data = NESTING_START_MARKER + id + " " + getNestingMarkerData(comment.parentNode as Element);
 		}
 	}
 }
 
-function removeNestingMarkers(doc) {
+function removeNestingMarkers(doc: Document): void {
 	if (doc.body) {
 		[doc, ...getShadowRoots(doc.body)].forEach(root => {
 			const comments = [];
 			const walker = doc.createTreeWalker(root, COMMENT_NODE_FILTER);
 			while (walker.nextNode()) {
-				if (walker.currentNode.data.startsWith(NESTING_START_MARKER) || walker.currentNode.data.startsWith(NESTING_END_MARKER)) {
+				if ((walker.currentNode as Comment).data.startsWith(NESTING_START_MARKER) || (walker.currentNode as Comment).data.startsWith(NESTING_END_MARKER)) {
 					comments.push(walker.currentNode);
 				}
 			}
@@ -729,10 +748,10 @@ function fixInvalidNesting(document, NESTING_TRACK_ID_ATTRIBUTE_NAME, preventCle
 	}
 }
 
-function getElementsInfo(win, doc, element, options, data = { usedFonts: new Map(), usedFontsCharacters: new Map(), canvases: [], images: [], posters: [], videos: [], shadowRoots: [], markedElements: [] }, adoptedStyleSheetsCache = new Map(), ascendantHidden) {
+function getElementsInfo(win: Window & typeof globalThis, doc: Document, element: Element | ShadowRoot, options: any, data: any = { usedFonts: new Map(), usedFontsCharacters: new Map(), canvases: [], images: [], posters: [], videos: [], shadowRoots: [], markedElements: [] }, adoptedStyleSheetsCache: Map<CSSStyleSheet, string> = new Map(), ascendantHidden?: boolean): any {
 	if (element.childNodes) {
 		const elements = Array.from(element.childNodes).filter(node => (node instanceof win.HTMLElement) || (node instanceof win.SVGElement) || (node instanceof globalThis.HTMLElement) || (node instanceof globalThis.SVGElement));
-		elements.forEach(element => {
+		elements.forEach((element: Element) => {
 			let elementHidden, elementKept, computedStyle, headChild;
 			if (!options.autoSaveExternalSave && (options.removeHiddenElements || options.removeUnusedFonts || options.compressHTML)) {
 				computedStyle = getComputedStyle(win, element);
@@ -778,7 +797,7 @@ function getElementsInfo(win, doc, element, options, data = { usedFonts: new Map
 						if ((tagName == "INPUT" || tagName == "TEXTAREA") && element.getAttribute("placeholder")) {
 							getUsedFont(getComputedStyle(win, element, "::placeholder"), data.usedFonts, data.usedFontsCharacters, { characters: element.getAttribute("placeholder") });
 						}
-						if (tagName == "INPUT" && element.type == "file") {
+						if (tagName == "INPUT" && (element as HTMLInputElement).type == "file") {
 							getUsedFont(getComputedStyle(win, element, "::file-selector-button"), data.usedFonts);
 						}
 					}
@@ -787,7 +806,7 @@ function getElementsInfo(win, doc, element, options, data = { usedFonts: new Map
 			getResourcesInfo(win, doc, element, options, data, elementHidden, computedStyle);
 			const shadowRoot = !((element instanceof win.SVGElement) || (element instanceof globalThis.SVGElement)) && getShadowRoot(element);
 			if (shadowRoot && !element.classList.contains(SINGLE_FILE_UI_ELEMENT_CLASS) && element.tagName.toLowerCase() != INFOBAR_TAGNAME) {
-				const shadowRootInfo = {};
+				const shadowRootInfo: any = {};
 				element.setAttribute(SHADOW_ROOT_ATTRIBUTE_NAME, data.shadowRoots.length);
 				data.markedElements.push(element);
 				data.shadowRoots.push(shadowRootInfo);
@@ -812,9 +831,9 @@ function getElementsInfo(win, doc, element, options, data = { usedFonts: new Map
 				if (shadowRoot.slotAssignment == "manual") {
 					shadowRootInfo.slotAssignment = shadowRoot.slotAssignment;
 					shadowRoot.querySelectorAll("slot").forEach((slotElement, indexSlot) => {
-						slotElement.setAttribute(SLOT_ATTRIBUTE_NAME, indexSlot);
+						slotElement.setAttribute(SLOT_ATTRIBUTE_NAME, indexSlot as any);
 						data.markedElements.push(slotElement);
-						slotElement.assignedNodes().filter(node => node.nodeType == ELEMENT_NODE_TYPE).forEach((node, indexNode) => {
+						slotElement.assignedNodes().filter(node => node.nodeType == ELEMENT_NODE_TYPE).forEach((node: Element, indexNode) => {
 							node.setAttribute(ASSIGNED_SLOT_ATTRIBUTE_NAME, indexSlot + ASSIGNED_SLOT_SEPARATOR + indexNode);
 							data.markedElements.push(node);
 						});
@@ -851,7 +870,7 @@ function getElementsInfo(win, doc, element, options, data = { usedFonts: new Map
 	return data;
 }
 
-function getStylesheetsContent(styleSheets, adoptedStyleSheetsCache = new Map()) {
+function getStylesheetsContent(styleSheets: CSSStyleSheet[], adoptedStyleSheetsCache: Map<CSSStyleSheet, string> = new Map()): string[] {
 	if (styleSheets) {
 		const result = [];
 		for (const styleSheet of Array.from(styleSheets)) {
@@ -874,18 +893,18 @@ function getStylesheetsContent(styleSheets, adoptedStyleSheetsCache = new Map())
 	}
 }
 
-function isBlankCanvas(doc, element, dataURI) {
+function isBlankCanvas(doc: Document, element: HTMLCanvasElement, dataURI: string): boolean {
 	const blankElement = doc.createElement("canvas");
 	blankElement.width = element.width;
 	blankElement.height = element.height;
 	return blankElement.toDataURL("image/png") == dataURI;
 }
 
-function getResourcesInfo(win, doc, element, options, data, elementHidden, computedStyle) {
+function getResourcesInfo(win: Window, doc: Document, element: any, options: any, data: any, elementHidden: boolean, computedStyle: CSSStyleDeclaration): void {
 	const tagName = element.tagName && element.tagName.toUpperCase();
 	if (tagName == "CANVAS") {
 		const canvasComputedStyle = computedStyle || getComputedStyle(win, element);
-		const canvasData = {
+		const canvasData: any = {
 			backgroundColor: canvasComputedStyle && canvasComputedStyle.getPropertyValue("background-color")
 		};
 		try {
@@ -905,7 +924,7 @@ function getResourcesInfo(win, doc, element, options, data, elementHidden, compu
 		data.markedElements.push(element);
 	}
 	if (tagName == "IMG") {
-		const imageData = {
+		const imageData: any = {
 			currentSrc: elementHidden ?
 				EMPTY_RESOURCE :
 				(options.loadDeferredContent && element.getAttribute(LAZY_SRC_ATTRIBUTE_NAME)) || element.currentSrc
@@ -1006,7 +1025,7 @@ function getResourcesInfo(win, doc, element, options, data, elementHidden, compu
 	}
 }
 
-function getUsedFont(computedStyle, usedFonts, usedFontsCharacters, drawnCharacters) {
+function getUsedFont(computedStyle: CSSStyleDeclaration, usedFonts: Map<string, string[]>, usedFontsCharacters?: Map<string, UsedFontCharacters>, drawnCharacters?: DrawnCharacters): void {
 	if (computedStyle) {
 		const fontStyle = computedStyle.getPropertyValue("font-style") || "normal";
 		computedStyle.getPropertyValue("font-family").split(",").forEach(fontFamilyName => {
@@ -1025,7 +1044,7 @@ function getUsedFont(computedStyle, usedFonts, usedFontsCharacters, drawnCharact
 	}
 }
 
-function addUsedFontCharacters(usedFontsCharacters, fontFamilyName, fontStyle, drawnCharacters) {
+function addUsedFontCharacters(usedFontsCharacters: Map<string, UsedFontCharacters>, fontFamilyName: string, fontStyle: string, drawnCharacters: DrawnCharacters): void {
 	const key = fontFamilyName + "|" + fontStyle;
 	let bucket = usedFontsCharacters.get(key);
 	if (!bucket) {
@@ -1040,16 +1059,16 @@ function addUsedFontCharacters(usedFontsCharacters, fontFamilyName, fontStyle, d
 	}
 }
 
-function getElementCharacters(win, element) {
+function getElementCharacters(win: Window & typeof globalThis, element: Element): DrawnCharacters {
 	let characters = "";
 	const tagName = element.tagName && element.tagName.toUpperCase();
 	if (tagName == "INPUT" || tagName == "TEXTAREA" || tagName == "BUTTON") {
-		characters += (element.value || "") + (element.getAttribute("placeholder") || "");
+		characters += ((element as HTMLInputElement).value || "") + (element.getAttribute("placeholder") || "");
 	}
 	if (element.childNodes) {
 		Array.from(element.childNodes).forEach(node => {
 			if (node.nodeType == TEXT_NODE_TYPE) {
-				characters += node.data;
+				characters += (node as Text).data;
 			} else if (node.nodeType == ELEMENT_NODE_TYPE &&
 				!((node instanceof win.HTMLElement) || (node instanceof win.SVGElement) ||
 					(node instanceof globalThis.HTMLElement) || (node instanceof globalThis.SVGElement))) {
@@ -1066,7 +1085,7 @@ function getElementCharacters(win, element) {
 // font of its own and nothing else records it. Only a pseudo that generates content is recorded,
 // because the computed style of a pseudo that draws nothing still reports the inherited family and
 // registering that would mark the whole root font stack as used.
-function getRootElementUsedFonts(win, element, data) {
+function getRootElementUsedFonts(win: Window, element: Element, data: any): void {
 	ROOT_PSEUDO_ELEMENT_NAMES.forEach(pseudoElementName => {
 		const computedStyle = getComputedStyle(win, element, pseudoElementName);
 		const drawnCharacters = getPseudoElementCharacters(computedStyle);
@@ -1076,7 +1095,7 @@ function getRootElementUsedFonts(win, element, data) {
 	});
 }
 
-function getPseudoElementCharacters(computedStyle) {
+function getPseudoElementCharacters(computedStyle: CSSStyleDeclaration): DrawnCharacters {
 	const content = computedStyle && computedStyle.getPropertyValue("content");
 	if (!content || content == "none" || content == "normal") {
 		return { characters: "" };
@@ -1095,7 +1114,7 @@ function getPseudoElementCharacters(computedStyle) {
 	return { characters, unknown: Boolean(remainder) || REGEXP_BACKSLASH.test(characters) };
 }
 
-function serializeUsedFontsCharacters(usedFontsCharacters) {
+function serializeUsedFontsCharacters(usedFontsCharacters: Map<string, UsedFontCharacters>): any[] {
 	return Array.from(usedFontsCharacters.values()).map(bucket => {
 		const ranges = [];
 		Array.from(bucket.charCodes).sort((charCode1, charCode2) => charCode1 - charCode2).forEach(charCode => {
@@ -1110,7 +1129,7 @@ function serializeUsedFontsCharacters(usedFontsCharacters) {
 	});
 }
 
-function getShadowRoot(element) {
+function getShadowRoot(element: Element & { openOrClosedShadowRoot?: ShadowRoot }): ShadowRoot {
 	const chrome = globalThis.chrome;
 	if (element.openOrClosedShadowRoot) {
 		return element.openOrClosedShadowRoot;
@@ -1126,15 +1145,15 @@ function getShadowRoot(element) {
 	}
 }
 
-function appendInfobar(doc, options, useShadowRoot) {
+function appendInfobar(doc: Document, options: any, useShadowRoot?: boolean): void {
 	return infobar.appendInfobar(doc, options, useShadowRoot);
 }
 
-function normalizeFontFamily(fontFamilyName = "") {
+function normalizeFontFamily(fontFamilyName: string = ""): string {
 	return removeQuotes(cssUnescape.process(fontFamilyName.trim())).toLowerCase();
 }
 
-function testInvokedElement(element, doc, data) {
+function testInvokedElement(element: Element, doc: Document, data: any): boolean {
 	const invokableElement = element.closest(INVOKABLE_ELEMENTS_SELECTOR);
 	if (invokableElement) {
 		if (!data.invokedIds) {
@@ -1150,7 +1169,7 @@ function testInvokedElement(element, doc, data) {
 	return false;
 }
 
-function testHiddenElement(element, computedStyle) {
+function testHiddenElement(element: Element, computedStyle: CSSStyleDeclaration): boolean {
 	let hidden = false;
 	if (computedStyle) {
 		const display = computedStyle.getPropertyValue("display");
@@ -1166,7 +1185,7 @@ function testHiddenElement(element, computedStyle) {
 	return Boolean(hidden);
 }
 
-function postProcessDoc(doc, markedElements, invalidElements) {
+function postProcessDoc(doc: Document, markedElements?: Element[] | NodeListOf<Element>, invalidElements?: Map<Element, Element>): void {
 	removeNestingMarkers(doc);
 	doc.querySelectorAll("style[" + CUSTOM_STYLESHEET_ATTRIBUTE_NAME + "]").forEach(element => element.remove());
 	doc.querySelectorAll("[" + DISABLED_NOSCRIPT_ATTRIBUTE_NAME + "]").forEach(element => {
@@ -1209,16 +1228,16 @@ function postProcessDoc(doc, markedElements, invalidElements) {
 	}
 }
 
-function markLinkStylesheets(doc, markedElements) {
+function markLinkStylesheets(doc: Document, markedElements: Element[]): Element[] {
 	const linkElements = Array.from(doc.querySelectorAll("link[rel*=stylesheet]"));
 	linkElements.forEach((linkElement, linkIndex) => {
-		linkElement.setAttribute(LINK_STYLESHEET_ATTRIBUTE_NAME, linkIndex);
+		linkElement.setAttribute(LINK_STYLESHEET_ATTRIBUTE_NAME, linkIndex as any);
 		markedElements.push(linkElement);
 	});
 	return linkElements;
 }
 
-function getStylesheetsData(doc, markedElements) {
+function getStylesheetsData(doc: Document, markedElements: Element[]): string[] {
 	if (doc) {
 		const contents = [];
 		doc.querySelectorAll("style").forEach((styleElement, styleIndex) => {
@@ -1232,7 +1251,7 @@ function getStylesheetsData(doc, markedElements) {
 					const textContentStylesheet = Array.from(stylesheet.cssRules).map(cssRule => cssRule.cssText).join("\n");
 					const sheetStylesheet = Array.from(styleElement.sheet.cssRules).map(cssRule => cssRule.cssText).join("\n");
 					if (!stylesheet || textContentStylesheet != sheetStylesheet) {
-						styleElement.setAttribute(STYLESHEET_ATTRIBUTE_NAME, styleIndex);
+						styleElement.setAttribute(STYLESHEET_ATTRIBUTE_NAME, styleIndex as any);
 						markedElements.push(styleElement);
 						contents[styleIndex] = Array.from(styleElement.sheet.cssRules).map(cssRule => cssRule.cssText).join("\n");
 					}
@@ -1246,7 +1265,7 @@ function getStylesheetsData(doc, markedElements) {
 	}
 }
 
-function getSourceSize(win, pictureElement, currentSrc) {
+function getSourceSize(win: Window, pictureElement: HTMLElement, currentSrc: string): { width: string, height: string } {
 	if (currentSrc) {
 		const baseURI = pictureElement.ownerDocument.baseURI;
 		const sourceElement = Array.from(pictureElement.querySelectorAll(":scope > source")).find(sourceElement => {
@@ -1262,7 +1281,7 @@ function getSourceSize(win, pictureElement, currentSrc) {
 	}
 }
 
-function getSrcsetURLs(srcset, baseURI) {
+function getSrcsetURLs(srcset: string, baseURI: string): string[] {
 	const urls = [];
 	if (srcset) {
 		try {
@@ -1282,7 +1301,7 @@ function getSrcsetURLs(srcset, baseURI) {
 	return urls;
 }
 
-function getSize(win, imageElement, computedStyle) {
+function getSize(win: Window, imageElement: HTMLImageElement, computedStyle?: CSSStyleDeclaration): { pxWidth: number, pxHeight: number } {
 	let pxWidth = imageElement.naturalWidth;
 	let pxHeight = imageElement.naturalHeight;
 	if (!pxWidth && !pxHeight) {
@@ -1325,22 +1344,22 @@ function getSize(win, imageElement, computedStyle) {
 	return { pxWidth, pxHeight };
 }
 
-function getWidth(styleName, computedStyle) {
+function getWidth(styleName: string, computedStyle: CSSStyleDeclaration): number {
 	if (computedStyle.getPropertyValue(styleName).endsWith("px")) {
 		return parseFloat(computedStyle.getPropertyValue(styleName));
 	}
 }
 
-function getFontsData(doc) {
+function getFontsData(doc: Document): any[] {
 	return hooksFrames.getFontsData(doc);
 }
 
-function getWorkletsData(doc) {
+function getWorkletsData(doc: Document): any[] {
 	return hooksFrames.getWorkletsData(doc);
 }
 
-function serialize(doc) {
-	const docType = doc.doctype;
+function serialize(doc: Document): string {
+	const docType: DocumentType & { internalSubset?: string } = doc.doctype;
 	let docTypeString = "";
 	if (docType) {
 		docTypeString = "<!DOCTYPE " + docType.nodeName;
@@ -1359,7 +1378,7 @@ function serialize(doc) {
 	return docTypeString + doc.documentElement.outerHTML;
 }
 
-function removeQuotes(string) {
+function removeQuotes(string: string): string {
 	if (string.match(REGEXP_SIMPLE_QUOTES_STRING)) {
 		string = string.replace(REGEXP_SIMPLE_QUOTES_STRING, "$1");
 	} else {
@@ -1368,15 +1387,15 @@ function removeQuotes(string) {
 	return string.trim();
 }
 
-function getFontWeight(weight) {
+function getFontWeight(weight: string): string {
 	return FONT_WEIGHTS[weight.toLowerCase().trim()] || weight;
 }
 
-function getFontStretch(stretch) {
+function getFontStretch(stretch: string): string {
 	return FONT_STRETCHES[stretch] || stretch;
 }
 
-function getStylesheetsInCascadeOrder(stylesheets) {
+function getStylesheetsInCascadeOrder(stylesheets: Map<any, any> | any[]): StylesheetEntry[] {
 	const entries = [];
 	const entriesByRules = new Map();
 	stylesheets.forEach((stylesheetInfo, key) => {
@@ -1389,7 +1408,7 @@ function getStylesheetsInCascadeOrder(stylesheets) {
 	const importedEntries = new Set();
 	entries.forEach(entry => getImportedStylesheetEntries(entry, entriesByRules).forEach(importedEntry => importedEntries.add(importedEntry)));
 	const orderedEntries = [];
-	const visitedEntries = new Set();
+	const visitedEntries: Set<StylesheetEntry> = new Set();
 	entries
 		.filter(entry => !importedEntries.has(entry))
 		.forEach(entry => addStylesheetEntry(entry, entriesByRules, orderedEntries, visitedEntries));
@@ -1399,7 +1418,7 @@ function getStylesheetsInCascadeOrder(stylesheets) {
 	return orderedEntries;
 }
 
-function addStylesheetEntry(entry, entriesByRules, orderedEntries, visitedEntries) {
+function addStylesheetEntry(entry: StylesheetEntry, entriesByRules: Map<any, StylesheetEntry>, orderedEntries: StylesheetEntry[], visitedEntries: Set<StylesheetEntry>): void {
 	if (!visitedEntries.has(entry)) {
 		visitedEntries.add(entry);
 		getImportedStylesheetEntries(entry, entriesByRules).forEach(importedEntry => addStylesheetEntry(importedEntry, entriesByRules, orderedEntries, visitedEntries));
@@ -1407,7 +1426,7 @@ function addStylesheetEntry(entry, entriesByRules, orderedEntries, visitedEntrie
 	}
 }
 
-function getImportedStylesheetEntries(entry, entriesByRules) {
+function getImportedStylesheetEntries(entry: StylesheetEntry, entriesByRules: Map<any, StylesheetEntry>): StylesheetEntry[] {
 	const importedEntries = [];
 	const stylesheet = entry.stylesheetInfo.stylesheet;
 	if (stylesheet && stylesheet.children) {
@@ -1423,16 +1442,16 @@ function getImportedStylesheetEntries(entry, entriesByRules) {
 	return importedEntries;
 }
 
-function getContentSize(content) {
+function getContentSize(content: BlobPart): number {
 	return new Blob([content]).size;
 }
 
-async function getDataURI(blob) {
+async function getDataURI(blob: Blob): Promise<string> {
 	if (FileReader) {
 		const reader = new FileReader();
 		reader.readAsDataURL(blob);
 		return new Promise((resolve, reject) => {
-			reader.addEventListener("load", () => resolve(reader.result), false);
+			reader.addEventListener("load", () => resolve(reader.result as string), false);
 			reader.addEventListener("error", reject, false);
 		});
 	} else {
@@ -1445,9 +1464,9 @@ async function getDataURI(blob) {
 	}
 }
 
-async function digest(algo, text) {
+async function digest(algo: string, text: string | Uint8Array | ArrayBuffer): Promise<string> {
 	try {
-		const data = typeof text == "string" ? new TextEncoder("utf-8").encode(text) : text instanceof Uint8Array ? text : new Uint8Array(text);
+		const data = typeof text == "string" ? new (TextEncoder as any)("utf-8").encode(text) : text instanceof Uint8Array ? text : new Uint8Array(text);
 		const hash = globalThis.crypto && crypto.subtle ? await crypto.subtle.digest(algo, data) : sha.digest(algo, data);
 		return hex(hash);
 		// eslint-disable-next-line no-unused-vars
@@ -1457,7 +1476,7 @@ async function digest(algo, text) {
 }
 
 // https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/digest
-function hex(buffer) {
+function hex(buffer: ArrayBuffer): string {
 	const hexCodes = [];
 	const view = new DataView(buffer);
 	for (let i = 0; i < view.byteLength; i += 4) {
@@ -1470,11 +1489,11 @@ function hex(buffer) {
 	return hexCodes.join("");
 }
 
-function flatten(array) {
+function flatten(array: any[]): any[] {
 	return array.flat ? array.flat() : array.reduce((a, b) => a.concat(Array.isArray(b) ? flatten(b) : b), []);
 }
 
-function getComputedStyle(win, element, pseudoElement) {
+function getComputedStyle(win: Window, element: Element, pseudoElement?: string): CSSStyleDeclaration {
 	try {
 		return win.getComputedStyle(element, pseudoElement);
 		// eslint-disable-next-line no-unused-vars
@@ -1483,7 +1502,7 @@ function getComputedStyle(win, element, pseudoElement) {
 	}
 }
 
-function parseDocContent(content, baseURI) {
+function parseDocContent(content: string, baseURI?: string): Document {
 	const doc = (new DOMParser()).parseFromString(content, "text/html");
 	if (!doc.head) {
 		doc.documentElement.insertBefore(doc.createElement("HEAD"), doc.body);

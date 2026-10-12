@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 /*
  * Copyright 2010-2022 Gildas Lormeau
  * contact : gildas.lormeau <at> gmail.com
@@ -222,7 +223,7 @@ const INFOBAR_ANIMATIONS_STYLES = `
 
 export { displayIcon, appendInfobar, refreshInfobarInfo, extractInfobarData, INFOBAR_TAGNAME };
 
-function appendInfobar(doc, options, useShadowRoot) {
+function appendInfobar(doc: Document, options: any, useShadowRoot?: boolean): void {
 	if (!doc.querySelector(INFOBAR_TAGNAME)) {
 		let infoData;
 		if (options.infobarContent) {
@@ -355,8 +356,8 @@ function refreshInfobarInfo(doc, { saveUrl, infobarContent, saveDate }) {
 	}
 }
 
-function displayIcon(doc, useShadowRoot, options = {}) {
-	const infoData = extractInfobarData(doc);
+function displayIcon(doc: Document, useShadowRoot?: boolean, options: any = {}): void {
+	const infoData: any = extractInfobarData(doc);
 	if (infoData.saveUrl) {
 		infoData.openInfobar = options.openInfobar;
 		infoData.animateInfobar = options.animateInfobar;
@@ -377,7 +378,7 @@ function initInfobar(doc, signature) {
 	}
 }
 
-function createElement(doc, tagName, parentElement) {
+function createElement(doc: Document, tagName: string, parentElement: HTMLElement): HTMLElement {
 	const element = doc.createElement(tagName);
 	parentElement.appendChild(element);
 	Array.from(getComputedStyle(element)).forEach(property => element.style.setProperty(property, "initial", "important"));

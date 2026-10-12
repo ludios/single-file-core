@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 /*
  * Copyright 2010-2022 Gildas Lormeau
  * contact : gildas.lormeau <at> gmail.com
@@ -88,17 +89,27 @@ const Blob = globalThis.Blob;
 const TextDecoder = globalThis.TextDecoder;
 const URLSearchParams = globalThis.URLSearchParams;
 
+interface FetchResponse {
+	data?: any;
+	resourceURL: string;
+	charset?: string;
+	contentType?: string;
+	referrerPolicy?: string;
+	failed?: boolean;
+	manifestEntry?: any;
+}
+
 export {
 	getInstance
 };
 
-function getInstance(utilOptions) {
+function getInstance(utilOptions?: any) {
 	utilOptions = utilOptions || {};
 	utilOptions.fetch = utilOptions.fetch || ((url, options) => globalThis.fetch(url, { ...options, cache: "force-cache", referrerPolicy: "strict-origin-when-cross-origin" }));
 	utilOptions.frameFetch = utilOptions.frameFetch || utilOptions.fetch;
 	return {
 		getDoctypeString,
-		getFilenameExtension(resourceURL, replacedCharacters, replacementCharacter, replacementCharacters) {
+		getFilenameExtension(resourceURL: string, replacedCharacters?: string[], replacementCharacter?: string, replacementCharacters?: string[]): string {
 			let matchExtension;
 			try {
 				matchExtension = new URL(resourceURL).pathname.match(/(\.[^\\/.]*)$/);
@@ -108,33 +119,33 @@ function getInstance(utilOptions) {
 			}
 			return ((matchExtension && matchExtension[1] && this.getValidFilename(matchExtension[1], replacedCharacters, replacementCharacter, replacementCharacters)) || "").toLowerCase();
 		},
-		getContentTypeExtension(contentType) {
+		getContentTypeExtension(contentType: string): string {
 			return CONTENT_TYPE_EXTENSIONS[contentType] || "";
 		},
 		getContent,
-		parseURL(resourceURL, baseURI) {
+		parseURL(resourceURL: string, baseURI?: string): URL {
 			if (baseURI === undefined) {
 				return new URL(resourceURL);
 			} else {
 				return new URL(resourceURL, baseURI);
 			}
 		},
-		resolveURL(resourceURL, baseURI) {
+		resolveURL(resourceURL: string, baseURI?: string): string {
 			return this.parseURL(resourceURL, baseURI).href;
 		},
-		getSearchParams(searchParams) {
+		getSearchParams(searchParams: string): [string, string][] {
 			return Array.from(new URLSearchParams(searchParams));
 		},
-		getValidFilename(filename, replacedCharacters, replacementCharacter, replacementCharacters) {
+		getValidFilename(filename: string, replacedCharacters?: string[], replacementCharacter?: string, replacementCharacters?: string[]): string {
 			return helper.getValidFilename(filename, replacedCharacters, replacementCharacter, replacementCharacters);
 		},
-		parseDocContent(content, baseURI) {
+		parseDocContent(content: string, baseURI?: string): Document {
 			return helper.parseDocContent(content, baseURI);
 		},
-		parseXMLContent(content) {
+		parseXMLContent(content: string): Document {
 			return (new DOMParser()).parseFromString(content, "text/xml");
 		},
-		parseSVGContent(content) {
+		parseSVGContent(content: string): Document {
 			const doc = (new DOMParser()).parseFromString(content, "image/svg+xml");
 			if (doc.querySelector("parsererror")) {
 				return (new DOMParser()).parseFromString(content, "text/html");
@@ -142,70 +153,70 @@ function getInstance(utilOptions) {
 				return doc;
 			}
 		},
-		fixInvalidNesting(doc, preventCleanup = true, options) {
+		fixInvalidNesting(doc: Document, preventCleanup: boolean = true, options?: any): void {
 			helper.fixInvalidNesting(doc, helper.NESTING_TRACK_ID_ATTRIBUTE_NAME, preventCleanup, options);
 		},
-		removeNestingMarkers(doc) {
+		removeNestingMarkers(doc: Document): void {
 			helper.removeNestingMarkers(doc);
 		},
-		getNestingMarkerData(element) {
+		getNestingMarkerData(element: Element): string {
 			return helper.getNestingMarkerData(element);
 		},
-		markInvalidNesting(doc) {
-			helper.markInvalidNesting(doc, helper.NESTING_TRACK_ID_ATTRIBUTE_NAME);
+		markInvalidNesting(doc: Document): void {
+			(helper.markInvalidNesting as (...args: any[]) => void)(doc, helper.NESTING_TRACK_ID_ATTRIBUTE_NAME);
 		},
-		getFixInvalidNestingSource() {
+		getFixInvalidNestingSource(): string {
 			return helper.fixInvalidNesting.toString().replace(/\s+/g, " ");
 		},
-		async digest(algo, text) {
+		async digest(algo: string, text: string | Uint8Array | ArrayBuffer): Promise<string> {
 			return helper.digest(algo, text);
 		},
-		getContentSize(content) {
+		getContentSize(content: BlobPart): number {
 			return helper.getContentSize(content);
 		},
-		formatFilename(content, doc, options) {
+		formatFilename(content: any, doc: Document, options: any): Promise<string> {
 			return modules.templateFormatter.formatFilename(content, doc, options);
 		},
-		getMimeType(options) {
+		getMimeType(options: any): string {
 			return !options.compressContent || options.selfExtractingArchive ? "text/html" : "application/zip";
 		},
-		async evalTemplate(template, options, content, doc, context) {
+		async evalTemplate(template: string, options: any, content?: any, doc?: Document, context?: any): Promise<string> {
 			return modules.templateFormatter.evalTemplate(template, options, content, doc, context);
 		},
-		minifyHTML(doc, options) {
+		minifyHTML(doc: Document, options: any): void {
 			return modules.htmlMinifier.process(doc, options);
 		},
-		minifyCSSRules(doc, stylesheets) {
+		minifyCSSRules(doc: Document, stylesheets: Map<any, any>): any {
 			return modules.cssRulesMinifier.process(doc, stylesheets);
 		},
-		removeUnusedFonts(doc, stylesheets, styles, options) {
+		removeUnusedFonts(doc: Document, stylesheets: Map<any, any>, styles: Map<any, any>, options: any): any {
 			return modules.fontsMinifier.process(doc, stylesheets, styles, options);
 		},
-		minifyMedias(stylesheets, options) {
+		minifyMedias(stylesheets: Map<any, any>, options: any): any {
 			return modules.mediasAltMinifier.process(stylesheets, options);
 		},
-		removeAlternativeImages(doc) {
+		removeAlternativeImages(doc: Document): void {
 			return modules.imagesAltMinifier.process(doc);
 		},
-		parseSrcset(srcset) {
+		parseSrcset(srcset: string): any[] {
 			return vendor.srcsetParser.process(srcset);
 		},
-		preProcessDoc(doc, win, options) {
+		preProcessDoc(doc: Document, win: any, options: any): any {
 			return helper.preProcessDoc(doc, win, options);
 		},
-		postProcessDoc(doc, markedElements, invalidElements) {
+		postProcessDoc(doc: Document, markedElements?: Element[] | NodeListOf<Element>, invalidElements?: Map<Element, Element>): void {
 			helper.postProcessDoc(doc, markedElements, invalidElements);
 		},
-		serialize(doc, compressHTML, omittedEndTagElements) {
+		serialize(doc: Document, compressHTML?: boolean, omittedEndTagElements?: Set<Element>): string {
 			return modules.serializer.process(doc, compressHTML, omittedEndTagElements);
 		},
-		removeQuotes(string) {
+		removeQuotes(string: string): string {
 			return helper.removeQuotes(string);
 		},
-		appendInfobar(doc, options) {
+		appendInfobar(doc: Document, options: any): void {
 			return helper.appendInfobar(doc, options);
 		},
-		findLast(array, callback) {
+		findLast<T>(array: T[], callback: (value: T, index: number, array: T[]) => unknown): T {
 			if (array.findLast && typeof array.findLast == "function") {
 				return array.findLast(callback);
 			} else {
@@ -254,7 +265,7 @@ function getInstance(utilOptions) {
 		getPosterDataURI: helper.getPosterDataURI
 	};
 
-	async function getContent(resourceURL, options) {
+	async function getContent(resourceURL: string, options: any): Promise<FetchResponse> {
 		const entry = options.manifestEntries && !resourceURL.startsWith(DATA_URI_PREFIX) ? { url: resourceURL, role: options.expectedType || EXPECTED_TYPE_DOCUMENT, outcome: MANIFEST_OUTCOME_FAILED } : undefined;
 		const content = await fetchContent(resourceURL, options, entry);
 		if (entry) {
@@ -264,7 +275,7 @@ function getInstance(utilOptions) {
 		return content;
 	}
 
-	async function fetchContent(resourceURL, options, entry) {
+	async function fetchContent(resourceURL: string, options: any, entry?: any): Promise<FetchResponse> {
 		let response, startTime, networkTimeoutId, networkTimeoutPromise, resolveNetworkTimeoutPromise;
 		const fetchResource = utilOptions.fetch;
 		const fetchFrameResource = utilOptions.frameFetch;
@@ -405,7 +416,7 @@ function getInstance(utilOptions) {
 	}
 }
 
-function setManifestResponse(entry, response, fetchedBy) {
+function setManifestResponse(entry: any, response: any, fetchedBy: string): void {
 	if (entry) {
 		entry.fetchedBy = fetchedBy;
 		if (response.url) {
@@ -427,7 +438,7 @@ function setManifestResponse(entry, response, fetchedBy) {
 	}
 }
 
-function getHeaderValue(headers, name) {
+function getHeaderValue(headers: any, name: string): string {
 	if (headers) {
 		if (typeof headers.get == "function") {
 			return headers.get(name);
@@ -437,20 +448,20 @@ function getHeaderValue(headers, name) {
 	}
 }
 
-async function setManifestContent(entry, buffer) {
+async function setManifestContent(entry: any, buffer: ArrayBuffer): Promise<void> {
 	if (entry) {
 		entry.size = buffer.byteLength;
 		entry.sha256 = await helper.digest("SHA-256", buffer);
 	}
 }
 
-function setManifestOutcome(entry, outcome) {
+function setManifestOutcome(entry: any, outcome: string): void {
 	if (entry) {
 		entry.outcome = outcome;
 	}
 }
 
-function setManifestError(entry, error) {
+function setManifestError(entry: any, error: any): void {
 	if (entry) {
 		entry.outcome = MANIFEST_OUTCOME_FAILED;
 		if (error && error.message) {
@@ -459,13 +470,13 @@ function setManifestError(entry, error) {
 	}
 }
 
-async function getFailedFetchResponse(resourceURL, options) {
+async function getFailedFetchResponse(resourceURL: string, options: any): Promise<FetchResponse> {
 	const response = await getFetchResponse(resourceURL, options);
 	response.failed = true;
 	return response;
 }
 
-async function getFetchResponse(resourceURL, options, data, charset, contentType) {
+async function getFetchResponse(resourceURL: string, options: any, data?: any, charset?: string, contentType?: string): Promise<FetchResponse> {
 	if (data) {
 		if (options.asBinary) {
 			if (options.inline) {
@@ -497,7 +508,7 @@ async function getFetchResponse(resourceURL, options, data, charset, contentType
 	return { data, resourceURL, charset, contentType };
 }
 
-function guessMIMEType(expectedType, buffer) {
+function guessMIMEType(expectedType: string, buffer: ArrayBuffer): string {
 	if (expectedType == "image") {
 		if (compareBytes([255, 255, 255, 255], [0, 0, 1, 0])) {
 			return "image/x-icon";
@@ -621,7 +632,7 @@ function guessMIMEType(expectedType, buffer) {
 		}
 	}
 
-	function isUSDZ() {
+	function isUSDZ(): boolean {
 		const value = new Uint8Array(buffer);
 		if (value.length > ZIP_FILENAME_OFFSET) {
 			const filenameLength = value[ZIP_FILENAME_LENGTH_OFFSET] | (value[ZIP_FILENAME_LENGTH_OFFSET + 1] << 8);
@@ -633,7 +644,7 @@ function guessMIMEType(expectedType, buffer) {
 		return false;
 	}
 
-	function isTransportStream() {
+	function isTransportStream(): boolean {
 		const value = new Uint8Array(buffer);
 		return value.length > TRANSPORT_STREAM_PACKET_SIZE * 2 &&
 			value[0] == TRANSPORT_STREAM_SYNC_BYTE &&
@@ -641,7 +652,7 @@ function guessMIMEType(expectedType, buffer) {
 			value[TRANSPORT_STREAM_PACKET_SIZE * 2] == TRANSPORT_STREAM_SYNC_BYTE;
 	}
 
-	function compareBytes(mask, pattern) {
+	function compareBytes(mask: number[], pattern: number[]): boolean {
 		let patternMatch = true, index = 0;
 		if (buffer.byteLength >= pattern.length) {
 			const value = new Uint8Array(buffer, 0, mask.length);
@@ -653,6 +664,6 @@ function guessMIMEType(expectedType, buffer) {
 	}
 }
 
-function log(...args) {
+function log(...args: any[]): void {
 	console.log("S-File <browser>", ...args); // eslint-disable-line no-console
 }

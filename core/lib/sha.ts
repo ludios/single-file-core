@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 /*
  * Copyright 2010-2026 Gildas Lormeau
  * contact : gildas.lormeau <at> gmail.com
@@ -69,7 +70,7 @@ export {
 	digest
 };
 
-function digest(algorithm, data) {
+function digest(algorithm: string, data: Uint8Array): ArrayBuffer {
 	if (algorithm == "SHA-1") {
 		return digestSha1(data);
 	} else if (algorithm == "SHA-256") {
@@ -83,7 +84,7 @@ function digest(algorithm, data) {
 	}
 }
 
-function digestSha1(data) {
+function digestSha1(data: Uint8Array): ArrayBuffer {
 	const state = Int32Array.from(H1);
 	const schedule = new Int32Array(80);
 	const view = padMessage(data, 64);
@@ -127,7 +128,7 @@ function digestSha1(data) {
 	return serializeState32(state);
 }
 
-function digestSha256(data) {
+function digestSha256(data: Uint8Array): ArrayBuffer {
 	const state = Int32Array.from(H256);
 	const schedule = new Int32Array(64);
 	const view = padMessage(data, 64);
@@ -171,7 +172,7 @@ function digestSha256(data) {
 	return serializeState32(state);
 }
 
-function digestSha512(data, initialState, stateLength) {
+function digestSha512(data: Uint8Array, initialState: bigint[], stateLength: number): ArrayBuffer {
 	const state = Array.from(initialState);
 	const schedule = new Array(80);
 	const view = padMessage(data, 128);
@@ -215,7 +216,7 @@ function digestSha512(data, initialState, stateLength) {
 	return buffer;
 }
 
-function padMessage(data, blockLength) {
+function padMessage(data: Uint8Array, blockLength: number): DataView {
 	const paddedLength = Math.ceil((data.length + 1 + blockLength / 8) / blockLength) * blockLength;
 	const padded = new Uint8Array(paddedLength);
 	padded.set(data);
@@ -226,15 +227,15 @@ function padMessage(data, blockLength) {
 	return view;
 }
 
-function rotateRight32(value, count) {
+function rotateRight32(value: number, count: number): number {
 	return (value >>> count) | (value << (32 - count));
 }
 
-function rotateRight64(value, count) {
+function rotateRight64(value: bigint, count: bigint): bigint {
 	return ((value >> count) | (value << (64n - count))) & MASK_64;
 }
 
-function serializeState32(state) {
+function serializeState32(state: Int32Array): ArrayBuffer {
 	const buffer = new ArrayBuffer(state.length * 4);
 	const view = new DataView(buffer);
 	state.forEach((value, index) => view.setUint32(index * 4, value));

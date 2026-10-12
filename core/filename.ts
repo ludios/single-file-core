@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 /*
  * Copyright 2010-2022 Gildas Lormeau
  * contact : gildas.lormeau <at> gmail.com
@@ -33,7 +34,7 @@ export {
 	DEFAULT_REPLACEMENT_CHARACTERS
 };
 
-function getValidFilename(filename, replacedCharacters = DEFAULT_REPLACED_CHARACTERS, replacementCharacter = DEFAULT_REPLACEMENT_CHARACTER, replacementCharacters = DEFAULT_REPLACEMENT_CHARACTERS) {
+function getValidFilename(filename: string, replacedCharacters: string[] = DEFAULT_REPLACED_CHARACTERS, replacementCharacter: string = DEFAULT_REPLACEMENT_CHARACTER, replacementCharacters: string[] = DEFAULT_REPLACEMENT_CHARACTERS): string {
 	replacementCharacters.forEach((indexReplacementCharacter, index) => {
 		if (indexReplacementCharacter && replacedCharacters[index] !== undefined && indexReplacementCharacter != replacedCharacters[index]) {
 			// no "+" here, unlike the fallback below: a lookalike replaces its character one for
@@ -57,6 +58,6 @@ function getValidFilename(filename, replacedCharacters = DEFAULT_REPLACED_CHARAC
 	return filename;
 }
 
-function getCharacterClassContent(characters) {
+function getCharacterClassContent(characters: string): string {
 	return characters.length == 1 && CHARACTER_CLASS_SPECIAL_CHARACTERS.includes(characters) ? "\\" + characters : characters;
 }

@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 /*
  * Copyright 2010-2026 Gildas Lormeau
  * contact : gildas.lormeau <at> gmail.com
@@ -25,7 +26,7 @@ export {
 	getDoctypeString
 };
 
-function getDoctypeString(doc) {
+function getDoctypeString(doc: Document): string {
 	const docType = doc.doctype;
 	let docTypeString = "";
 	if (docType) {

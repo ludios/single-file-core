@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 /*
  * Copyright 2010-2022 Gildas Lormeau
  * contact : gildas.lormeau <at> gmail.com
@@ -29,6 +30,6 @@ export {
 	cssTree
 };
 
-function getProcessorHelperClass(options, utilInstance) {
+function getProcessorHelperClass(options: any, utilInstance: any): any {
 	return options.compressContent ? getHelperClass(utilInstance) : getHelperInlineClass(utilInstance);
 }
