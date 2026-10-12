@@ -1,4 +1,5 @@
 // Model-output: Claude Opus 5.5
+// Model-output: Claude Fable 5.1
 /*
  * Copyright 2010-2022 Gildas Lormeau
  * contact : gildas.lormeau <at> gmail.com
@@ -101,7 +102,7 @@ function triggerLazyLoading(options: CaptureOptions): Promise<void> {
 			const insertedStylesheets = mutations.filter(mutation => mutation.type == CHILD_LIST_MUTATION_TYPE &&
 				Array.from(mutation.addedNodes).some((node: Element) => node.tagName && STYLESHEET_TAG_NAMES.includes(node.tagName.toUpperCase()) &&
 					(!node.classList || !node.classList.contains(helper.SINGLE_FILE_UI_ELEMENT_CLASS))));
-			const updated = attributeMutations.filter((mutation: MutationRecord & { target: any }) => {
+			const updated = attributeMutations.filter((mutation: MutationRecord & { target: Element & { src?: string } }) => {
 				if (mutation.attributeName == "src") {
 					mutation.target.setAttribute(helper.LAZY_SRC_ATTRIBUTE_NAME, mutation.target.src);
 					mutation.target.addEventListener("load", onResourceLoad);
@@ -164,11 +165,11 @@ function triggerLazyLoading(options: CaptureOptions): Promise<void> {
 			}
 		}
 
-		function cleanupAndResolve(value?: any): void {
+		function cleanupAndResolve(): void {
 			observer.disconnect();
 			document.removeEventListener(hooksFrames.LOAD_IMAGE_EVENT, onImageLoadEvent);
 			document.removeEventListener(hooksFrames.IMAGE_LOADED_EVENT, onImageLoadedEvent);
-			resolve(value);
+			resolve();
 		}
 	});
 }

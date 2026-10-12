@@ -73,6 +73,8 @@ const JSON = globalThis.JSON;
 const DOMParser = globalThis.DOMParser;
 
 type FrameElement = Element & { contentDocument: Document, contentWindow: Window & typeof globalThis, scrolling?: string };
+// The top frame's window when the extension's content script, whose global holds this module, runs there.
+type SingleFileWindow = Window & { singlefile: { processors: { frameTree: { initResponse: typeof initResponse } } } };
 // This window's state for a frame tree traversal
 interface Session {
 	frames?: FrameData[];
@@ -478,7 +480,7 @@ function cleanupFrames(frameElements: FrameElement[], parentWindowId: string, se
 function sendInitResponse(message: FrameTreeMessage): void {
 	message.method = INIT_RESPONSE_MESSAGE;
 	try {
-		(top as any).singlefile.processors.frameTree.initResponse(message);
+		(top as SingleFileWindow).singlefile.processors.frameTree.initResponse(message);
 		// eslint-disable-next-line no-unused-vars
 	} catch (error) {
 		sendMessage(top, message, true);

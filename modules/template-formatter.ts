@@ -17218,7 +17218,7 @@ function replaceAll(string: string, search: string, replacement: string): string
 	}
 }
 
-async function getValue(valueGetter: () => any, dontReplaceSlash: boolean, replacementCharacter: string, lengthData: any): Promise<string> {
+async function getValue(valueGetter: () => any, dontReplaceSlash: boolean, replacementCharacter: string, lengthData: LengthData): Promise<string> {
 	const { maxLength, maxCharLength } = extractMaxLength(lengthData);
 	let value = (await valueGetter()) || "";
 	if (!dontReplaceSlash) {
@@ -17232,7 +17232,14 @@ async function getValue(valueGetter: () => any, dontReplaceSlash: boolean, repla
 	return value;
 }
 
-function extractMaxLength(lengthData: any): { maxLength?: number, maxCharLength?: number } {
+// The length suffix of a template variable or function, as the parser gives it: the most the value
+// may have, in bytes or, with the unit, in characters.
+interface LengthData {
+	length: number;
+	unit?: string;
+}
+
+function extractMaxLength(lengthData: LengthData): { maxLength?: number, maxCharLength?: number } {
 	if (lengthData) {
 		const { unit, length } = lengthData;
 		let maxLength, maxCharLength;

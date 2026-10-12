@@ -957,7 +957,6 @@ function updateMatchingSelectors(matchedElements: Element[], selector: SelectorI
 		if (!matchingSelectors) {
 			matchingSelectors = [];
 			docContext.matchingSelectors.set(element, matchingSelectors);
-			(element as any).matchingSelectors = matchingSelectors;
 		}
 		matchingSelectors.push(selector);
 	});

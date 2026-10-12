@@ -895,21 +895,20 @@ function testUnicodeRange(docCharCodes: number[], unicodeRange: string): boolean
 	if (unicodeRange) {
 		const unicodeRanges = unicodeRange.split(REGEXP_COMMA);
 		const result = unicodeRanges.filter(rangeValue => {
-			const range: any[] = rangeValue.split(REGEXP_DASH);
+			const range = rangeValue.split(REGEXP_DASH);
+			let start: number, end: number;
 			if (range.length == 2) {
-				range[0] = transformRange(range[0]);
-				range[1] = transformRange(range[1]);
+				start = transformRange(range[0]);
+				end = transformRange(range[1]);
 			} else if (range.length == 1) {
 				if (range[0].includes("?")) {
-					const firstRange = range[0];
-					const secondRange = firstRange;
-					range[0] = transformRange(firstRange.replace(REGEXP_QUESTION_MARK, "0"));
-					range[1] = transformRange(secondRange.replace(REGEXP_QUESTION_MARK, "F"));
+					start = transformRange(range[0].replace(REGEXP_QUESTION_MARK, "0"));
+					end = transformRange(range[0].replace(REGEXP_QUESTION_MARK, "F"));
 				} else if (range[0]) {
-					range[0] = range[1] = transformRange(range[0]);
+					start = end = transformRange(range[0]);
 				}
 			}
-			if (!range[0] || docCharCodes.find(charCode => charCode >= range[0] && charCode <= range[1])) {
+			if (!start || docCharCodes.find(charCode => charCode >= start && charCode <= end)) {
 				return true;
 			}
 		});
