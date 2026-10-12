@@ -1,4 +1,5 @@
 // Model-output: Claude Opus 5.5
+// Model-output: Claude Fable 5.1
 // Whether an entry is deflated or stored was decided by its extension alone, and the extension is
 // only a guess: core/index.ts takes it from the content type when the type is in its map and from
 // the URL otherwise. CONTENT_TYPE_EXTENSIONS has no entry for text/javascript, so a module served
@@ -12,6 +13,8 @@
 // recognize keeps application/octet-stream, and deflating it must stay off the table.
 
 import "./dom-stub.ts";
+import type { ArchiveFile, CompressionOptions } from "../../processors/compression/compression.ts";
+import type { Entry } from "../../vendor/zip/zip.js";
 const { process } = await import("./../../processors/compression/compression.ts");
 const { ZipReader, BlobReader } = await import("./../../vendor/zip/zip.js");
 
@@ -39,7 +42,7 @@ function check<T>(label: string, actual: T, expected: T): void {
 	failed ||= !ok;
 }
 
-async function getEntries(resource: any, options: any = {}): Promise<any[]> {
+async function getEntries(resource: ArchiveFile, options: CompressionOptions = {}): Promise<Entry[]> {
 	const pageData = {
 		title: "fixture",
 		doctype: "<!DOCTYPE html>",

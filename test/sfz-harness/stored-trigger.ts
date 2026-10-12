@@ -1,7 +1,9 @@
 // Model-output: Claude Opus 5.5
+// Model-output: Claude Fable 5.1
 import { makePageData, makeOptions, runProcess, mulberry32 } from "./common.ts";
+import type { ArchiveFile } from "../../processors/compression/compression.ts";
 
-function storedResource(name: string, literals: string[]): any {
+function storedResource(name: string, literals: string[]): ArchiveFile {
 	const rand = mulberry32(0xbeef);
 	const bytes = new Uint8Array(Math.max(4096, 256 + literals.length * 512)).map(() => (rand() * 256) | 0);
 	const encoder = new TextEncoder();

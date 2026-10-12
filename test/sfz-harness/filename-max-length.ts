@@ -1,4 +1,5 @@
 // Model-output: Claude Opus 5.5
+// Model-output: Claude Fable 5.1
 // formatFilename truncates an over-long filename to filenameMaxLength and then appends an ellipsis
 // and the extension, but the budget it truncated to only ever subtracted the extension. The
 // ellipsis was never counted, so every truncated filename came out over the limit — by one
@@ -11,6 +12,7 @@
 // the whole 800-byte filename instead of nothing.
 
 import "./bare-globals.ts";
+import type { CaptureOptions } from "../../core/types.ts";
 const { formatFilename } = await import("../../modules/template-formatter.ts");
 
 const LONG_TITLE = "a".repeat(400);
@@ -24,7 +26,7 @@ function check<T>(label: string, actual: T, expected: T): void {
 	failed ||= !ok;
 }
 
-async function format(filenameTemplate: string, filenameMaxLengthUnit: string, filenameMaxLength: number, formatOptions: any = {}): Promise<string> {
+async function format(filenameTemplate: string, filenameMaxLengthUnit: string, filenameMaxLength: number, formatOptions: CaptureOptions = {}): Promise<string> {
 	return formatFilename("", null, {
 		url: "https://example.com/page",
 		filenameTemplate,
@@ -65,7 +67,7 @@ check("a filename at the limit is left alone", await getFilename("a".repeat(187)
 // #1995: the extension was re-derived from the truncated name with a regex matching ONE trailing
 // segment of 3 or 4 characters, so ".u.zip.html" was cut down to ".html" and an archive stopped
 // looking like one. The options say which extension was appended, so the whole chain is kept
-const FORMATS: [string, any][] = [
+const FORMATS: [string, CaptureOptions][] = [
 	[".html", {}],
 	[".zip", { compressContent: true }],
 	[".zip.html", { compressContent: true, selfExtractingArchive: true }],

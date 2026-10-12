@@ -29,7 +29,7 @@
 //     the families it holds were dropped
 import "./bare-globals.ts";
 import * as cssTree from "../../vendor/css-tree.js";
-import type { UsedFont } from "../../core/types.ts";
+import type { CaptureOptions, UsedFont, UsedFontCharactersData } from "../../core/types.ts";
 
 const { process: removeUnusedFonts } = await import("../../modules/css-fonts-minifier.ts");
 
@@ -419,14 +419,14 @@ const DRAWN_FACES = `
 	@font-face{font-family:"Subset";font-style:normal;font-weight:400;src:url(latin.woff2);unicode-range:U+0041-005A}
 	@font-face{font-family:"Subset";font-style:italic;font-weight:400;src:url(greek.woff2);unicode-range:U+0370-03FF}`;
 const DRAWN_USED_FONTS = [["subset", "400", "normal", "normal"], ["subset", "400", "italic", "normal"]];
-const LATIN_RANGE = [[0x41, 0x41]];
-const LATIN_AND_GREEK_RANGES = [[0x41, 0x41], [0x391, 0x391]];
+const LATIN_RANGE: [number, number][] = [[0x41, 0x41]];
+const LATIN_AND_GREEK_RANGES: [number, number][] = [[0x41, 0x41], [0x391, 0x391]];
 const SYMBOL_FACES = `
 	@font-face{font-family:"Subset";font-style:normal;font-weight:400;src:url(latin.woff2);unicode-range:U+0041-005A}
 	@font-face{font-family:"Subset";font-style:normal;font-weight:400;src:url(symbols.woff2);unicode-range:U+0009,U+000A,U+2715-2716}`;
 const SYMBOL_USED_FONTS = [["subset", "400", "normal", "normal"]];
-const TAB_NEWLINE_AND_LATIN_RANGES = [[9, 10], [0x41, 0x42]];
-const TAB_AND_CROSS_RANGES = [[9, 9], [0x41, 0x41], [0x2715, 0x2715]];
+const TAB_NEWLINE_AND_LATIN_RANGES: [number, number][] = [[9, 10], [0x41, 0x42]];
+const TAB_AND_CROSS_RANGES: [number, number][] = [[9, 9], [0x41, 0x41], [0x2715, 0x2715]];
 
 // the Greek IS on the page, so the document-wide test keeps the italic subset; it is only ever
 // drawn upright, and that is what the cross product sees
@@ -493,7 +493,7 @@ check("a face is not dropped for the weight its characters were drawn at",
 console.log(failures ? `\n${failures} check(s) FAILED` : "\nall checks passed");
 Deno.exit(failures ? 1 : 0);
 
-function runDrawn(faces: string, text: string, usedFontsCharacters: any[], usedFonts = DRAWN_USED_FONTS): string[] {
+function runDrawn(faces: string, text: string, usedFontsCharacters: UsedFontCharactersData[], usedFonts = DRAWN_USED_FONTS): string[] {
 	return runFaces(faces + RANGE_RULES, text, usedFonts, "unicode-range", usedFontsCharacters);
 }
 
@@ -510,7 +510,7 @@ function runSources(faces: string, text: string, usedFonts = [["subset", "400", 
 	return runFaces(faces + RANGE_RULES, text, usedFonts, "src");
 }
 
-function runFaces(source: string, text: string, usedFonts: string[][], property: string, usedFontsCharacters?: any[]): string[] {
+function runFaces(source: string, text: string, usedFonts: string[][], property: string, usedFontsCharacters?: UsedFontCharactersData[]): string[] {
 	const stylesheet = cssTree.parse(source) as cssTree.StyleSheet;
 	removeUnusedFonts(createStubDocument(text), [{ stylesheet }], [], { usedFonts: usedFonts as UsedFont[], usedFontsCharacters });
 	const kept = [];
@@ -528,11 +528,11 @@ function runFaces(source: string, text: string, usedFonts: string[][], property:
 
 function run({ rules, computed, faces = FONT_FACES, usedFonts = USED_FONTS }: { rules: string, computed?: Record<string, string>, faces?: string, usedFonts?: string[][] }): string[] {
 	const stylesheet = cssTree.parse(faces + rules) as cssTree.StyleSheet;
-	const options: any = { usedFonts };
+	const options: CaptureOptions = { usedFonts: usedFonts as UsedFont[] };
 	const originalGetComputedStyle = globalThis.getComputedStyle;
 	if (computed) {
-		options.doc = { body: {} };
-		globalThis.getComputedStyle = () => ({ getPropertyValue: name => computed[name] || "" }) as any;
+		options.doc = { body: {} } as Document;
+		Object.assign(globalThis, { getComputedStyle: () => ({ getPropertyValue: (name: string) => computed[name] || "" }) });
 	}
 	try {
 		removeUnusedFonts(createStubDocument(), [{ stylesheet }], [], options);
@@ -559,9 +559,9 @@ function check(label: string, actual: string[], expected: string[]): void {
 
 // the module only reaches the document to borrow a <style> element for unescaping content values
 // and to read the body text, so a full DOM is not needed here
-function createStubDocument(text = ""): any {
+function createStubDocument(text = ""): Document {
 	return {
 		createElement: () => ({ textContent: "", remove() { } }),
 		body: { appendChild() { }, innerText: text }
-	};
+	} as unknown as Document;
 }

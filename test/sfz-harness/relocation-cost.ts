@@ -1,4 +1,5 @@
 // Model-output: Claude Opus 5.5
+// Model-output: Claude Fable 5.1
 // §5.2 of doc/singlefile-archive.md quantifies what relocating the extra-data element costs. The
 // figures it carried until 2026-09-12 came from two live captures and one fixture, and two of the
 // three did not reconstruct: the paragraph subtracted the 17 bytes of terminator and end tags from
@@ -7,6 +8,7 @@
 // reservation margin alone, it is positive on every rung whenever an element exists, and the only
 // way to make relocation save bytes is to have no element to relocate.
 import { makePageData, makeOptions, runProcess, freezeDate } from "./common.ts";
+import type { CompressionOptions } from "../../processors/compression/compression.ts";
 
 const DECODER = new TextDecoder("windows-1252");
 const OPEN_TAG = "<sfz-extra-data>";
@@ -38,7 +40,7 @@ function inspect(bytes: Uint8Array): Inspection {
 	};
 }
 
-async function build(seed: number, targetLength: number, overrides: any): Promise<{ appended: Inspection, relocated: Inspection, cost: number }> {
+async function build(seed: number, targetLength: number, overrides: CompressionOptions): Promise<{ appended: Inspection, relocated: Inspection, cost: number }> {
 	const restoreDate = freezeDate();
 	const appended = inspect((await runProcess(makePageData(seed, targetLength), makeOptions(overrides))).bytes);
 	const relocated = inspect((await runProcess(makePageData(seed, targetLength), makeOptions({ ...overrides, preventAppendedData: true }))).bytes);

@@ -1,4 +1,5 @@
 // Model-output: Claude Opus 5.5
+// Model-output: Claude Fable 5.1
 // `core/util.ts` used to trust any Content-Type the server sent and sniff the bytes only when the
 // header was missing or `application/octet-stream`. science.org serves its woff2 files as
 // `text/plain;charset=UTF-8` — 12 of them — and every one was embedded as `data:text/plain`, which
@@ -15,6 +16,7 @@
 
 import "./dom-stub.ts";
 import "./bare-globals.ts";
+import type { FetchResponse } from "../../core/util.ts";
 const { getInstance } = await import("./../../core/util.ts");
 
 const FONT_URL = "https://example.com/font";
@@ -52,7 +54,7 @@ for (const [label, data, expectedType, sentContentType, expectedContentType] of 
 console.log(failed ? "\nsome checks FAILED" : "\nall checks passed");
 Deno.exit(failed ? 1 : 0);
 
-function fetchContent(data: Uint8Array<ArrayBuffer>, expectedType: string, contentType?: string): Promise<any> {
+function fetchContent(data: Uint8Array<ArrayBuffer>, expectedType: string, contentType?: string): Promise<FetchResponse<string>> {
 	const util = getInstance({
 		fetch: async () => new Response(data, { headers: contentType ? { "content-type": contentType } : {} })
 	});

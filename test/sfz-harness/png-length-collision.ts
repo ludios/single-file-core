@@ -1,4 +1,5 @@
 // Model-output: Claude Opus 5.5
+// Model-output: Claude Fable 5.1
 // §5.1: the tEXt "ZIP" chunk's length field is patched after the wrapper test, and a big-endian
 // length can spell a three-byte close pattern in its low three bytes under any top byte below the
 // 0x2D refusal, so every 16 MiB: --> is xx 2D 2D 3E, first at a chunk of exactly 2,960,702 bytes,
@@ -52,7 +53,19 @@ function embeddedImage(facePayload?: string): Uint8Array {
 	return bytes;
 }
 
-async function build(imageLength: number, closePattern: string, facePayload?: string): Promise<any> {
+// what one built archive measures of its image chunk: the length written, how it was written, and
+// whether the chunk still covers the file
+interface ChunkMeasurement {
+	length: number;
+	lengthField: string;
+	padded: boolean;
+	covers: boolean;
+	crcMatches: boolean;
+	closeTags: number;
+	cdataFace: boolean;
+}
+
+async function build(imageLength: number, closePattern: string, facePayload?: string): Promise<ChunkMeasurement> {
 	const pageData = makePageData(30, 4 * 1024);
 	pageData.resources.images = [{ name: "images/0.png", extension: ".png", content: new Uint8Array(imageLength).fill(0x21), url: "https://example.com/0.png" }];
 	const { bytes } = await runProcess(pageData, makeOptions({ embeddedImage: embeddedImage(facePayload) }));
@@ -76,7 +89,7 @@ async function build(imageLength: number, closePattern: string, facePayload?: st
 // can move by a quantum of 4 between two sizes, which is what the extra passes absorb. The date
 // is frozen because manifest.json carries the archive time and deflates to a length that moves
 // with its digits, which would make the one-byte controls below measure the clock
-async function steer(target: number, closePattern: string, facePayload?: string): Promise<{ imageLength: number, result: any }> {
+async function steer(target: number, closePattern: string, facePayload?: string): Promise<{ imageLength: number, result: ChunkMeasurement }> {
 	let imageLength = target - 64 * 1024;
 	let result = await build(imageLength, closePattern, facePayload);
 	let passes = 1;

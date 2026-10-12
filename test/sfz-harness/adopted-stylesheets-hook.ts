@@ -151,11 +151,11 @@ firstRoot.adoptedStyleSheets = [sharedSheet];
 const secondHost = new StubElement();
 const secondRoot = secondHost.attachShadow({ mode: "closed" });
 secondRoot.adoptedStyleSheets = [sharedSheet];
-const readsBeforeSharing = (globalThis.CSSStyleSheet as any).reads;
+const readsBeforeSharing = StubCSSStyleSheet.reads;
 const firstAnswer = request(firstHost, firstRoot);
 const secondAnswer = request(secondHost, secondRoot);
 check("a sheet with no recorded text is walked once for two roots",
-	(globalThis.CSSStyleSheet as any).reads - readsBeforeSharing === 1);
+	StubCSSStyleSheet.reads - readsBeforeSharing === 1);
 check("and both roots are answered with its rules",
 	sameStrings(firstAnswer, [".shared { color: olive }"]) && sameStrings(secondAnswer, [".shared { color: olive }"]));
 
@@ -163,10 +163,10 @@ check("and both roots are answered with its rules",
 // recorded text, and dropping the memo with it is what keeps a mutated sheet from being answered
 // with what it used to say
 sharedSheet.insertRule(".added { color: navy }");
-const readsBeforeMutation = (globalThis.CSSStyleSheet as any).reads;
+const readsBeforeMutation = StubCSSStyleSheet.reads;
 const answerAfterMutation = request(firstHost, firstRoot);
 check("mutating the sheet makes the next request walk it again",
-	(globalThis.CSSStyleSheet as any).reads - readsBeforeMutation === 1);
+	StubCSSStyleSheet.reads - readsBeforeMutation === 1);
 check("and the answer carries the added rule",
 	sameStrings(answerAfterMutation, [".shared { color: olive }\n.added { color: navy }"]));
 
@@ -179,21 +179,21 @@ check("and the answer carries the added rule",
 const clearListener = documentListeners.get(CLEAR_EVENT);
 check("the hook listens for the clear event on the document", Boolean(clearListener));
 sharedSheet.editRule(1, ".added { color: maroon }");
-const readsBeforeEdit = (globalThis.CSSStyleSheet as any).reads;
+const readsBeforeEdit = StubCSSStyleSheet.reads;
 check("an edit through the CSSOM is served from the memo within a capture",
 	sameStrings(request(firstHost, firstRoot), [".shared { color: olive }\n.added { color: navy }"]) &&
-	(globalThis.CSSStyleSheet as any).reads - readsBeforeEdit === 0);
+	StubCSSStyleSheet.reads - readsBeforeEdit === 0);
 if (clearListener) {
 	clearListener(new globalThis.CustomEvent(CLEAR_EVENT));
 }
-const readsBeforeClear = (globalThis.CSSStyleSheet as any).reads;
+const readsBeforeClear = StubCSSStyleSheet.reads;
 check("clearing the cache makes the next capture walk the sheet again",
 	sameStrings(request(firstHost, firstRoot), [".shared { color: olive }\n.added { color: maroon }"]) &&
-	(globalThis.CSSStyleSheet as any).reads - readsBeforeClear === 1);
-const readsBeforeRecorded = (globalThis.CSSStyleSheet as any).reads;
+	StubCSSStyleSheet.reads - readsBeforeClear === 1);
+const readsBeforeRecorded = StubCSSStyleSheet.reads;
 check("and the text recorded by replaceSync survives the clear",
 	sameStrings(request(openHost, openRoot), [".open { color: red }"]) &&
-	(globalThis.CSSStyleSheet as any).reads - readsBeforeRecorded === 0);
+	StubCSSStyleSheet.reads - readsBeforeRecorded === 0);
 
 console.log(failures ? `\n${failures} check(s) FAILED` : "\nall checks passed");
 Deno.exit(failures ? 1 : 0);

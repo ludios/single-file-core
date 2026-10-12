@@ -107,6 +107,7 @@ interface PagesArchiveOptions extends CompressionOptions {
 }
 
 export { createPagesArchive };
+export type { ArchivedPage, PagesArchiveOptions };
 
 async function createPagesArchive(pages: ArchivedPage[], options: PagesArchiveOptions): Promise<Uint8Array<ArrayBuffer>> {
 	if (browser && browser.runtime && browser.runtime.getURL) {

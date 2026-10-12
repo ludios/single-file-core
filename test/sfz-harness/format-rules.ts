@@ -2,6 +2,7 @@
 // Model-output: Claude Fable 5.1
 import "./dom-stub.ts";
 import { makePageData, makeOptions, runProcess, mulberry32, freezeDate } from "./common.ts";
+import type { ArchiveFile, ArchivePageData } from "../../processors/compression/compression.ts";
 import { ZipReader, ZipWriter, BlobReader } from "../../vendor/zip/zip.js";
 
 // the quote is there because the escaper the title shares with the table of contents encodes
@@ -25,7 +26,7 @@ function decodeReferences(text: string): string {
 	return text.replace(/&#(\d+);/g, (match, codePoint) => String.fromCodePoint(Number(codePoint)));
 }
 
-function imageResource(url: string): any {
+function imageResource(url: string): ArchiveFile {
 	return { name: "images/0.png", extension: ".png", content: new Uint8Array(1024).fill(0x21), url };
 }
 
@@ -141,7 +142,7 @@ function charsetDeclarationEnd(text: string): number {
 	return index == -1 ? -1 : index + text.substring(index).indexOf(">") + 1;
 }
 
-function triggerResource(literals: string[]): any {
+function triggerResource(literals: string[]): ArchiveFile {
 	const bytes = new Uint8Array(2048).fill(0x21);
 	const encoder = new TextEncoder();
 	let offset = 128;
@@ -243,7 +244,7 @@ function countIdentifiers(text: string): number {
 	check("a relocated archive declares no comment", view.getUint16(bytes.length - 2, true), 0);
 }
 
-function makeNewlinePageData(seed: number, newlineCount: number): any {
+function makeNewlinePageData(seed: number, newlineCount: number): ArchivePageData {
 	const pageData = makePageData(seed, 4 * 1024);
 	const rand = mulberry32(seed);
 	const newlines = ["\n", "\r", "\r\n"];

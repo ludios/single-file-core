@@ -1,4 +1,5 @@
 // Model-output: Claude Opus 5.5
+// Model-output: Claude Fable 5.1
 // The router picks the page a multi-page archive opens on. Nothing drove it until this file: the
 // function is inlined into the archive as source text, so it only ever ran inside a saved page,
 // and the suites around it checked what the packager WROTE rather than what a reader would see.
@@ -15,6 +16,7 @@
 import "./dom-stub.ts";
 import { makePageData, makeOptions, runProcess } from "./common.ts";
 import { createPagesArchive } from "../../processors/compression/compression-packager.ts";
+import type { ArchivedPage, PagesArchiveOptions } from "../../processors/compression/compression-packager.ts";
 import { router } from "../../processors/compression/compression-router.ts";
 import * as zip from "../../vendor/zip/zip.js";
 
@@ -96,22 +98,24 @@ async function open(bytes: Uint8Array<ArrayBuffer>, hash = ""): Promise<string> 
 function installEnvironment(hash: string): void {
 	// the router asks for web workers, which the archive serves from its own extension URL. There
 	// is no such URL here, so the request is answered with the synchronous codec instead
-	globalThis.zip = { ...zip, configure: options => zip.configure({ ...options, useWebWorkers: false }) };
-	globalThis.document = {
-		head: { appendChild() { } },
-		styleSheets: [],
-		createElement: () => ({ setAttribute() { }, remove() { } }),
-		querySelectorAll: () => [],
-		querySelector: () => null,
-		getElementById: () => null
-	} as any;
-	globalThis.history = {
-		state: null,
-		scrollRestoration: "auto",
-		replaceState(state: any): void {
-			this.state = state;
+	Object.assign(globalThis, {
+		zip: { ...zip, configure: options => zip.configure({ ...options, useWebWorkers: false }) },
+		document: {
+			head: { appendChild() { } },
+			styleSheets: [],
+			createElement: () => ({ setAttribute() { }, remove() { } }),
+			querySelectorAll: () => [],
+			querySelector: () => null,
+			getElementById: () => null
+		},
+		history: {
+			state: null,
+			scrollRestoration: "auto",
+			replaceState(state: unknown): void {
+				this.state = state;
+			}
 		}
-	} as any;
+	});
 	// Deno defines location as a getter that throws without --location, so it is replaced rather
 	// than assigned
 	Object.defineProperty(globalThis, "location", {
@@ -121,14 +125,14 @@ function installEnvironment(hash: string): void {
 	});
 }
 
-async function makePage(seed: number, { url, title }: { url: string, title: string }): Promise<any> {
+async function makePage(seed: number, { url, title }: { url: string, title: string }): Promise<ArchivedPage> {
 	const pageData = makePageData(seed, 2 * 1024);
 	pageData.title = title;
 	const { bytes } = await runProcess(pageData, makeOptions({ url }));
 	return { url, title, getData: async () => bytes };
 }
 
-function packagerOptions(overrides: any = {}): any {
+function packagerOptions(overrides: PagesArchiveOptions = {}): PagesArchiveOptions {
 	return {
 		selfExtractingArchive: true,
 		extractDataFromPage: true,

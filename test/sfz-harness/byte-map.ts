@@ -1,4 +1,5 @@
 // Model-output: Claude Opus 5.5
+// Model-output: Claude Fable 5.1
 // §8.2 of doc/singlefile-archive.md is a table of byte offsets. Nothing could check it: the
 // specimen it describes is saved from a live URL through the CLI, so it needs a network and a
 // browser and has never existed in this repository. Three of its rows were wrong for an unknown
@@ -9,6 +10,7 @@
 // stand for. A writer change that moves the layout fails here instead of rotting in the prose.
 import "./dom-stub.ts";
 import { makeOptions, runProcess, freezeDate } from "./common.ts";
+import type { ArchivePageData } from "../../processors/compression/compression.ts";
 
 const zipScript = await Deno.readTextFile(new URL("../../vendor/zip/zip.min.js", import.meta.url));
 
@@ -21,7 +23,7 @@ function check<T>(label: string, actual: T, expected: T): void {
 }
 
 // a two-entry archive, matching the shape §8.2 documents: index.html and manifest.json only
-function makeSpecimenPageData(): any {
+function makeSpecimenPageData(): ArchivePageData {
 	return {
 		title: "Example Domain",
 		doctype: "<!DOCTYPE html>",

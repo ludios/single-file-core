@@ -1,6 +1,7 @@
 // Model-output: Claude Opus 5.5
 // Model-output: Claude Fable 5.1
 import { process } from "../../processors/compression/compression.ts";
+import type { ArchivePageData, CompressionOptions } from "../../processors/compression/compression.ts";
 import { configure, ZipWriter, BlobWriter, TextReader } from "../../vendor/zip/zip.js";
 
 configure({ useWebWorkers: false });
@@ -59,7 +60,7 @@ function generateContent(seed: number, targetLength: number): string {
 	return parts.join(" ");
 }
 
-function makePageData(seed: number, targetLength: number): any {
+function makePageData(seed: number, targetLength: number): ArchivePageData {
 	return {
 		title: "fixture " + seed,
 		doctype: "<!DOCTYPE html>",
@@ -71,7 +72,7 @@ function makePageData(seed: number, targetLength: number): any {
 	};
 }
 
-function makeOptions(overrides: any = {}): any {
+function makeOptions(overrides: CompressionOptions = {}): CompressionOptions {
 	return {
 		selfExtractingArchive: true,
 		extractDataFromPage: true,
@@ -81,7 +82,7 @@ function makeOptions(overrides: any = {}): any {
 	};
 }
 
-async function runProcess(pageData: any, options: any, lastModDate = FIXED_DATE): Promise<{ bytes: Uint8Array<ArrayBuffer>, fallbackTag: string, extractionDisabled: boolean }> {
+async function runProcess(pageData: ArchivePageData, options: CompressionOptions, lastModDate = FIXED_DATE): Promise<{ bytes: Uint8Array<ArrayBuffer>, fallbackTag: string, extractionDisabled: boolean }> {
 	const blob = await process(pageData, options, lastModDate);
 	return {
 		bytes: await blobBytes(blob),

@@ -1,4 +1,5 @@
 // Model-output: Claude Opus 5.5
+// Model-output: Claude Fable 5.1
 // createPagesArchive packs several single-page archives into one. Nothing exercised it until this
 // file: the module was reachable only through a crawl, so a change to the folder layout, the
 // manifest, the deduplication or the table of contents broke nothing that anyone ran.
@@ -19,6 +20,8 @@ import "./dom-stub.ts";
 import { makePageData, makeOptions, runProcess, freezeDate } from "./common.ts";
 import { createPagesArchive } from "../../processors/compression/compression-packager.ts";
 import { ZipReader, ZipWriter, BlobReader, TextReader, TextWriter, Uint8ArrayWriter } from "../../vendor/zip/zip.js";
+import type { Entry, FileEntry } from "../../vendor/zip/zip.js";
+import type { ArchivedPage, PagesArchiveOptions } from "../../processors/compression/compression-packager.ts";
 
 // a title as it comes back from a crawl: the quote closes the href it is written into, the angle
 // bracket opens an element, and the ampersand is what a naive escaper double-encodes
@@ -273,7 +276,7 @@ Deno.exit(failed ? 1 : 0);
 
 // each page of a multi-page archive is a single-page archive, so the fixtures are built by the
 // writer the rest of the harness already covers
-async function makePage(seed: number, { url, title, originalUrls }: { url: string, title: string, originalUrls?: string[] }): Promise<any> {
+async function makePage(seed: number, { url, title, originalUrls }: { url: string, title: string, originalUrls?: string[] }): Promise<ArchivedPage> {
 	const pageData = makePageData(seed, 2 * 1024);
 	pageData.title = title;
 	const { bytes } = await runProcess(pageData, makeOptions({ url }));
@@ -284,8 +287,8 @@ async function makePage(seed: number, { url, title, originalUrls }: { url: strin
 // a directory record, a name that needs the language encoding flag, a stored entry beside one
 // deflated at the highest level, unix ownership, a non-default version-made-by spec byte, an
 // extra field zip.js does not interpret, and dates outside the one the packager pins on its writer
-async function makeMetadataPage(): Promise<any> {
-	const zipWriter = new ZipWriter(new Uint8ArrayWriter(), { lastModDate: SOURCE_DATE });
+async function makeMetadataPage(): Promise<ArchivedPage> {
+	const zipWriter = new ZipWriter<Uint8Array<ArrayBuffer>>(new Uint8ArrayWriter(), { lastModDate: SOURCE_DATE });
 	await zipWriter.add("folder/", null, { directory: true, comment: "a folder" });
 	await zipWriter.add("styles.css", new TextReader("body{font-family:serif}"), {
 		level: 9,
@@ -311,12 +314,12 @@ function dateOf(value?: Date): number {
 	return value === undefined ? undefined : value.getTime();
 }
 
-function extraFieldOf(entry: any): string {
+function extraFieldOf(entry: Entry): string {
 	const value = entry.extraField && entry.extraField.get(0x7777);
 	return value ? value.data.join(",") : undefined;
 }
 
-function packagerOptions(overrides: any = {}): any {
+function packagerOptions(overrides: PagesArchiveOptions = {}): PagesArchiveOptions {
 	return {
 		selfExtractingArchive: true,
 		extractDataFromPage: true,
@@ -325,19 +328,29 @@ function packagerOptions(overrides: any = {}): any {
 	};
 }
 
-async function readArchive(bytes: Uint8Array<ArrayBuffer>): Promise<Map<string, any>> {
+async function readArchive(bytes: Uint8Array<ArrayBuffer>): Promise<Map<string, Entry>> {
 	const zipReader = new ZipReader(new BlobReader(new Blob([bytes])));
 	const entries = await zipReader.getEntries();
 	await zipReader.close();
 	return new Map(entries.map(entry => [entry.filename, entry]));
 }
 
-function readEntry(entries: Map<string, any>, filename: string): Promise<string> {
-	return entries.get(filename).getData(new TextWriter());
+// the archive's file of that name, whose data the reads below take; a directory has none
+function fileEntry(entries: Map<string, Entry>, filename: string): FileEntry {
+	const entry = entries.get(filename);
+	if (entry?.directory !== false) {
+		throw new Error("no file " + filename + " in the archive");
+	}
+	return entry;
 }
 
-function readRawData(entry: any): Promise<Uint8Array> {
-	return entry.getData(new Uint8ArrayWriter(), { passThrough: true, checkCrc32: false });
+function readEntry(entries: Map<string, Entry>, filename: string): Promise<string> {
+	return fileEntry(entries, filename).getData(new TextWriter());
+}
+
+// a directory record reads back too, through the getData zip.js gives every entry and declares for files
+function readRawData(entry: Entry): Promise<Uint8Array> {
+	return (entry as FileEntry).getData(new Uint8ArrayWriter(), { passThrough: true, checkCrc32: false });
 }
 
 function equalData(dataLeft: Uint8Array, dataRight: Uint8Array): boolean {

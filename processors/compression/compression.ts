@@ -202,6 +202,7 @@ export {
 	DEFAULT_MAX_APPENDED_DATA_LENGTH
 };
 export type {
+	ArchiveFile,
 	ArchivePageData,
 	CompressionOptions
 };
