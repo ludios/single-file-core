@@ -1,4 +1,5 @@
 // Model-output: Claude Fable 5.1
+// Model-output: Claude Opus 5.5
 // The cascade as the browser sorts it, one page per rule, through the round trip. The cases follow
 // research-cascade-pitfalls.md, the catalogue of what an unused-CSS pruner gets wrong, and carry its
 // identifiers; each was measured in Chrome 155 as written there. No case says which value wins: the
@@ -84,6 +85,7 @@ const shadow: Case[] = [
 	{ name: "SH-part-outer-wins an outer ::part rule beats the inner rule", html: page("#h::part(p){color:green}", SHADOW("<div id=\"h\"></div>", "#t.a.a.a{color:red}", "<span id=\"t\" class=\"a\" part=\"p\">t</span>")) },
 	{ name: "SH-part-beats-inline-style an outer ::part rule beats the part's style attribute", html: page("#h::part(p){color:green}", SHADOW("<div id=\"h\"></div>", "", "<span part=\"p\" style=\"color: red\">t</span>")) },
 	{ name: "SH-part-inner-important the inner !important beats the outer ::part !important", html: page("#h::part(p){color:red !important}", SHADOW("<div id=\"h\"></div>", "span{color:green !important}", "<span part=\"p\">t</span>")) },
+	{ name: "SH-part-defined a :defined after ::part keeps its rule", html: page("#h::part(p):defined{color:green}", SHADOW("<div id=\"h\"></div>", "span{color:red}", "<span part=\"p\">t</span>")) },
 	{ name: "SH-doc-rules-dont-enter document rules do not match in the shadow tree", html: page("#h span{color:red}span{color:red}", SHADOW("<div id=\"h\"></div>", "span{color:green}", "<span>t</span>")) },
 	{ name: "SH-inherit-from-slot a slotted child inherits from the slot", html: page("#h{color:red}", SHADOW("<div id=\"h\"><span id=\"t\">t</span></div>", "slot{color:green}", "<slot></slot>")) },
 	{ name: "SH-host-context :host-context(X) adds the argument", html: page("", "<section class=\"dark\">" + SHADOW("<div id=\"h\"></div>", ":host-context(.dark){color:green}:host(div){color:red}", "s") + "</section>") },

@@ -427,10 +427,17 @@ abstract class ProcessorHelperCommon {
 		cssTree.walk(stylesheet, {
 			enter: function (node, item, list) {
 				if (node.type == "PseudoClassSelector" && node.name == "defined") {
-					if (item.prev == null || item.prev.data.type == "Combinator" || item.prev.data.type == "WhiteSpace") {
-						list.replace(item, cssTree.parse("*", { context: "selector" }).children.head);
-					} else {
+					// :nth-child(n) is true for every element, the root too, and weighs one class like
+					// :defined, but no structural pseudo-class may follow a pseudo-element, so
+					// ::part(x):defined loses the class instead
+					let previousItem = item.prev;
+					while (previousItem && previousItem.data.type != "PseudoElementSelector") {
+						previousItem = previousItem.prev;
+					}
+					if (previousItem) {
 						list.remove(item);
+					} else {
+						list.replace(item, cssTree.parse(":nth-child(n)", { context: "selector" }).children.head);
 					}
 				}
 			}

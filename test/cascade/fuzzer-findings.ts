@@ -11,7 +11,6 @@ const LETTER_ESCAPE = "a backslash before a letter outside a-f is read as an inv
 const NESTED_IMPLICIT_SCOPE = "Chrome 155 scopes a prelude-less @scope nested in a style rule to the stylesheet's parent element, whatever the parent rule matches, and the pass removes its rules";
 const NESTED_SCOPE = "the rules of a @scope nested in a style rule are removed";
 const LAST_CHILD = "the capture appends its working style element to the body while it processes the page, so a rule on the body's last child through :last-child, :nth-last-child or :only-child matches nothing and is pruned";
-const DEFINED_SPECIFICITY = ":defined is rewritten to nothing or to *, which takes one class off the specificity of its rule";
 const INVISIBLE_CONTENTS = "an element with display: contents has no box, so with opacity: 0 or visibility: hidden it counts as hidden and is removed with the children that still render";
 
 const cases: Case[] = [
@@ -37,8 +36,8 @@ const cases: Case[] = [
 	{ name: ":nth-last-child(1) on the body's last element", html: page("body > .d:nth-last-child(1){&.b{.a{white-space:break-spaces}}}", "<h2 class=\"d b\"><em class=\"a\">t</em></h2>"), known: LAST_CHILD },
 	{ name: ":only-child on the body's only element", html: page("div:only-child{list-style:inside !important}", "<div>t</div>"), known: LAST_CHILD },
 	{ name: ":last-child inside a container", html: page(".c:last-child{color:red}", "<div><p class=\"c\">t</p></div>") },
-	{ name: ":defined keeps its specificity", html: page(":scope .c{border-inline-start-color:transparent}.b:defined{border-color:rgb(1, 2, 3)}", "<li class=\"c b a\">t</li>"), known: DEFINED_SPECIFICITY },
-	{ name: ":defined after a combinator keeps its specificity", html: page("html .a{color:red}html :defined{color:blue}", "<p class=\"a\">t</p>"), known: DEFINED_SPECIFICITY },
+	{ name: ":defined keeps its specificity", html: page(":scope .c{border-inline-start-color:transparent}.b:defined{border-color:rgb(1, 2, 3)}", "<li class=\"c b a\">t</li>") },
+	{ name: ":defined after a combinator keeps its specificity", html: page("html .a{color:red}html :defined{color:blue}", "<p class=\"a\">t</p>") },
 	{ name: "display: contents with opacity 0 keeps its children", html: page(".a{opacity:0}", "<span class=\"a\" style=\"display:contents\"><em>sit</em></span>"), known: INVISIBLE_CONTENTS },
 	{ name: "display: contents with visibility hidden keeps its children's boxes", html: page(".a{display:contents;visibility:hidden}", "<a class=\"a\"><span>ipsum</span></a>"), known: INVISIBLE_CONTENTS },
 	{ name: "import after a layer statement between imports", html: page("@import \"f0.css\";", "<em class=\"a b\">t</em>"), files: { "f0.css": "@import url(f2.css);@layer a;@import url(f1.css);", "f1.css": ".b.a{background-color:blue}", "f2.css": "" }, known: NESTED_IMPORT },
