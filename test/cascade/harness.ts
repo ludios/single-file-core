@@ -24,7 +24,7 @@ const DEFAULT_OPTIONS = {
 	removeUnusedStyles: true,
 	removeUnusedFonts: true,
 	removeFrames: false,
-	compressHTML: true,
+	compressHTML: false,
 	loadDeferredContent: false,
 	removeAlternativeFonts: true,
 	removeAlternativeMedias: true,
