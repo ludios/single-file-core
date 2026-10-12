@@ -213,13 +213,13 @@ const STYLE_FACES = `
 const STYLE_RULES = "p{font-family:\"Probe\"}q{font-family:\"Slanted\"}s{font-family:\"Upright\"}b{font-family:\"Ranged\"}u{font-family:\"Steep\"}i{font-family:\"Variable\"}";
 
 function runStyles(usedFonts: string[][]): string[] {
-	const stylesheet = cssTree.parse(STYLE_FACES + STYLE_RULES);
+	const stylesheet = cssTree.parse(STYLE_FACES + STYLE_RULES) as cssTree.StyleSheet;
 	removeUnusedFonts(createStubDocument(), [{ stylesheet }], [], { usedFonts });
 	const kept = [];
 	stylesheet.children.forEach(ruleData => {
 		if (ruleData.type == "Atrule" && ruleData.name == "font-face") {
 			const value = property => {
-				const declaration = ruleData.block.children.filter(node => node.property == property).tail;
+				const declaration = ruleData.block.children.filter((node): node is cssTree.Declaration => node.type == "Declaration" && node.property == property).tail;
 				return declaration ? cssTree.generate(declaration.data.value).replace(/^"|"$/g, "").toLowerCase() : "normal";
 			};
 			kept.push(`${value("font-family")} ${value("font-style")}`);
@@ -496,13 +496,13 @@ function runSources(faces: string, text: string, usedFonts = [["subset", "400", 
 }
 
 function runFaces(source: string, text: string, usedFonts: string[][], property: string, usedFontsCharacters?: any[]): string[] {
-	const stylesheet = cssTree.parse(source);
+	const stylesheet = cssTree.parse(source) as cssTree.StyleSheet;
 	removeUnusedFonts(createStubDocument(text), [{ stylesheet }], [], { usedFonts, usedFontsCharacters });
 	const kept = [];
 	stylesheet.children.forEach(ruleData => {
 		if (ruleData.type == "Atrule" && ruleData.name == "font-face") {
 			const value = name => {
-				const declaration = ruleData.block.children.filter(node => node.property == name).tail;
+				const declaration = ruleData.block.children.filter((node): node is cssTree.Declaration => node.type == "Declaration" && node.property == name).tail;
 				return declaration ? cssTree.generate(declaration.data.value).replace(/^"|"$/g, "").toLowerCase() : "";
 			};
 			kept.push(`${value("font-family")} ${value(property)}`);
@@ -512,7 +512,7 @@ function runFaces(source: string, text: string, usedFonts: string[][], property:
 }
 
 function run({ rules, computed, faces = FONT_FACES, usedFonts = USED_FONTS }: { rules: string, computed?: Record<string, string>, faces?: string, usedFonts?: string[][] }): string[] {
-	const stylesheet = cssTree.parse(faces + rules);
+	const stylesheet = cssTree.parse(faces + rules) as cssTree.StyleSheet;
 	const options: any = { usedFonts };
 	const originalGetComputedStyle = globalThis.getComputedStyle;
 	if (computed) {
@@ -527,7 +527,7 @@ function run({ rules, computed, faces = FONT_FACES, usedFonts = USED_FONTS }: { 
 	const families = [];
 	stylesheet.children.forEach(ruleData => {
 		if (ruleData.type == "Atrule" && ruleData.name == "font-face") {
-			const declaration = ruleData.block.children.filter(node => node.property == "font-family").tail;
+			const declaration = ruleData.block.children.filter((node): node is cssTree.Declaration => node.type == "Declaration" && node.property == "font-family").tail;
 			families.push(cssTree.generate(declaration.data.value).replace(/^"|"$/g, "").toLowerCase());
 		}
 	});

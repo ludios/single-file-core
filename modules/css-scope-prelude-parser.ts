@@ -53,7 +53,7 @@ function parsePrelude(prelude: any): { include: { data: any, text: string }[], e
 			// also check for pseudo-class names that are treated as pseudo-elements by some authors
 			cssTree.walk(selectorAst, {
 				visit: "PseudoClassSelector",
-				enter(node) {
+				enter(node: cssTree.PseudoClassSelector) {
 					const name = (node.name || "").toLowerCase();
 					// keep this conservative: disallow known pseudo-element names if used as pseudo-class
 					if (CANONICAL_PSEUDO_ELEMENT_NAMES.has(name)) {

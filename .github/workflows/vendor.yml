@@ -35,5 +35,5 @@ jobs:
         working-directory: css-tree-build
       - run: npm run build
         working-directory: css-tree-build
-      # the checked-in file must be exactly what the sources in css-tree-build produce
-      - run: git diff --exit-code vendor/css-tree.js
+      # the checked-in files must be exactly what the sources in css-tree-build produce
+      - run: git diff --exit-code vendor/css-tree.js vendor/css-tree.d.ts

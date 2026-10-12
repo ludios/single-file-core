@@ -224,7 +224,7 @@ function getProcessorHelperClass(utilInstance: any) {
 			this.resolveStylesheetURLs(stylesheet, baseURI, workStylesheet, stylesheetReferrer, options.stylesheetReferrers);
 			const imports = getImportFunctions(stylesheet);
 			await Promise.all(imports.map(async node => {
-				const urlNode = cssTree.find(node, node => node.type == "Url") || cssTree.find(node, node => node.type == "String");
+				const urlNode = (cssTree.find(node, node => node.type == "Url") || cssTree.find(node, node => node.type == "String")) as cssTree.Url | cssTree.StringNode;
 				if (urlNode) {
 					let resourceURL = normalizeURL(urlNode.value);
 					if (!testIgnoredPath(resourceURL) && testValidPath(resourceURL)) {
@@ -241,7 +241,7 @@ function getProcessorHelperClass(utilInstance: any) {
 							if (mediaQueryListNode) {
 								mediaText = cssTree.generate(mediaQueryListNode);
 							}
-							const layerNode = cssTree.find(node, node => node.type == "Layer");
+							const layerNode = cssTree.find(node, node => node.type == "Layer") as cssTree.Layer;
 							if (layerNode) {
 								layerName = layerNode.name;
 							}

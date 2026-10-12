@@ -62,7 +62,7 @@ class TestProcessorHelper extends ProcessorHelperCommon {
 }
 
 async function runSheets(sources: string[], helper = new TestProcessorHelper()): Promise<{ processed: any[], remaining: string[][] }> {
-	const stylesheets = new Map(sources.map((css, index) => [index, { stylesheet: cssTree.parse(css) }]));
+	const stylesheets = new Map(sources.map((css, index) => [index, { stylesheet: cssTree.parse(css) as cssTree.StyleSheet }]));
 	await helper.removeAlternativeFonts({} as any, stylesheets, new Map(), new Map());
 	const remaining = sources.map((css, index) => {
 		const sheetSources = [];

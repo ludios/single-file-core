@@ -1,4 +1,6 @@
-import { readFileSync } from "node:fs";
+// Model-output: Claude Fable 5.1
+// Model-output: ChatGPT 6 Astra
+import { readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { build } from "esbuild";
 
@@ -105,3 +107,20 @@ await build({
 	plugins: [patchPlugin],
 	outfile: "../vendor/css-tree.js"
 });
+
+// The fork parses Scope nodes but omits their type from its declarations.
+const TYPES_PATCH = {
+	name: "Scope node declaration",
+	file: /[/\\]css-tree[/\\]lib[/\\]index\.d\.ts$/,
+	replacements: [
+		[
+			"export interface SelectorList extends CssParentNodeCommon {\n    type: \"SelectorList\";\n}\n",
+			"export interface SelectorList extends CssParentNodeCommon {\n    type: \"SelectorList\";\n}\n\nexport interface Scope extends CssNodeCommon {\n    type: \"Scope\";\n    root: SelectorList | Raw | null;\n    limit: SelectorList | Raw | null;\n}\n",
+			1
+		],
+		["    | Rule\n    | Selector\n", "    | Rule\n    | Scope\n    | Selector\n", 1]
+	]
+};
+const typesPath = packagePath.replace(/package\.json$/, "lib/index.d.ts");
+const typesBanner = `// ${name} ${version} lib/index.d.ts, copied by css-tree-build/build.js with the Scope node added\n\n`;
+writeFileSync("../vendor/css-tree.d.ts", typesBanner + applyPatch(TYPES_PATCH, readFileSync(typesPath, "utf8")));

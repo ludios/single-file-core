@@ -49,10 +49,10 @@ pinned to exact versions by `package.json` and `package-lock.json`:
 cd css-tree-build
 npm ci
 npm run build
-git diff --exit-code ../vendor/css-tree.js
+git diff --exit-code ../vendor/css-tree.js ../vendor/css-tree.d.ts
 ```
 
-An empty diff means the checked-in file matches what the sources produce. The
+An empty diff means the checked-in files match what the sources produce. The
 GitHub Actions workflow `.github/workflows/vendor.yml` runs the same steps on
 every push.
 
@@ -73,5 +73,13 @@ patch. The same guard catches that too, and did when the second
    review that patch in `build.js` against the new sources (or drop it once
    upstream has the fix: wider token offsets, the bounded balance fill, or
    the `url()` decoding).
-3. Commit the regenerated `../vendor/css-tree.js` together with the changes in
-   this directory.
+3. Commit the regenerated `../vendor/css-tree.js` and `../vendor/css-tree.d.ts`
+   together with the changes in this directory.
+
+## The declaration file
+
+`build.js` copies the package's `lib/index.d.ts` to
+[`../vendor/css-tree.d.ts`](../vendor/css-tree.d.ts) so TypeScript can type
+imports of `../vendor/css-tree.js`. The patch adds the missing `Scope` node
+used by `modules/css-scope-prelude-parser.ts` for `@scope (root) to (limit)`.
+Occurrence checks reject updates that no longer match the patch.

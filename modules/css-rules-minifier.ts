@@ -745,10 +745,10 @@ function isPreludeSupported(prelude: any, docContext: any): boolean {
 }
 
 function isSelectorSupported(selector: any, docContext: any): boolean {
-	const selectorNode = cssTree.clone(selector);
+	const selectorNode = cssTree.clone(selector) as cssTree.Selector;
 	cssTree.walk(selectorNode, {
 		visit: TYPE_SELECTOR_TYPE,
-		enter(node) {
+		enter(node: cssTree.TypeSelector) {
 			if (typeof node.name === "string" && node.name.includes(NAMESPACE_SEPARATOR)) {
 				node.name = node.name.substring(node.name.lastIndexOf(NAMESPACE_SEPARATOR) + 1);
 			}
