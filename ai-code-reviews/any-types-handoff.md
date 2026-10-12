@@ -9,10 +9,29 @@ lines. Consultation transcripts live in ai-code-reviews/any-types/.
 Counted with `rg '(:\s*any\b|\bas any\b|<any\b|\bany\[\]|,\s*any\b|\bany\s*[>|,)])'` over core/,
 modules/, processors/ and the entry points (tests separately). Baseline before this work:
 
-| where | before | after b285a82 | after 1a7ee80 | after 3908c9d |
-|---|---|---|---|---|
-| sources | 435 | 311 | 257 | 227, of which 132 are `options: any` |
-| tests (test/capture, test/sfz-harness, and now test/cascade) | 432 | 471, the other sessions added suites | 475 | 480 |
+| where | before | after b285a82 | after 1a7ee80 | after 3908c9d | after 615a7a2 |
+|---|---|---|---|---|---|
+| sources | 435 | 311 | 257 | 227, of which 132 are `options: any` | 88, of which 1 is `options: any`, the generated template parser |
+| tests (test/capture, test/sfz-harness, and now test/cascade) | 432 | 471, the other sessions added suites | 475 | 480 | 482 |
+
+Remaining per file after 615a7a2, 88 in all, by kind: content-hooks-frames-web 17 (the native
+replacements, `screen`, `scrollingElement`, `NativeImage`, `paintWorklet`, `__defineGetter__`:
+decided to stay); core/index 14 (getClass's rest args, executeTask's return, the BatchRequest
+callbacks and addURL's options object, maffMetaDataPromise, the childNodes walk with
+removeNode/hideNode/canHideNode, processStyleAttributes's return, removeDarkReaderStylesheets, a
+sibling walk, log/warn); html-minifier 7 (its modules each take `node: any`, and the
+createTreeWalker cast); compression-router 6, compression-extract 5, compression-display 1 and
+compression 4 (archive-inlined functions, where no cast is possible, plus the `zip` global);
+core/helper 6 (fixInvalidNesting's elements, two `index as any` setAttribute casts,
+getResourcesInfo's element, a TextEncoder cast, flatten); processor-helper-common 5
+(parseStylesheet's and parseValue's returns, removeIgnoredPreludeRules, hasNamespaceName,
+isAcceptedRule); template-parser 4 (generated: stays); template-formatter 3 (the functions table,
+getValue's getter and lengthData); html-serializer 3 (serialize's node, a parentNode, getTagName);
+core/util 3 (FetchResponse.data, getFetchResponse's data, log); content-lazy-loader 2; and one each
+in core/infobar, single-file-infobar and single-file-editor-helper (the infoData of
+extractInfobarData), content-frame-tree (`(top as any).singlefile`), css-fonts-minifier
+(testUnicodeRange's range), css-medias-alt-minifier (`Map<any, any>` stylesheets),
+css-rules-minifier (the matchingSelectors expando); css-specificity's match is a comment.
 
 Remaining per file after 3908c9d: core/index 27, processor-helper-common 23 (eight more than
 before: the abstract declarations of the base carry `options: any` each), compression 19,
@@ -196,7 +215,8 @@ Stubs and partial DOM fakes cast with `as any`. Many become the source types onc
    classes: a call on a union of methods with different arities fails (`processFrame` takes 3
    parameters inline and 6 in the archive). Stage D was deferred here precisely because the base
    declarations would have carried `pageData: any` and `frameData: any` until stage 4.
-3. **Stage 2 (next), options**: `Config`, `CaptureContext`, `CaptureOptions`,
+3. ~~**Stage 2, options**~~ (d35cda2, 30e3827, 615a7a2, see Status; the plan, kept for the
+   record): `Config`, `CaptureContext`, `CaptureOptions`,
    `ContentFetchOptions`, `UtilOptions`, compression options; check `getFilteredOptions` and
    `onInitUserScript` against `keyof CaptureContext`. This removes the 132 `options: any` (counted
    after 3908c9d), including the 10 left in css-fonts-minifier.ts, the 8 in content-frame-tree.ts
@@ -212,8 +232,20 @@ Stubs and partial DOM fakes cast with `as any`. Many become the source types onc
    autosave.js and ui-editor.js feed it their own records too, so it is `PageData & {...}` or a
    type of its own; the `pages` of compression-packager.ts are the multi-page archive's page
    records (`url`, `title`, `originalUrls`), not PageData.
-4. **Stage 5, DOM looseness** (html-minifier, html-serializer, core/index.ts node walks, the casts
-   listed in global-todo.md); **stage 6, tests** as the source types force them.
+4. **Stage 5 (next), DOM looseness**, the 88 sites listed under Inventory: the childNodes walks of
+   html-minifier, html-serializer and core/index.ts take `Node`/`ChildNode` and narrow on nodeType
+   (the minifier's modules each take a node; `(doc.createTreeWalker as any)(..., null, false)`
+   passes a fourth argument old Safari wanted, so drop it or keep the cast); the two
+   `setAttribute(..., index as any)` left in core/helper.ts become String(index), as the two done
+   in this session; getResourcesInfo's element is a cast per tagName branch; FetchResponse.data
+   and getFetchResponse's data are `string | Uint8Array` once the decoding is split from the
+   buffer; the BatchRequest callbacks resolve with the record run() builds (`{ content,
+   indexResource, contentType, extension }`) and addURL's options object is a Pick of
+   ContentFetchOptions; the infobar's infoData is the record extractInfobarData builds;
+   css-medias-alt-minifier's stylesheets are `Stylesheets`. Leave the archive-inlined functions
+   (compression's getContent, the router, extract and display), the generated parser and the
+   native replacements of content-hooks-frames-web (Decisions). **Stage 6, tests** (482) as the
+   source types force them.
 
 Each stage: edit, `npx tsc`, `npx oxlint <your files>`, `deno run --allow-read --allow-run
 test/run.ts`, astra pass on the new comments (brief in ai-code-reviews/any-types/astra-brief-1e.md
@@ -283,6 +315,33 @@ design-gpt-6.1-sol.md (brief: design-brief.md). Where the two disagreed, the cho
   `zip` global inside archive-inlined functions. `log`/`warn` take `unknown[]`; `decodeName` takes a
   string; `getClass(...args)` takes a one-element tuple (6.1-sol: it consumes one util instance).
 
+- **Options, as built** (session 4): `CaptureContext extends Partial<Omit<DocData,
+  "markedElements" | "invalidElements">>` for what the Runner copies from preProcessDoc;
+  `CaptureOptions = Config & CaptureContext`, a type alias since an empty interface extending two
+  would trip the empty-interface rule; the two strip lists are `readonly (keyof CaptureOptions)[]`
+  constants (USER_SCRIPT_OMITTED_OPTION_NAMES in core/helper.ts, TEMPLATE_OMITTED_OPTION_NAMES in
+  modules/template-formatter.ts), so a renamed field fails tsc; normalizeOptions takes
+  `LegacyCaptureOptions`, a mapped type over `DEPRECATED_OPTION_NAMES as const` giving each
+  deprecated name its replacement's type, which the suites passing the old names needed. Config
+  lists the settings the core reads, not the extension's whole DEFAULT_CONFIG: the extension-only
+  keys never reach the core's code, and getManifestOptions iterates whatever is there.
+  `imageQuality` is `number | string` because resizeImage calls Number() on it. The extension's
+  `extensionScriptFiles`, `bookmarkFolders`, `originalUrl`, `profileName`, `keepFilename`, `taskId`,
+  `tabId`, `tabIndex` and `frameId` are CaptureContext fields, since the core reads or strips them.
+- **Compression's types live in processors/compression/compression.ts**, not core/types.ts:
+  CompressionOptions (a Pick of CaptureOptions by PROCESS_OPTION_NAMES, now typed as keys of both,
+  plus the tab, the packager's flag and buildArchive's retry state), ArchivePageData, ArchiveFile
+  and ArchiveDirectory; the packager's in compression-packager.ts. They are the archive's concern
+  and depend on the core's types one way. The embedded image and PDF are `Uint8Array` on
+  CaptureOptions, as content.js sets them; the plain arrays of the extension's messages are a
+  tolerance compression keeps (`new Uint8Array(options.embeddedImage)`), said on
+  CompressionOptions rather than in the field types.
+- **ProgressEvent declares its fields** (`declare type`, `detail: ProgressEventDetail`, the eight
+  event names), since its constructor returns a plain object; onprogress is typed with it.
+- **MinifierOptions and FontsOptions are local** to html-minifier.ts and css-fonts-minifier.ts:
+  the first is the one attribute name the Processor passes, the second the capture options plus
+  the custom properties the minifier collects first and reassigns onto its parameter.
+
 ## Found on the way
 
 - Typing ManifestEntry reported two fields the inventory above missed: `getContent` in core/util.ts
@@ -331,6 +390,27 @@ design-gpt-6.1-sol.md (brief: design-brief.md). Where the two disagreed, the cho
 - `testUnicodeRange` in modules/css-fonts-minifier.ts keeps `range: any[]`: it splits a string and
   then overwrites the parts with the parsed numbers in the same array. Typing it means separating
   the two, which is a small rewrite of upstream code; left for later.
+
+- Session 4: the inline helper's resolveImportURLs wrote `options.inline = true` onto the capture
+  options, which nothing reads there (util.getContent's fetch options are built per call), and the
+  frame tree's cleanup passed `options: { sessionId }` to cleanupRequest, which reads only the
+  session and window ids; both writes are gone (30e3827).
+- The helpers' stylesheet fetches (getStylesheetContent, both resolveLinkStylesheetURLs) pass
+  `frameId: options.frameId`, which the core never writes (the extension's "save frame" menu sets
+  a numeric frame id), while the batch request and the attribute fetches pass `frameId:
+  options.windowId`, the frame tree's string id. So a frame's stylesheets go through the page fetch
+  and its other resources through a frame fetch that names the frame by the wrong id. Pre-existing
+  and upstream's; whichever is right, the two should agree. CaptureContext declares
+  `frameId?: number`, ContentFetchOptions and ResourceFetchInit `number | string`.
+- With `strict` off, oxlint's no-unnecessary-type-conversion reports
+  `Boolean(options.generatedDataURIs && options.generatedDataURIs.has(url))` in
+  processor-helper.ts's testGeneratedDataURI once the field is typed, since TS types
+  `object && boolean` as boolean; at runtime the field can be undefined. Left as is.
+- The declarative shadow root attributes (shadowrootdelegatesfocus, shadowrootclonable,
+  shadowrootserializable) were set from booleans; the guarded branches now write the "true" they
+  produced. Browsers treat them as boolean attributes, by presence, so "" would do; the output
+  stays as it was.
+- test/cascade/wpt-corpus.ts failed lang-003.html once more in a full run and passed alone.
 
 ## Decided by the user
 
@@ -508,3 +588,27 @@ design-gpt-6.1-sol.md (brief: design-brief.md). Where the two disagreed, the cho
 - Reviews of fea309a..84f1eec are in ai-code-reviews/2026-10-12-any-types-1/. That range also holds
   eight commits by the other worker; astra's only finding (lazy-loader force timer rearming after
   the deadline, content-lazy-loader.ts) is about their 5e0aab0, not this work.
+- Fourth session (2026-10-12, Claude Fable 5.1), stage 2 in three commits:
+  - d35cda2: core/types.ts gains Config, CaptureContext, CaptureOptions, PageInfo, UpdatedResource,
+    StylesheetReferrer (from processor-helper-common.ts), InlineStylesheet, FrameTree (from
+    content-frame-tree.ts), ResourceFetch, ResourceFetchInit, ResourceResponse, UtilOptions,
+    ContentFetchOptions; applied in core/index.ts (ProgressEvent and ProgressEventDetail exported
+    as types), core/util.ts (the fetch path, getInstance, the wrappers' Stylesheets and minifier
+    return types), core/helper.ts (NestingOptions exported, LegacyCaptureOptions, the user script
+    list), core/processor-helper.ts, core/infobar.ts, single-file.ts (getPageData's win is
+    `Window & typeof globalThis`, cast from globalThis as the frame tree does),
+    single-file-infobar.ts, single-file-editor-helper.ts.
+  - 30e3827: the three processor helpers, css-fonts-minifier (FontsOptions), html-minifier
+    (MinifierOptions), template-formatter (the omitted names list), the lazy loader, the frame
+    hooks and the frame tree; linkStylesheets are HTMLLinkElement[]; two dead writes removed
+    (Found on the way); two suites' usedFonts typed.
+  - 615a7a2: compression's CompressionOptions, ArchivePageData, ArchiveFile, ArchiveDirectory, the
+    zip writer types (Uint8ArrayWriter declares `array` in zip-build/lib/zip-vendor.d.ts and in
+    vendor/zip/zip.d.ts, kept identical by hand since the build concatenates the first into the
+    second), the packager's ArchivedPage, PagesManifest, PagesArchiveOptions; single-file.ts builds
+    the compressed result as a new record rather than mutating content under a union; the
+    option-wiring and zip64 suites adapted. ../SingleFile's build.sh still builds.
+  - Sources 227 -> 88, `options: any` 132 -> 1 (the generated parser); the 88 are listed under
+    Inventory by kind, for stage 5.
+  - Reviews of 6c7a6ee..(the handoff commit) in ai-code-reviews/2026-10-12-any-types-6/; the range
+    also holds the other sessions' commits.
