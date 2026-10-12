@@ -104,8 +104,8 @@ const KNOWN_BUGS = {
 	emptyAttributes: false,
 	// a backslash before a letter that is not a hex digit is read as an invalid escape
 	letterEscapes: false,
-	// hidden="until-found" is saved as hidden
-	hiddenUntilFound: false,
+	// hidden="until-found" was saved as hidden
+	hiddenUntilFound: true,
 	// a @scope without a prelude nested in a style rule is scoped to the stylesheet's parent by
 	// Chrome, and the pass scopes it to the parent rule's elements
 	nestedImplicitScope: false,

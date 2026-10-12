@@ -1,5 +1,6 @@
 // Model-output: Claude Opus 5.5
 // Model-output: Claude Fable 5.1
+// Model-output: Claude Opus 5.5
 // What random-pages.ts found, each page as it was shrunk, so that the finding stays pinned once
 // the generator moves on. A case is known while the fix is pending; its KNOWN_BUGS switch in
 // generator.ts says whether the random pages still avoid the construct.
@@ -21,7 +22,8 @@ const cases: Case[] = [
 	{ name: "import after a layer statement is honored", html: page("@layer a;@import url(f.css);", "<p>t</p>"), files: { "f.css": "p{color:red}" } },
 	{ name: "import after a charset is honored", html: page("@charset \"utf-8\";@import url(f.css);", "<p>t</p>"), files: { "f.css": "p{color:red}" } },
 	{ name: "import inside a style rule is ignored", html: page("p{@import url(f.css);color:blue}", "<p>t</p>"), files: { "f.css": "p{color:red}" } },
-	{ name: "hidden until-found stays until-found", html: page("a{color:red}", "<a hidden=\"until-found\">t</a><p>u</p>"), known: "hidden=\"until-found\" is saved as a plain hidden attribute, so the element goes from content-visibility: hidden to display: none" },
+	{ name: "hidden until-found stays until-found", html: page("a{color:red}", "<a hidden=\"until-found\">t</a><p>u</p>") },
+	{ name: "hidden UNTIL-FOUND on a block stays until-found", html: page("div{color:red}", "<div hidden=\"UNTIL-FOUND\">t</div><p>u</p>") },
 	{ name: "escaped letter in a color keyword", html: page(":root{border:bl\\ue}", ""), known: LETTER_ESCAPE },
 	{ name: "escaped hex digit in a color keyword", html: page("p{color:r\\65 d}", "<p>t</p>") },
 	{ name: "empty class removed by the minifier", html: page("[class]{color:red}", "<p class=\"\">t</p>"), known: EMPTY_ATTRIBUTE },
@@ -44,7 +46,8 @@ const cases: Case[] = [
 	{ name: "display: contents with visibility hidden keeps its children's boxes", html: page(".a{display:contents;visibility:hidden}", "<a class=\"a\"><span>ipsum</span></a>"), known: INVISIBLE_CONTENTS },
 	{ name: ":has() of an element inside a hidden one", html: page("*:has(.c){border-inline-start-color:transparent}", "<h2 hidden=\"\"><a class=\"d a c\"></a></h2>"), known: HIDDEN_DESCENDANT },
 	{ name: "import after a layer statement between imports", html: page("@import \"f0.css\";", "<em class=\"a b\">t</em>"), files: { "f0.css": "@import url(f2.css);@layer a;@import url(f1.css);", "f1.css": ".b.a{background-color:blue}", "f2.css": "" }, known: NESTED_IMPORT },
-	{ name: "imports three levels deep with layers", html: page("@import url(f0.css);", "<p>t</p>"), files: { "f0.css": "@import url(f1.css) layer(a);", "f1.css": "@layer c, a;@import \"f2.css\" layer(b.c) screen;", "f2.css": "@import \"f4.css\" layer(a.b);", "f4.css": "*{margin-left:auto}" } }
+	{ name: "imports three levels deep with layers", html: page("@import url(f0.css);", "<p>t</p>"), files: { "f0.css": "@import url(f1.css) layer(a);", "f1.css": "@layer c, a;@import \"f2.css\" layer(b.c) screen;", "f2.css": "@import \"f4.css\" layer(a.b);", "f4.css": "*{margin-left:auto}" } },
+	{ name: "print style in the body keeps its sibling position", html: page("body > :first-child{color:red}", "<style media=\"print\"></style><p>t</p>"), known: "a body style whose media never matches the screen is removed with the alternative medias, so the elements after it move up one sibling position" }
 ];
 
 await runCases(cases);

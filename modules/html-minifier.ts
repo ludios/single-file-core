@@ -153,7 +153,9 @@ function process(doc: Document, options: any): void {
 function collapseBooleanAttributes(node: any): void {
 	if (node.nodeType == Node_ELEMENT_NODE) {
 		Array.from(node.attributes).forEach((attribute: Attr) => {
-			if (booleanAttributes.includes(attribute.name)) {
+			// hidden="until-found" (ASCII case-insensitive) is a state of its own; any other value means hidden
+			const hiddenUntilFound = attribute.name == "hidden" && attribute.value.toLowerCase() == "until-found";
+			if (booleanAttributes.includes(attribute.name) && !hiddenUntilFound) {
 				node.setAttribute(attribute.name, "");
 			}
 		});
