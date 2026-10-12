@@ -80,7 +80,7 @@ The lint pass marked these with `void` to satisfy no-floating-promises, which ch
 
 ## Types
 
-- [ ] **The processor helper is untyped where it's used.** `getProcessorHelperClass` (core/processor-helper.ts) returns `any`, so `core/index.ts` calls the processor helper unchecked, and the abstract methods of `ProcessorHelperCommon` are never checked there. Return the union of the two builders' return types.
+- [ ] **The processor helper is untyped where it's used.** `getProcessorHelperClass` (core/processor-helper.ts) returns `any`, so `core/index.ts` calls the processor helper unchecked, and the abstract methods of `ProcessorHelperCommon` are never checked there. Declare on `ProcessorHelperCommon` every method the Processor calls and return `new () => ProcessorHelperCommon`, not the union of the two classes: a call on a union of methods fails wherever the arities differ between the modes (`processFrame` takes 3 arguments inline and 6 in the archive). Planned with stage 4 of any-types-handoff.md, once PageData and FrameData exist for the base's signatures.
 - [ ] **Casts that hide number-to-string conversions.** Several `as unknown as string` and `as any` casts cover values the runtime converts to strings: a z-index set as a number in core/index.ts, numeric `setAttribute` values in core/helper.ts and core/lib/processor-helper-common.ts, and `parseInt(link.sizes)`. Pass strings instead, outside the functions pasted into pages.
 - [ ] **Lint warnings.** oxlint reports 323 warnings from the copied suspicious and perf categories, mostly `no-shadow`, `consistent-return`, `prefer-set-has` and `consistent-function-scoping` in upstream code. Fix them or turn the noisiest off, so that new warnings stand out.
 
