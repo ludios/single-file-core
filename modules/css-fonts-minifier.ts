@@ -1,4 +1,6 @@
 // Model-output: Claude Opus 5.5
+// Model-output: Claude Fable 5.1
+// Model-output: ChatGPT 6 Astra
 /*
  * Copyright 2010-2022 Gildas Lormeau
  * contact : gildas.lormeau <at> gmail.com
@@ -24,7 +26,7 @@
 
 import * as cssTree from "./../vendor/css-tree.js";
 import * as fontPropertyParser from "./../vendor/css-font-property-parser.js";
-import type { CssNodeProbe, StylesheetInfo, Stylesheets, UsedFont } from "./../core/types.ts";
+import type { CssNodeProbe, StylesheetInfo, Stylesheets, UsedFont, UsedFontCharactersData } from "./../core/types.ts";
 import { getNestedChildren } from "./css-nested-rules.ts";
 import { decodeName } from "./css-identifier.ts";
 import {
@@ -414,7 +416,7 @@ function filterUnusedFonts(cssRules: cssTree.List<cssTree.CssNode>, declaredFont
 function getUsedFontsCharacters(options: any): Map<string, CharacterBucket[]> {
 	const usedFontsCharacters = new Map<string, CharacterBucket[]>();
 	if (options.usedFontsCharacters && options.usedFontsCharacters.length) {
-		options.usedFontsCharacters.forEach(([fontFamily, fontStyle, ranges, unknown]) => {
+		options.usedFontsCharacters.forEach(([fontFamily, fontStyle, ranges, unknown]: UsedFontCharactersData) => {
 			let buckets = usedFontsCharacters.get(fontFamily);
 			if (!buckets) {
 				buckets = [];

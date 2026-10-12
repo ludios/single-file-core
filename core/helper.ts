@@ -28,7 +28,7 @@ import * as cssUnescape from "./../vendor/css-unescape.js";
 import * as srcsetParser from "./../vendor/html-srcset-parser.js";
 import * as sha from "./lib/sha.ts";
 import type { CssNode, List, Url } from "./../vendor/css-tree.js";
-import type { StylesheetInfo, StylesheetKey, Stylesheets } from "./types.ts";
+import type { StylesheetInfo, StylesheetKey, Stylesheets, UsedFontCharactersData } from "./types.ts";
 import * as hooksFrames from "./../processors/hooks/content/content-hooks-frames.ts";
 import * as infobar from "./infobar.ts";
 import {
@@ -1158,9 +1158,9 @@ function getPseudoElementCharacters(computedStyle: CSSStyleDeclaration): DrawnCh
 	return { characters, unknown: Boolean(remainder) || REGEXP_BACKSLASH.test(characters) };
 }
 
-function serializeUsedFontsCharacters(usedFontsCharacters: Map<string, UsedFontCharacters>): any[] {
+function serializeUsedFontsCharacters(usedFontsCharacters: Map<string, UsedFontCharacters>): UsedFontCharactersData[] {
 	return Array.from(usedFontsCharacters.values()).map(bucket => {
-		const ranges = [];
+		const ranges: [number, number][] = [];
 		Array.from(bucket.charCodes).sort((charCode1, charCode2) => charCode1 - charCode2).forEach(charCode => {
 			const lastRange = ranges[ranges.length - 1];
 			if (lastRange && charCode == lastRange[1] + 1) {
