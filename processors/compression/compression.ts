@@ -32,6 +32,8 @@ import {
 	Uint8ArrayReader,
 	Uint8ArrayWriter
 } from "./../../vendor/zip/zip.js";
+import type { ZipWriterAddDataOptions, ZipWriterConstructorOptions } from "./../../vendor/zip/zip.js";
+import type { AdditionalPageData, CaptureOptions, Resource } from "./../../core/types.ts";
 import {
 	extract
 } from "./compression-extract.ts";
@@ -51,7 +53,7 @@ const COMPRESSIBLE_CONTENT_TYPES = ["application/javascript", "application/x-jav
 const TEXT_CONTENT_TYPE_PREFIX = "text/";
 const NO_COMPRESSION_EXTENSIONS = [".jpg", ".jpeg", ".png", ".apng", ".gif", ".webp", ".avif", ".heif", ".heic", ".jxl", ".pdf", ".woff", ".woff2", ".mp4", ".webm", ".avi", ".mpeg", ".mov", ".ts", ".ogv", ".mp3", ".ogg", ".oga", ".weba", ".m4a", ".aac", ".opus", ".flac"];
 const SCRIPT_PATH = "/lib/single-file-zip.min.js";
-const EXTRA_DATA_TAGS = [
+const EXTRA_DATA_TAGS: [string, string][] = [
 	["<script type=sfz-data>", "</script>"],
 	["<style type=sfz-data>", "</style>"],
 	["<noframes>", "</noframes>"],
@@ -134,7 +136,43 @@ interface ImageHTMLChunk {
 	htmlDataCRC: Uint8Array;
 }
 
-const PROCESS_OPTION_NAMES = [
+// A file of the archive: a resource of the page, taking the archive's password, or a frame, stored
+// as a page of its own with its resources and the archive time.
+interface ArchiveFile extends Resource {
+	password?: string;
+	title?: string;
+	archiveTime?: string;
+	resources?: Record<string, ArchiveFile[]>;
+}
+
+// The page or a frame of it, with the files addPageResources stores under its prefix.
+type ArchiveDirectory = Pick<ArchiveFile, "title" | "url" | "archiveTime" | "content" | "resources">;
+
+// What process archives: a capture's PageData, or the record the extension or the packager builds
+// like it; process writes url and archiveTime itself.
+interface ArchivePageData extends AdditionalPageData {
+	title?: string;
+	content: string;
+	comment?: string;
+	tocContent?: string;
+	url?: string;
+	archiveTime?: string;
+	resources?: Record<string, ArchiveFile[]>;
+}
+
+// What process takes: the capture's settings about the archive (PROCESS_OPTION_NAMES, which
+// single-file.ts copies from the capture options), the tab that names the root directory, the
+// packager's multi-page flag, and what buildArchive writes while it retries with more room for the
+// extracted data. The extension's messages flatten the embedded image and PDF to plain arrays, which
+// the code rebuilds into bytes where it reads them.
+interface CompressionOptions extends Pick<CaptureOptions, "createRootDirectory" | "declareAppendedData" | "disableCompression" | "embeddedImage" | "embeddedPdf" | "extractDataFromPage" | "includeBOM" | "insertCanonicalLink" | "insertMetaCSP" | "insertMetaNoIndex" | "insertTextBody" | "maxAppendedDataLength" | "password" | "preventAppendedData" | "selfExtractingArchive" | "tabId" | "url" | "zipScript"> {
+	multiPageArchive?: boolean;
+	extraDataSize?: number;
+	extractDataFromPageTags?: [string, string];
+	preventEmbeddedPdfEntry?: boolean;
+}
+
+const PROCESS_OPTION_NAMES: readonly (keyof CaptureOptions & keyof CompressionOptions)[] = [
 	"createRootDirectory",
 	"declareAppendedData",
 	"disableCompression",
@@ -161,8 +199,12 @@ export {
 	PROCESS_OPTION_NAMES,
 	DEFAULT_MAX_APPENDED_DATA_LENGTH
 };
+export type {
+	ArchivePageData,
+	CompressionOptions
+};
 
-async function process(pageData: any, options: any, lastModDate = new Date()): Promise<Blob> {
+async function process(pageData: ArchivePageData, options: CompressionOptions, lastModDate = new Date()): Promise<Blob> {
 	let script;
 	const extensionContext = Boolean(browser && browser.runtime && browser.runtime.getURL);
 	if (extensionContext) {
@@ -182,7 +224,7 @@ async function process(pageData: any, options: any, lastModDate = new Date()): P
 	}, lastModDate);
 }
 
-async function createArchive(pageData: any, options: any, script: string, writeEntries: (zipWriter: any) => Promise<unknown>, lastModDate = new Date()): Promise<Blob> {
+async function createArchive(pageData: ArchivePageData, options: CompressionOptions, script: string, writeEntries: (zipWriter: ZipWriter<Uint8Array<ArrayBuffer>>) => Promise<unknown>, lastModDate = new Date()): Promise<Blob> {
 	const zipWriterOptions = { bufferedWrite: true, keepOrder: true, lastModDate, useCompressionStream: true };
 	const entriesWriter = new ZipWriter<Uint8Array<ArrayBuffer>>(new Uint8ArrayWriter(), zipWriterOptions);
 	await writeEntries(entriesWriter);
@@ -190,7 +232,7 @@ async function createArchive(pageData: any, options: any, script: string, writeE
 	return buildArchive(pageData, options, script, entriesData, zipWriterOptions);
 }
 
-async function buildArchive(pageData: any, options: any, script: string, entriesData: Uint8Array, zipWriterOptions: any): Promise<Blob> {
+async function buildArchive(pageData: ArchivePageData, options: CompressionOptions, script: string, entriesData: Uint8Array, zipWriterOptions: ZipWriterConstructorOptions): Promise<Blob> {
 	const { lastModDate } = zipWriterOptions;
 	const zipDataWriter = new Uint8ArrayWriter();
 	zipDataWriter.init();
@@ -351,11 +393,11 @@ async function buildArchive(pageData: any, options: any, script: string, entries
 	}
 }
 
-function getMaxAppendedDataLength(options: any): number {
+function getMaxAppendedDataLength(options: CompressionOptions): number {
 	return options.maxAppendedDataLength === undefined ? DEFAULT_MAX_APPENDED_DATA_LENGTH : options.maxAppendedDataLength;
 }
 
-function isDeclaredLengthHidden(pageContent: Uint8Array, zipDataEnd: number, appendedDataLength: number, options: any): boolean {
+function isDeclaredLengthHidden(pageContent: Uint8Array, zipDataEnd: number, appendedDataLength: number, options: CompressionOptions): boolean {
 	if (options.extractDataFromPageTags && options.extractDataFromPageTags[0] == "<plaintext>") {
 		return true;
 	}
@@ -374,7 +416,7 @@ function isChunkLengthHidden(data: Uint8Array, embeddedImageDataOffset: number, 
 	return !containsDataPattern(window, EMBEDDED_DATA_PATTERNS[tagIndex]);
 }
 
-function getCRC32(data: Uint8Array, indexData = 0): Uint8Array {
+function getCRC32(data: Uint8Array, indexData = 0): Uint8Array<ArrayBuffer> {
 	const crcArray = new Uint8Array(4);
 	setUint32(crcArray, getCRC32Value(data, indexData));
 	return crcArray;
@@ -420,7 +462,7 @@ function getPDFEntry(embeddedPdf: Uint8Array, lastModDate = new Date()): PDFEntr
 	return { localHeader, centralRecord };
 }
 
-function patchEndOfCentralDirectory(zipDataWriter: any, centralRecordLength: number): boolean {
+function patchEndOfCentralDirectory(zipDataWriter: Uint8ArrayWriter, centralRecordLength: number): boolean {
 	const view = new DataView(zipDataWriter.array.buffer);
 	const offsetEOCD = zipDataWriter.offset - 22;
 	if (view.getUint32(offsetEOCD, true) != END_OF_CENTRAL_DIR_SIGNATURE) {
@@ -465,7 +507,7 @@ function getReservationSize(length: number): number {
 	return Math.ceil(length * 1.01) + 32;
 }
 
-function getLength(length: number): Uint8Array {
+function getLength(length: number): Uint8Array<ArrayBuffer> {
 	const lengthArray = new Uint8Array(4);
 	setUint32(lengthArray, length);
 	return lengthArray;
@@ -478,7 +520,7 @@ function setUint32(data: Uint8Array, value: number): void {
 	data[3] = value;
 }
 
-async function prependHTMLData(pageData: any, zipDataWriter: any, script: string, options: any, lastModDate: Date): Promise<{ extraDataOffset: number, pdfEntry: PDFEntry }> {
+async function prependHTMLData(pageData: ArchivePageData, zipDataWriter: Uint8ArrayWriter, script: string, options: CompressionOptions, lastModDate: Date): Promise<{ extraDataOffset: number, pdfEntry: PDFEntry }> {
 	let pageContent = "";
 	let pdfEntry;
 	if (!options.embeddedImage) {
@@ -561,7 +603,7 @@ function getDataStartTag([startTag]: string[]): string {
 	return startTag.slice(0, tagEnd) + " id=" + DATA_IDENTIFIER + startTag.slice(tagEnd);
 }
 
-function getStartHTMLArray(pageData: any, options: any, lastModDate: Date, startTag = ""): StartHTMLData {
+function getStartHTMLArray(pageData: ArchivePageData, options: CompressionOptions, lastModDate: Date, startTag = ""): StartHTMLData {
 	let bom = "";
 	if (options.includeBOM && !options.extractDataFromPage && !options.embeddedImage) {
 		bom = "\ufeff";
@@ -609,7 +651,7 @@ function getStartHTMLArray(pageData: any, options: any, lastModDate: Date, start
 	return { htmlArray, pdfEntry };
 }
 
-function getHTMLHeadData(pageData: any, options: any): string {
+function getHTMLHeadData(pageData: ArchivePageData, options: CompressionOptions): string {
 	let pageContent = "";
 	const title = options.password ? "" : escapeHTML(pageData.title || "");
 	pageContent += "<title>" + title + "</title>";
@@ -658,7 +700,7 @@ function getExtraDataTagIndex(extractDataFromPageTags: string[]): number {
 	return tagIndex;
 }
 
-function findExtraDataTags(zipData: Uint8Array, pageData: any, options: any, script: string, entriesData: Uint8Array, zipWriterOptions: any, indexExtractDataFromPageTags = 0): Promise<Blob> {
+function findExtraDataTags(zipData: Uint8Array, pageData: ArchivePageData, options: CompressionOptions, script: string, entriesData: Uint8Array, zipWriterOptions: ZipWriterConstructorOptions, indexExtractDataFromPageTags = 0): Promise<Blob> {
 	const plaintextTag = EXTRA_DATA_TAGS[indexExtractDataFromPageTags][0] == "<plaintext>";
 	const matchTag = !plaintextTag && containsDataPattern(zipData, EXTRA_DATA_PATTERNS[indexExtractDataFromPageTags]);
 	if (matchTag) {
@@ -747,7 +789,7 @@ function concatArrays(...arrays: Uint8Array[]): Uint8Array<ArrayBuffer> {
 	return result;
 }
 
-function getImageHTMLChunk(pageData: any, options: any, lastModDate: Date): ImageHTMLChunk {
+function getImageHTMLChunk(pageData: ArchivePageData, options: CompressionOptions, lastModDate: Date): ImageHTMLChunk {
 	const embeddedImageData = concatArrays(getEmbeddedImageData(options.embeddedImage), new Uint8Array(4), PNG_ZIP_CHUNK_TYPE_KEYWORD);
 	let tagIndex = findEmbeddedDataTagIndex(embeddedImageData);
 	while (tagIndex != -1) {
@@ -769,7 +811,7 @@ function getEmbeddedImageData(embeddedImage: Uint8Array): Uint8Array {
 	return embeddedImage.slice(PNG_SIGNATURE_LENGTH + PNG_IHDR_LENGTH, embeddedImage.length - PNG_IEND_LENGTH);
 }
 
-function dropUnhiddenFace(options: any, name: string, label: string): void {
+function dropUnhiddenFace(options: CompressionOptions, name: "embeddedImage" | "embeddedPdf", label: string): void {
 	delete options[name];
 	console.warn(UNHIDDEN_FACE_WARNING_MESSAGE, label); // eslint-disable-line no-console
 }
@@ -781,7 +823,7 @@ async function writeData(writable: WritableStream<Uint8Array>, array: Uint8Array
 	streamWriter.releaseLock();
 }
 
-async function addPageResources(zipWriter: any, pageData: any, options: any, prefixName: string, url: string): Promise<void> {
+async function addPageResources(zipWriter: ZipWriter<Uint8Array<ArrayBuffer>>, pageData: ArchiveDirectory, options: Pick<CompressionOptions, "password" | "disableCompression">, prefixName: string, url: string): Promise<void> {
 	const resources = {};
 	for (const resourceType of Object.keys(pageData.resources)) {
 		for (const data of pageData.resources[resourceType]) {
@@ -816,9 +858,9 @@ async function addPageResources(zipWriter: any, pageData: any, options: any, pre
 	]);
 }
 
-async function addFile(zipWriter: any, prefixName: string, data: any, disableCompression: boolean): Promise<void> {
+async function addFile(zipWriter: ZipWriter<Uint8Array<ArrayBuffer>>, prefixName: string, data: ArchiveFile, disableCompression: boolean): Promise<void> {
 	const dataReader = typeof data.content == "string" ? new TextReader(data.content) : new BlobReader(new Blob([new Uint8Array(data.content)]));
-	const options: any = { password: data.password, bufferedWrite: true };
+	const options: ZipWriterAddDataOptions = { password: data.password, bufferedWrite: true };
 	if (!data.password) {
 		options.comment = data.url && data.url.startsWith("data:") ? "data:" : data.url;
 	}

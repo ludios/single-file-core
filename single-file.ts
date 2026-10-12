@@ -113,7 +113,8 @@ async function getPageData(options: CaptureOptions = {}, initOptions?: UtilOptio
 	if (framesSessionId) {
 		frames.cleanup(framesSessionId);
 	}
-	const pageData: PageData | CompressedPageData = await processor.getPageData();
+	const pageData = await processor.getPageData();
+	let result: PageData | CompressedPageData = pageData;
 	if (options.compressContent) {
 		const compressionOptions = {};
 		for (const optionName of processors.compression.PROCESS_OPTION_NAMES) {
@@ -132,16 +133,16 @@ async function getPageData(options: CaptureOptions = {}, initOptions?: UtilOptio
 		} else {
 			arrayBuffer = await blob.arrayBuffer();
 		}
-		pageData.content = Array.from(new Uint8Array(arrayBuffer));
+		result = { ...pageData, content: Array.from(new Uint8Array(arrayBuffer)) };
 	}
-	if (pageData.manifest) {
-		const content = Array.isArray(pageData.content) ? new Uint8Array(pageData.content) : pageData.content;
-		pageData.manifest.output = {
-			filename: pageData.filename,
-			mimeType: pageData.mimeType,
+	if (result.manifest) {
+		const content = Array.isArray(result.content) ? new Uint8Array(result.content) : result.content;
+		result.manifest.output = {
+			filename: result.filename,
+			mimeType: result.mimeType,
 			size: options.compressContent ? content.length : helper.getContentSize(content),
 			sha256: await helper.digest("SHA-256", content)
 		};
 	}
-	return pageData;
+	return result;
 }

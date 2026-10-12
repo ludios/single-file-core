@@ -10,12 +10,14 @@ export function inflateRaw(data: Uint8Array, options?: { out?: Uint8Array; dicti
 export function initStream(stream: Initializable, initSize?: number): Promise<void>;
 export function readUint8Array(reader: Reader<unknown>, offset: number, size: number): Promise<Uint8Array>;
 
-// Corrects upstream's async init() and getData() signatures; offset counts bytes written.
+// Corrects upstream's async init() and getData() signatures; offset counts bytes written into array,
+// the buffer, which grows ahead of them.
 export class Uint8ArrayWriter {
 	constructor(defaultBufferSize?: number);
 	writable: WritableStream;
 	size: number;
 	offset: number;
+	array: Uint8Array<ArrayBuffer>;
 	init(size?: number): void;
 	writeUint8Array(array: Uint8Array): Promise<void>;
 	getData(): Uint8Array<ArrayBuffer>;

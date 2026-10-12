@@ -416,8 +416,8 @@ export interface CaptureContext extends Partial<Omit<DocData, "markedElements" |
 	onprogress?: (event: ProgressEvent) => Promise<void> | void;
 	visitDate?: Date;
 	selected?: boolean;
-	embeddedImage?: Uint8Array | number[];
-	embeddedPdf?: Uint8Array | number[];
+	embeddedImage?: Uint8Array;
+	embeddedPdf?: Uint8Array;
 	updatedResources?: Record<string, UpdatedResource>;
 	zipScript?: string;
 	tabId?: number;

@@ -36,13 +36,13 @@ const compressionSource = await Deno.readTextFile(new URL("../../processors/comp
 const singleFileSource = await Deno.readTextFile(new URL("../../single-file.ts", import.meta.url));
 const readNames = [...new Set([...compressionSource.matchAll(/options\.([A-Za-z0-9_]+)/g)].map(match => match[1]))].sort();
 
-const unclassified = readNames.filter(name => !PROCESS_OPTION_NAMES.includes(name) && !INTERNAL_OPTION_NAMES.includes(name));
+const unclassified = readNames.filter(name => !(PROCESS_OPTION_NAMES as readonly string[]).includes(name) && !INTERNAL_OPTION_NAMES.includes(name));
 check("every option compression.ts reads is classified", unclassified.join(", "), "");
 
 const unread = PROCESS_OPTION_NAMES.filter(name => !readNames.includes(name));
 check("no declared caller option is dead", unread.join(", "), "");
 
-const misclassified = INTERNAL_OPTION_NAMES.filter(name => PROCESS_OPTION_NAMES.includes(name));
+const misclassified = INTERNAL_OPTION_NAMES.filter(name => (PROCESS_OPTION_NAMES as readonly string[]).includes(name));
 check("no option is both a caller option and internal", misclassified.join(", "), "");
 
 check("the declared list is sorted", PROCESS_OPTION_NAMES.join(), [...PROCESS_OPTION_NAMES].sort().join());

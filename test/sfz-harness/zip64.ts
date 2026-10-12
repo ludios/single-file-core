@@ -10,6 +10,7 @@
 import "./dom-stub.ts";
 import { createArchive } from "../../processors/compression/compression.ts";
 import { TextReader, ZipReader, BlobReader } from "../../vendor/zip/zip.js";
+import type { ZipWriter, ZipWriterConstructorOptions } from "../../vendor/zip/zip.js";
 import { FIXED_DATE, blobBytes } from "./common.ts";
 
 const ZIP64_EOCD_SIGNATURE = 0x06064b50;
@@ -28,7 +29,7 @@ const PDF = new TextEncoder().encode("%PDF-1.4\n1 0 obj\n<< /X (zip64) >>\nendob
 const pageData = { doctype: "<!DOCTYPE html>", content: "<html><body>zip64</body></html>", title: "zip64" };
 const archiveOptions = { url: "https://example.com/", selfExtractingArchive: true, embeddedPdf: PDF };
 
-const blob = await createArchive(pageData, archiveOptions, "/* zip script stub */", async zipWriter => {
+const blob = await createArchive(pageData, archiveOptions, "/* zip script stub */", async (zipWriter: ZipWriter<Uint8Array<ArrayBuffer>> & { options: ZipWriterConstructorOptions }) => {
 	zipWriter.options.zip64 = true;
 	await zipWriter.add("index.html", new TextReader("<html><body>zip64</body></html>"));
 	await zipWriter.add("manifest.json", new TextReader("{}"));

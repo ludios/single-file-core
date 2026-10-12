@@ -33,12 +33,13 @@ import {
 	Uint8ArrayWriter,
 	ZipReader
 } from "./../../vendor/zip/zip.js";
-import type { FileEntry } from "./../../vendor/zip/zip.js";
+import type { Entry, FileEntry } from "./../../vendor/zip/zip.js";
 import {
 	createArchive,
 	escapeHTML,
 	PROCESS_OPTION_NAMES
 } from "./compression.ts";
+import type { CompressionOptions } from "./compression.ts";
 
 const browser = globalThis.browser;
 
@@ -64,18 +65,56 @@ const SYMLINK_UNIX_MODE = 0o120777;
 
 interface TOCGroup {
 	groups: Map<string, TOCGroup>;
-	pages: any[];
+	pages: PagesManifestPage[];
+}
+
+// A page the editor packs: its URL and title, the URLs it was saved from, and its own archive.
+interface ArchivedPage {
+	url: string;
+	title?: string;
+	originalUrls?: string[];
+	getData(): Promise<Uint8Array<ArrayBuffer>>;
+}
+
+// A page's entry in the pages manifest; the archive time comes from the page's own manifest.
+interface PagesManifestPage {
+	path: string;
+	url: string;
+	originalUrls?: string[];
+	title?: string;
+	archiveTime?: string;
+}
+
+// sfz-pages.json: the pages, the files shared between them, and how the viewer treats links to
+// pages not archived and page transitions.
+interface PagesManifest {
+	pages: PagesManifestPage[];
+	markUnarchivedLinks?: boolean;
+	pageTransitions?: string;
+	aliases?: Record<string, string>;
+}
+
+// What the editor passes to pack pages: the archive settings process takes, forwarded, and the
+// multi-page archive's own.
+interface PagesArchiveOptions extends CompressionOptions {
+	insertSingleFileComment?: boolean;
+	removeSavedDate?: boolean;
+	tocPage?: boolean;
+	pageList?: boolean;
+	dedupPages?: boolean;
+	markUnarchivedLinks?: boolean;
+	pageTransitions?: string;
 }
 
 export { createPagesArchive };
 
-async function createPagesArchive(pages: any[], options: any): Promise<Uint8Array<ArrayBuffer>> {
+async function createPagesArchive(pages: ArchivedPage[], options: PagesArchiveOptions): Promise<Uint8Array<ArrayBuffer>> {
 	if (browser && browser.runtime && browser.runtime.getURL) {
 		configure({ workerURI: "/lib/single-file-z-worker.js", workerStartupTimeout: 2000 });
 	} else {
 		configure({ useWebWorkers: false });
 	}
-	const manifest: any = {
+	const manifest: PagesManifest = {
 		pages: pages.map((page, pageIndex) => ({
 			path: getPagePath(pageIndex, options.createRootDirectory),
 			url: page.url,
@@ -148,7 +187,7 @@ async function createPagesArchive(pages: any[], options: any): Promise<Uint8Arra
 	return new Uint8Array(await blob.arrayBuffer());
 }
 
-function findDuplicate(writtenEntries: Map<string, { filename: string, rawData: Uint8Array }[]>, filename: string, entry: any, rawData: Uint8Array): string {
+function findDuplicate(writtenEntries: Map<string, { filename: string, rawData: Uint8Array }[]>, filename: string, entry: Entry, rawData: Uint8Array): string {
 	if (entry.directory || !entry.uncompressedSize) {
 		return;
 	}
@@ -183,13 +222,13 @@ function getPagePath(pageIndex: number, createRootDirectory: boolean): string {
 	return pageIndex == 0 && !createRootDirectory ? "" : PAGES_PREFIX + (pageIndex + 1) + "/";
 }
 
-function getComment(url: string, options: any): string {
+function getComment(url: string, options: PagesArchiveOptions): string {
 	return "\n " + COMMENT_HEADER +
 		" \n url: " + url +
 		(options.removeSavedDate ? " " : " \n saved date: " + new Date()) + "\n";
 }
 
-function getTOCPageContent(pages: any[]): string {
+function getTOCPageContent(pages: PagesManifestPage[]): string {
 	const origins = new Set(pages.map(page => new URL(page.url).origin));
 	const rootGroup = { groups: new Map(), pages: [] };
 	pages.forEach(page => {
@@ -229,7 +268,7 @@ function escapeUnicodeHTML(value: string): string {
 	return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
-function getTOCContent(pages: any[]): string {
+function getTOCContent(pages: ArchivedPage[]): string {
 	return "<nav><ul>" +
 		pages.map(page => "<li><a href=\"" + escapeHTML(page.url) + "\">" + escapeHTML(page.title || page.url) + "</a></li>").join("") +
 		"</ul></nav>";
