@@ -1,6 +1,5 @@
 // Model-output: Claude Opus 5.5
 // Model-output: Claude Fable 5.1
-// Model-output: Claude Opus 5.5
 // The cascade as the browser sorts it, one page per rule, through the round trip. The cases follow
 // research-cascade-pitfalls.md, the catalogue of what an unused-CSS pruner gets wrong, and carry its
 // identifiers; each was measured in Chrome 155 as written there. No case says which value wins: the
@@ -94,6 +93,9 @@ const shadow: Case[] = [
 	{ name: "SH-revert-layer-to-host revert-layer from the outer tree lands on :host", html: page("#h{color:red;color:revert-layer}", SHADOW("<div id=\"h\"></div>", ":host{color:green}", "s")) },
 	{ name: "SH-part-revert-layer falls back to the inner tree's rule", html: page("#h::part(p){color:revert-layer}", SHADOW("<div id=\"h\"></div>", "span{color:green}", "<span part=\"p\">t</span>")) },
 	{ name: "SH-part-revert reverts past the inner tree too", html: page("#h::part(p){color:revert}", SHADOW("<div id=\"h\"></div>", "span{color:red}", "<span part=\"p\">t</span>")) },
+	{ name: "SH-slotted-nested ::slotted() matches what a slot assigned to the slot carries", html: page("", SHADOW("<div id=\"h\"><span id=\"t\" class=\"a\">t</span><span class=\"b\">u</span></div>", "::slotted(.a){background:green}", SHADOW("<div><slot></slot></div>", "::slotted(.a){color:green}::slotted(.b){color:green}", "<slot></slot>"))) },
+	{ name: "SH-slotted-details-content ::slotted(details)::details-content", html: page("", SHADOW("<div id=\"h\"><details open><summary>s</summary><span id=\"t\">t</span></details></div>", "::slotted(details)::details-content{color:red}.a ::slotted(details)::details-content{color:green}", "<div class=\"a\"><slot></slot></div>")) },
+	{ name: "SH-closed-root a closed root a script attaches is saved", html: page("", "<div id=\"h\"><span id=\"t\">t</span></div><script>document.getElementById(\"h\").attachShadow({ mode: \"closed\" }).innerHTML = \"<style>::slotted(span){color:green}</style><slot></slot>\";</script>") },
 	{ name: "SH-adopted-after an adopted sheet comes after the tree's style elements", html: page("", SHADOW("<div id=\"h\"></div>", "span{color:red}", "<span id=\"t\">t</span>") + "<script>const sheet = new CSSStyleSheet(); sheet.replaceSync(\"span{color:green}\"); document.getElementById(\"h\").shadowRoot.adoptedStyleSheets = [sheet];</script>") }
 ];
 

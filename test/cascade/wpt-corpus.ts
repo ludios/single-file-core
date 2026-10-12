@@ -1,4 +1,5 @@
 // Model-output: Claude Fable 5.1
+// Model-output: Claude Opus 5.5
 // The web-platform-tests for the cascade, selectors, nesting, shadow trees and conditional rules,
 // each loaded as it is and taken through a round trip. The tests were written to pin the browser's
 // behaviour on exactly the constructs the unused-styles pass models, so a page the pass saves
@@ -48,7 +49,6 @@ const REVIVED_RULE = "an @import or @namespace the browser ignores because a rul
 const NESTED_SCOPE = "the rules of a @scope nested in a style rule are removed";
 const NESTED_LAYER_STATEMENT = "a @layer statement nested in a style rule is invalid and sets no order, but the pass counts it";
 const SHEET_STATE = "a stylesheet the browser has disabled is saved as an ordinary active one";
-const SCRIPT_SHADOW = "a closed shadow root attached by a script, as a custom element's constructor does, is not in the saved page";
 const NAMESPACE_LOST = "an element a script created in another namespace with the name of an HTML element is reparsed as that HTML element";
 const CANVAS = "a canvas is saved with its image as a background, which is not a cascade difference";
 const STYLE_QUERY = "a container style() query over attr() or a custom property is evaluated afresh in the saved page; not triaged";
@@ -80,18 +80,12 @@ const KNOWN_FAILURES: Record<string, string> = {
 	"css/css-nesting/conditional-rules.html": NESTED_SCOPE,
 	"css/css-nesting/nest-containing-forgiving.html": "a nested :is() list with an invalid item next to & is forgiving in Chrome, but the pass cannot parse it and removes the rule",
 	"css/css-nesting/nesting-layer.html": NESTED_LAYER_STATEMENT,
-	"css/css-shadow/css-scoping-shadow-slotted-nested.html": "a ::slotted() rule in a shadow tree whose slot is itself slotted into an inner shadow tree is removed",
-	"css/css-shadow/part/complex-non-matching.html": SCRIPT_SHADOW,
-	"css/css-shadow/part/exportparts-different-scope.html": SCRIPT_SHADOW,
-	"css/css-shadow/part/interaction-with-nested-pseudo-class.html": SCRIPT_SHADOW,
+	"css/css-shadow/part/complex-non-matching.html": "a shadow root's content is reparsed as a document, which drops the whitespace before its first element; inside a pre that whitespace is a line",
 	"css/css-shadow/shadow-disabled-sheet-001.html": SHEET_STATE + " (review finding F14)",
-	"css/css-shadow/shadow-host-with-before-after.html": SCRIPT_SHADOW,
 	"css/css-shadow/slot-non-html-display-value.html": NAMESPACE_LOST,
-	"css/css-shadow/slotted-user-agent-part-invalidation.html": "a ::slotted(details)::details-content rule is removed",
 	"css/selectors/attribute-selectors/attribute-case/value-case-sensitivity-svg.html": NAMESPACE_LOST,
 	"css/selectors/attribute-selectors/style-attribute-selector.html": "the style attribute is rewritten, so an attribute selector on its text stops matching",
 	"css/selectors/dir-style-04.html": "the trailing space of a span's text is collapsed by the HTML minifier, which moves the next span by a hundredth of a pixel",
-	"css/selectors/i18n/lang-pseudo-class-across-shadow-boundaries.html": SCRIPT_SHADOW,
 	"css/selectors/nth-of-type-namespace.html": NAMESPACE_LOST,
 	"css/selectors/selectors-case-sensitive-001.html": "a type selector written as an escaped non-ASCII code point is lowercased with Unicode rules, so the Kelvin sign becomes k and the rule no longer matches"
 };
