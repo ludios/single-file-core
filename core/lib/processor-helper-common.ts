@@ -36,7 +36,7 @@ import { getNestedChildren } from "./../../modules/css-nested-rules.ts";
 import { decodeName } from "./../../modules/css-identifier.ts";
 import type { Atrule, CssNode, Declaration, FunctionNode, List, ListItem, Url } from "./../../vendor/css-tree.js";
 import type { SrcsetCandidate } from "./../../vendor/html-srcset-parser.js";
-import type { CssNodeProbe, Resources, Stylesheets } from "./../types.ts";
+import type { CanvasInfo, CssNodeProbe, Resources, Stylesheets } from "./../types.ts";
 import type { FetchResponse, Util } from "./../util.ts";
 import type { BatchRequest } from "./../index.ts";
 
@@ -327,7 +327,7 @@ abstract class ProcessorHelperCommon {
 		}
 	}
 
-	async resizeCanvasImages(doc: Document, canvases: any[], options: any): Promise<void> {
+	async resizeCanvasImages(doc: Document, canvases: CanvasInfo[], options: any): Promise<void> {
 		if (canvases && options.imageReductionFactor > 1) {
 			await Promise.all(canvases.map(async canvasData => {
 				if (canvasData && canvasData.dataURI) {

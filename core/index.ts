@@ -27,7 +27,7 @@ import {
 	getProcessorHelperClass,
 	cssTree
 } from "./processor-helper.ts";
-import type { Manifest, ManifestData, ManifestEntry, ManifestFrame, Resources, Stylesheets } from "./types.ts";
+import type { FrameData, Manifest, ManifestData, ManifestEntry, ManifestFrame, Resources, Stylesheets } from "./types.ts";
 import type { Util } from "./util.ts";
 
 const DEBUG = false;
@@ -43,7 +43,8 @@ export {
 	getClass
 };
 export type {
-	BatchRequest
+	BatchRequest,
+	Runner
 };
 
 function getClass(...args: any[]): typeof SingleFileClass {
@@ -190,8 +191,8 @@ class Runner {
 	declare options: any;
 	declare batchRequest: BatchRequest;
 	declare processor: Processor;
-	declare markedElements: any[];
-	declare invalidElements: Map<any, any>;
+	declare markedElements: Element[];
+	declare invalidElements: Map<Element, Element>;
 	declare onprogress: (event: any) => Promise<void> | void;
 	declare pendingPromises: Promise<unknown>;
 	declare cancelled: boolean;
@@ -272,9 +273,9 @@ class Runner {
 			}
 		}
 
-		function cancelRunner(resourceData: any): void {
-			if (resourceData.runner) {
-				resourceData.runner.cancel();
+		function cancelRunner(frameData: FrameData): void {
+			if (frameData.runner) {
+				frameData.runner.cancel();
 			}
 		}
 	}
@@ -1231,7 +1232,7 @@ class Processor {
 					const canvasData = this.options.canvases[Number(attributeValue)];
 					if (canvasData) {
 						if (canvasData.dataURI) {
-							const backgroundStyle: any = {};
+							const backgroundStyle: Record<string, string> = {};
 							if (canvasData.backgroundColor) {
 								backgroundStyle["background-color"] = canvasData.backgroundColor;
 							}
@@ -1518,7 +1519,7 @@ class Processor {
 
 			}
 			if (this.options.saveRawPage && url && testValidURL(url)) {
-				const frameData: any = {
+				const frameData: FrameData = {
 					adoptedStyleSheets: [],
 					baseURI: url,
 					canvases: [],
@@ -1532,10 +1533,10 @@ class Processor {
 					usedFonts: [],
 					usedFontsCharacters: [],
 					videos: [],
+					windowId: (this.options.windowId || "0") + "." + (this.options.frames.length + 1),
 					worklets: []
 				};
 				this.options.frames.push(frameData);
-				frameData.windowId = (this.options.windowId || "0") + "." + this.options.frames.length;
 				frameElement.setAttribute(util.WIN_ID_ATTRIBUTE_NAME, frameData.windowId);
 				await initializeProcessor(frameData, frameElement, null, Object.assign({}, this.options));
 			} else {
@@ -1554,7 +1555,7 @@ class Processor {
 			}
 		});
 
-		async function initializeProcessor(frameData: any, frameElement: Element, frameWindowId: string, options: any): Promise<void> {
+		async function initializeProcessor(frameData: FrameData, frameElement: Element, frameWindowId: string, options: any): Promise<void> {
 			options.insertSingleFileComment = false;
 			options.insertCanonicalLink = false;
 			options.insertMetaNoIndex = false;

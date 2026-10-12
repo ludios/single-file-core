@@ -29,7 +29,7 @@ import * as modules from "./../modules/index.ts";
 import * as helper from "./helper.ts";
 import { getDoctypeString } from "./lib/doctype.ts";
 import type { SrcsetCandidate } from "./../vendor/html-srcset-parser.js";
-import type { ManifestEntry } from "./types.ts";
+import type { DocData, ManifestEntry } from "./types.ts";
 
 const DEBUG = false;
 const ONE_MB = 1024 * 1024;
@@ -212,7 +212,7 @@ function getInstance(utilOptions?: any) {
 		parseSrcset(srcset: string): SrcsetCandidate[] {
 			return vendor.srcsetParser.process(srcset);
 		},
-		preProcessDoc(doc: Document, win: any, options: any): any {
+		preProcessDoc(doc: Document, win: Window & typeof globalThis, options: any): DocData {
 			return helper.preProcessDoc(doc, win, options);
 		},
 		postProcessDoc(doc: Document, markedElements?: Element[] | NodeListOf<Element>, invalidElements?: Map<Element, Element>): void {

@@ -2,6 +2,7 @@
 // Model-output: ChatGPT 6 Astra
 // Types shared by core modules.
 import type * as cssTree from "../vendor/css-tree.js";
+import type { Runner } from "./index.ts";
 
 // A css-tree node whose block and children can be read without narrowing its type.
 export type CssNodeProbe = cssTree.CssNode & { block?: cssTree.Block | null; children?: cssTree.List<cssTree.CssNode> | null };
@@ -165,4 +166,86 @@ export interface Manifest {
 	frames: ManifestFrame[];
 	environment?: ManifestEnvironment;
 	output?: { filename: string; mimeType: string; size: number; sha256: string };
+}
+
+// A canvas as a PNG data URI; blank when it shows only its background image; neither when tainted.
+export interface CanvasInfo {
+	backgroundColor?: string;
+	dataURI?: string;
+	blank?: boolean;
+}
+
+// An image's source as displayed and its rendered size, with the size declared on the <source>
+// that was picked, when one was.
+export interface ImageInfo {
+	currentSrc: string;
+	sourceSize?: { width: string; height: string };
+	size?: { pxWidth: number; pxHeight: number };
+}
+
+// A video's source and the moment it shows, for a poster drawn from it.
+export interface VideoInfo {
+	positionParent: string;
+	src: string;
+	size: { pxWidth: number; pxHeight: number; videoWidth: number; videoHeight: number };
+	currentTime: number;
+}
+
+// A shadow root's markup and the options to declare it with, filled in once its tree is walked,
+// so that the roots inside it are numbered after it.
+export interface ShadowRootInfo {
+	content?: string;
+	mode?: ShadowRootMode;
+	delegatesFocus?: boolean;
+	clonable?: boolean;
+	serializable?: boolean;
+	slotAssignment?: SlotAssignmentMode;
+	adoptedStyleSheets?: string[];
+}
+
+// A font the page built with the FontFace API: its descriptors by CSS name, and its src.
+export type FontFaceData = Record<string, string>;
+
+// A paint worklet module the page added.
+export interface WorkletData {
+	moduleURL: string;
+	options: unknown;
+}
+
+// What preProcessDoc records about a live document, indexed by the attributes it marks the
+// elements with.
+export interface DocData {
+	canvases: CanvasInfo[];
+	fonts: FontFaceData[];
+	worklets: WorkletData[];
+	stylesheets: string[];
+	linkStylesheets: Element[];
+	images: ImageInfo[];
+	posters: string[];
+	videos: VideoInfo[];
+	usedFonts: UsedFont[];
+	usedFontsCharacters: UsedFontCharactersData[];
+	shadowRoots: ShadowRootInfo[];
+	referrer: string;
+	markedElements: Element[];
+	invalidElements: Map<Element, Element>;
+	scrollPosition: { x: number; y: number };
+	adoptedStyleSheets: string[];
+	manifestData?: ManifestData;
+}
+
+// A frame as the frame tree reports it: its serialized document with what preProcessDoc recorded,
+// or `processed` alone when the document was out of reach. The Processor adds the Runner that
+// captures it.
+export interface FrameData extends Partial<Omit<DocData, "linkStylesheets" | "referrer" | "markedElements" | "invalidElements">> {
+	windowId: string;
+	processed?: boolean;
+	content?: string;
+	baseURI?: string;
+	url?: string;
+	title?: string;
+	scrolling?: string;
+	requestedFrame?: boolean;
+	runner?: Runner;
+	frameElement?: Element;
 }

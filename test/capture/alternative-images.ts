@@ -68,7 +68,7 @@ let failed = false;
 	setCurrentSrc("unsized", "https://example.com/large.png");
 	setCurrentSrc("fallback", "https://example.com/small.png");
 	setCurrentSrc("relative", "https://example.com/images/large.png");
-	const data = helper.preProcessDoc(document as any, window, {});
+	const data = helper.preProcessDoc(document as any, window as any, {});
 	check("the matched source is found from currentSrc, skipping the one whose media does not match", JSON.stringify(sourceSize(data, "matched")), JSON.stringify({ width: "200", height: "100" }));
 	check("a matched source without width or height gives nothing", sourceSize(data, "unsized"), undefined);
 	check("the fallback src of the img matches no source", sourceSize(data, "fallback"), undefined);

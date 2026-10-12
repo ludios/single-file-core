@@ -37,6 +37,7 @@ import {
 	getShadowRoot,
 	initUserScriptHandler
 } from "./../../../core/helper.ts";
+import type { FrameData } from "./../../../core/types.ts";
 
 const helper = {
 	ON_BEFORE_CAPTURE_EVENT_NAME,
@@ -70,9 +71,34 @@ const document = globalThis.document;
 const JSON = globalThis.JSON;
 const DOMParser = globalThis.DOMParser;
 
-type FrameElement = Element & { contentDocument: Document, contentWindow: Window, scrolling?: string };
+type FrameElement = Element & { contentDocument: Document, contentWindow: Window & typeof globalThis, scrolling?: string };
+// The frames of a walk, deepest first, with the session to clean up afterwards
+type FrameTree = FrameData[] & { sessionId?: string };
+// A walk this window started, or one it was asked to take part in by another window
+interface Session {
+	frames?: FrameData[];
+	requestTimeouts: Record<string, ReturnType<typeof globalThis.setTimeout>>;
+	responseTimeouts?: Record<string, ReturnType<typeof globalThis.setTimeout>>;
+	resolve?: (frames: FrameTree) => void;
+	requestedFrameId?: string;
+	frameFallbacks?: Record<string, () => FrameData | undefined>;
+}
+// A message between the windows of a walk; the method says which fields it carries
+interface FrameTreeMessage {
+	method?: string;
+	sessionId: string;
+	windowId?: string;
+	options?: unknown;
+	scrolling?: string;
+	waitForFrames?: boolean;
+	frames?: FrameData[];
+	requestedFrameId?: string;
+}
 
-let sessions = globalThis.sessions;
+// the global of a content script is the window it runs in, which the DOM declarations do not say of globalThis
+const currentWindow = globalThis as Window & typeof globalThis;
+
+let sessions: Map<string, Session> = globalThis.sessions;
 if (!sessions) {
 	sessions = globalThis.sessions = new Map();
 }
@@ -162,8 +188,8 @@ async function onMessage(event: MessageEvent): Promise<void> {
 	}
 }
 
-function getAsync(options: any): Promise<any> {
-	return new Promise((resolve, reject) => {
+function getAsync(options: any): Promise<FrameTree> {
+	return new Promise<FrameTree>((resolve, reject) => {
 		const sessionId = getNewSessionId();
 		options = JSON.parse(JSON.stringify(options));
 		sessions.set(sessionId, {
@@ -179,7 +205,7 @@ function getAsync(options: any): Promise<any> {
 	});
 }
 
-function getSync(options: any): any {
+function getSync(options: any): FrameTree {
 	const sessionId = getNewSessionId();
 	options = JSON.parse(JSON.stringify(options));
 	sessions.set(sessionId, {
@@ -188,7 +214,7 @@ function getSync(options: any): any {
 		responseTimeouts: {}
 	});
 	initRequestSync({ windowId, sessionId, options });
-	const frames = sessions.get(sessionId).frames;
+	const frames: FrameTree = sessions.get(sessionId).frames;
 	frames.sessionId = sessionId;
 	return frames;
 }
@@ -202,7 +228,7 @@ function getNewSessionId(): string {
 	return globalThis.crypto.getRandomValues(new Uint32Array(32)).join("");
 }
 
-function initRequestSync(message: any): void {
+function initRequestSync(message: FrameTreeMessage): void {
 	const sessionId = message.sessionId;
 	delete globalThis._singleFile_cleaningUp;
 	if (!TOP_WINDOW) {
@@ -210,12 +236,12 @@ function initRequestSync(message: any): void {
 	}
 	processFrames(document, message.options, windowId, sessionId, false);
 	if (!TOP_WINDOW) {
-		sendInitResponse({ frames: [getFrameData(document, globalThis, windowId, message.options, message.scrolling)], sessionId, requestedFrameId: document.documentElement.dataset.requestedFrameId && windowId });
+		sendInitResponse({ frames: [getFrameData(document, currentWindow, windowId, message.options, message.scrolling)], sessionId, requestedFrameId: document.documentElement.dataset.requestedFrameId && windowId });
 		delete document.documentElement.dataset.requestedFrameId;
 	}
 }
 
-async function initRequestAsync(message: any): Promise<void> {
+async function initRequestAsync(message: FrameTreeMessage): Promise<void> {
 	const sessionId = message.sessionId;
 	delete globalThis._singleFile_cleaningUp;
 	if (!TOP_WINDOW) {
@@ -223,12 +249,12 @@ async function initRequestAsync(message: any): Promise<void> {
 	}
 	processFrames(document, message.options, windowId, sessionId, message.waitForFrames !== false);
 	if (!TOP_WINDOW) {
-		sendInitResponse({ frames: [getFrameData(document, globalThis, windowId, message.options, message.scrolling)], sessionId, requestedFrameId: document.documentElement.dataset.requestedFrameId && windowId });
+		sendInitResponse({ frames: [getFrameData(document, currentWindow, windowId, message.options, message.scrolling)], sessionId, requestedFrameId: document.documentElement.dataset.requestedFrameId && windowId });
 		delete document.documentElement.dataset.requestedFrameId;
 	}
 }
 
-function cleanupRequest(message: any): void {
+function cleanupRequest(message: FrameTreeMessage): void {
 	answeredSessions.delete(message.sessionId);
 	if (!globalThis._singleFile_cleaningUp) {
 		globalThis._singleFile_cleaningUp = true;
@@ -237,14 +263,14 @@ function cleanupRequest(message: any): void {
 	}
 }
 
-function initResponse(message: any): void {
+function initResponse(message: FrameTreeMessage): void {
 	const windowData = sessions.get(message.sessionId);
 	if (windowData) {
 		if (message.requestedFrameId) {
 			windowData.requestedFrameId = message.requestedFrameId;
 		}
 		message.frames.forEach(messageFrameData => {
-			let frameData = windowData.frames.find(frameData => messageFrameData.windowId == frameData.windowId);
+			let frameData: FrameData = windowData.frames.find(frameData => messageFrameData.windowId == frameData.windowId);
 			if (!frameData) {
 				frameData = { windowId: messageFrameData.windowId };
 				windowData.frames.push(frameData);
@@ -305,7 +331,7 @@ function processFrames(doc: Document, options: any, parentWindowId: string, sess
 }
 
 function processFramesAsync(doc: Document, frameElements: FrameElement[], options: any, parentWindowId: string, sessionId: string, waitForFrames: boolean): void {
-	const frames = [];
+	const frames: FrameData[] = [];
 	let requestTimeouts;
 	if (sessions.get(sessionId)) {
 		requestTimeouts = sessions.get(sessionId).requestTimeouts;
@@ -334,7 +360,7 @@ function processFramesAsync(doc: Document, frameElements: FrameElement[], option
 }
 
 function processFramesSync(doc: Document, frameElements: FrameElement[], options: any, parentWindowId: string, sessionId: string, waitForFrames: boolean): void {
-	const frames = [];
+	const frames: FrameData[] = [];
 	frameElements.forEach((frameElement, frameIndex) => {
 		const windowId = parentWindowId + WINDOW_ID_SEPARATOR + frameIndex;
 		let frameDoc, frameWindow;
@@ -371,7 +397,7 @@ function processFramesSync(doc: Document, frameElements: FrameElement[], options
 	delete doc.documentElement.dataset.requestedFrameId;
 }
 
-function clearFrameTimeout(type: string, sessionId: string, windowId: string): void {
+function clearFrameTimeout(type: "requestTimeouts" | "responseTimeouts", sessionId: string, windowId: string): void {
 	const session = sessions.get(sessionId);
 	if (session && session[type]) {
 		const timeout = session[type][windowId];
@@ -387,7 +413,7 @@ function sendFrameFallback(sessionId: string, windowId: string): void {
 	sendInitResponse({ frames: [getFrameFallback(sessionId, windowId) || { windowId, processed: true }], sessionId });
 }
 
-function setFrameFallback(sessionId: string, windowId: string, getFallbackFrameData: () => any): void {
+function setFrameFallback(sessionId: string, windowId: string, getFallbackFrameData: () => FrameData | undefined): void {
 	const session = sessions.get(sessionId);
 	if (session) {
 		if (!session.frameFallbacks) {
@@ -397,7 +423,7 @@ function setFrameFallback(sessionId: string, windowId: string, getFallbackFrameD
 	}
 }
 
-function getFrameFallback(sessionId: string, windowId: string): any {
+function getFrameFallback(sessionId: string, windowId: string): FrameData | undefined {
 	const session = sessions.get(sessionId);
 	const getFallbackFrameData = session && session.frameFallbacks && session.frameFallbacks[windowId];
 	if (getFallbackFrameData) {
@@ -405,13 +431,13 @@ function getFrameFallback(sessionId: string, windowId: string): any {
 	}
 }
 
-function getSrcdocFrameData(frameElement: FrameElement, windowId: string, options: any, sessionId: string): any {
+function getSrcdocFrameData(frameElement: FrameElement, windowId: string, options: any, sessionId: string): FrameData | undefined {
 	const srcdoc = frameElement.getAttribute("srcdoc");
 	if (srcdoc) {
 		try {
 			const frameDoc = new DOMParser().parseFromString(srcdoc, "text/html");
 			processFrames(frameDoc, options, windowId, sessionId, false);
-			return getFrameData(frameDoc, globalThis, windowId, options, frameElement.scrolling);
+			return getFrameData(frameDoc, currentWindow, windowId, options, frameElement.scrolling);
 			// eslint-disable-next-line no-unused-vars
 		} catch (error) {
 			// ignored
@@ -450,7 +476,7 @@ function cleanupFrames(frameElements: FrameElement[], parentWindowId: string, se
 	});
 }
 
-function sendInitResponse(message: any): void {
+function sendInitResponse(message: FrameTreeMessage): void {
 	message.method = INIT_RESPONSE_MESSAGE;
 	try {
 		(top as any).singlefile.processors.frameTree.initResponse(message);
@@ -460,7 +486,7 @@ function sendInitResponse(message: any): void {
 	}
 }
 
-function sendMessage(targetWindow: Window, message: any, useChannel?: boolean): void {
+function sendMessage(targetWindow: Window, message: FrameTreeMessage, useChannel?: boolean): void {
 	if (targetWindow == top && browser && browser.runtime && browser.runtime.sendMessage) {
 		browser.runtime.sendMessage(message);
 	} else {
@@ -474,7 +500,7 @@ function sendMessage(targetWindow: Window, message: any, useChannel?: boolean): 
 	}
 }
 
-function getFrameData(document: Document, win: Window | typeof globalThis, windowId: string, options: any, scrolling: string): any {
+function getFrameData(document: Document, win: Window & typeof globalThis, windowId: string, options: any, scrolling: string): FrameData {
 	const docData = helper.preProcessDoc(document, win, options);
 	const content = helper.serialize(document);
 	helper.postProcessDoc(document, docData.markedElements, docData.invalidElements);

@@ -28,7 +28,7 @@ let failed = false;
 		<div id="revealed" style="display:none"><p id="revealed-content">kept</p></div>
 		<div id="hidden" style="display:none"><p id="hidden-content">removed</p></div>
 	`;
-	const docData = helper.preProcessDoc(document as any, window, { removeHiddenElements: true, customStylesheet: CUSTOM_CSS });
+	const docData = helper.preProcessDoc(document as any, window as any, { removeHiddenElements: true, customStylesheet: CUSTOM_CSS });
 	const styleElement = document.querySelector("style[" + ATTRIBUTE + "]");
 	check("the stylesheet is inserted into the live document", Boolean(styleElement), true);
 	check("as the last element of the body", document.body.lastElementChild == styleElement, true);
@@ -43,7 +43,7 @@ let failed = false;
 	const window = new Window();
 	const document = window.document;
 	document.body.innerHTML = "<p>x</p>";
-	helper.preProcessDoc(document as any, window, { removeHiddenElements: true });
+	helper.preProcessDoc(document as any, window as any, { removeHiddenElements: true });
 	check("control: nothing is inserted without the option", document.querySelector("style[" + ATTRIBUTE + "]"), null);
 }
 

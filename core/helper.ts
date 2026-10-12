@@ -28,7 +28,7 @@ import * as cssUnescape from "./../vendor/css-unescape.js";
 import * as srcsetParser from "./../vendor/html-srcset-parser.js";
 import * as sha from "./lib/sha.ts";
 import type { CssNode, List, Url } from "./../vendor/css-tree.js";
-import type { ManifestData, ManifestTiming, StylesheetInfo, StylesheetKey, Stylesheets, UsedFontCharactersData } from "./types.ts";
+import type { CanvasInfo, DocData, FontFaceData, ImageInfo, ManifestData, ManifestTiming, ShadowRootInfo, StylesheetInfo, StylesheetKey, Stylesheets, UsedFont, UsedFontCharactersData, VideoInfo, WorkletData } from "./types.ts";
 import * as hooksFrames from "./../processors/hooks/content/content-hooks-frames.ts";
 import * as infobar from "./infobar.ts";
 import {
@@ -162,6 +162,19 @@ interface UsedFontCharacters {
 	fontStyle: string;
 	charCodes: Set<number>;
 	unknown: boolean;
+}
+
+// What getElementsInfo collects while walking a document and its shadow roots.
+interface ElementsInfo {
+	usedFonts: Map<string, UsedFont>;
+	usedFontsCharacters: Map<string, UsedFontCharacters>;
+	canvases: CanvasInfo[];
+	images: ImageInfo[];
+	posters: string[];
+	videos: VideoInfo[];
+	shadowRoots: ShadowRootInfo[];
+	markedElements: Element[];
+	invokedIds?: Set<string>;
 }
 
 // A stylesheet with its original key and position, retained during cascade ordering.
@@ -351,7 +364,7 @@ function getDarkReaderStyleSheets(doc: Document): CSSStyleSheet[] {
 // be left out of the saved page, so that the page is measured as it is without the theme: which
 // elements are hidden, which fonts are used, what color is behind a canvas. They are on again
 // before this returns, within the same task, so the page is never painted without them
-function preProcessDoc(doc: Document, win: any, options: any): any {
+function preProcessDoc(doc: Document, win: Window & typeof globalThis, options: any): DocData {
 	const sheets = options.removeDarkReader && doc.documentElement ? getDarkReaderStyleSheets(doc).filter(sheet => !sheet.disabled) : [];
 	sheets.forEach(sheet => sheet.disabled = true);
 	try {
@@ -361,7 +374,7 @@ function preProcessDoc(doc: Document, win: any, options: any): any {
 	}
 }
 
-function preProcessDocAsDisplayed(doc: Document, win: any, options: any): any {
+function preProcessDocAsDisplayed(doc: Document, win: Window & typeof globalThis, options: any): DocData {
 	doc.querySelectorAll("noscript:not([" + DISABLED_NOSCRIPT_ATTRIBUTE_NAME + "])").forEach(element => {
 		element.setAttribute(DISABLED_NOSCRIPT_ATTRIBUTE_NAME, element.textContent);
 		element.textContent = "";
@@ -380,8 +393,8 @@ function preProcessDocAsDisplayed(doc: Document, win: any, options: any): any {
 			flowElements.forEach(flowElement => element.appendChild(flowElement));
 		}
 	});
-	const invalidElements = new Map();
-	let elementsInfo;
+	const invalidElements = new Map<Element, Element>();
+	let elementsInfo: ElementsInfo;
 	if (win && doc.documentElement) {
 		markInvalidNesting(doc);
 		try {
@@ -410,7 +423,7 @@ function preProcessDocAsDisplayed(doc: Document, win: any, options: any): any {
 			images: [],
 			posters: [],
 			videos: [],
-			usedFonts: [],
+			usedFonts: new Map(),
 			usedFontsCharacters: new Map(),
 			shadowRoots: [],
 			markedElements: []
@@ -795,7 +808,7 @@ function fixInvalidNesting(document, NESTING_TRACK_ID_ATTRIBUTE_NAME, preventCle
 }
 
 // oxlint-disable-next-line oxc/only-used-in-recursion -- adoptedStyleSheetsCache is only passed down
-function getElementsInfo(win: Window & typeof globalThis, doc: Document, element: Element | ShadowRoot, options: any, data: any = { usedFonts: new Map(), usedFontsCharacters: new Map(), canvases: [], images: [], posters: [], videos: [], shadowRoots: [], markedElements: [] }, adoptedStyleSheetsCache: Map<CSSStyleSheet, string> = new Map(), ascendantHidden?: boolean): any {
+function getElementsInfo(win: Window & typeof globalThis, doc: Document, element: Element | ShadowRoot, options: any, data: ElementsInfo = { usedFonts: new Map(), usedFontsCharacters: new Map(), canvases: [], images: [], posters: [], videos: [], shadowRoots: [], markedElements: [] }, adoptedStyleSheetsCache: Map<CSSStyleSheet, string> = new Map(), ascendantHidden?: boolean): ElementsInfo {
 	if (element.childNodes) {
 		const elements = Array.from(element.childNodes).filter(node => (node instanceof win.HTMLElement) || (node instanceof win.SVGElement) || (node instanceof globalThis.HTMLElement) || (node instanceof globalThis.SVGElement));
 		elements.forEach((element: Element) => {
@@ -853,8 +866,8 @@ function getElementsInfo(win: Window & typeof globalThis, doc: Document, element
 			getResourcesInfo(win, doc, element, options, data, elementHidden, computedStyle);
 			const shadowRoot = !((element instanceof win.SVGElement) || (element instanceof globalThis.SVGElement)) && getShadowRoot(element);
 			if (shadowRoot && !element.classList.contains(SINGLE_FILE_UI_ELEMENT_CLASS) && element.tagName.toLowerCase() != INFOBAR_TAGNAME) {
-				const shadowRootInfo: any = {};
-				element.setAttribute(SHADOW_ROOT_ATTRIBUTE_NAME, data.shadowRoots.length);
+				const shadowRootInfo: ShadowRootInfo = {};
+				element.setAttribute(SHADOW_ROOT_ATTRIBUTE_NAME, String(data.shadowRoots.length));
 				data.markedElements.push(element);
 				data.shadowRoots.push(shadowRootInfo);
 				try {
@@ -948,11 +961,11 @@ function isBlankCanvas(doc: Document, element: HTMLCanvasElement, dataURI: strin
 	return blankElement.toDataURL("image/png") == dataURI;
 }
 
-function getResourcesInfo(win: Window, doc: Document, element: any, options: any, data: any, elementHidden: boolean, computedStyle: CSSStyleDeclaration): void {
+function getResourcesInfo(win: Window, doc: Document, element: any, options: any, data: ElementsInfo, elementHidden: boolean, computedStyle: CSSStyleDeclaration): void {
 	const tagName = element.tagName && element.tagName.toUpperCase();
 	if (tagName == "CANVAS") {
 		const canvasComputedStyle = computedStyle || getComputedStyle(win, element);
-		const canvasData: any = {
+		const canvasData: CanvasInfo = {
 			backgroundColor: canvasComputedStyle && canvasComputedStyle.getPropertyValue("background-color")
 		};
 		try {
@@ -972,7 +985,7 @@ function getResourcesInfo(win: Window, doc: Document, element: any, options: any
 		data.markedElements.push(element);
 	}
 	if (tagName == "IMG") {
-		const imageData: any = {
+		const imageData: ImageInfo = {
 			currentSrc: elementHidden ?
 				EMPTY_RESOURCE :
 				(options.loadDeferredContent && element.getAttribute(LAZY_SRC_ATTRIBUTE_NAME)) || element.currentSrc
@@ -1062,7 +1075,7 @@ function getResourcesInfo(win: Window, doc: Document, element: any, options: any
 	}
 }
 
-function getUsedFont(computedStyle: CSSStyleDeclaration, usedFonts: Map<string, string[]>, usedFontsCharacters?: Map<string, UsedFontCharacters>, drawnCharacters?: DrawnCharacters): void {
+function getUsedFont(computedStyle: CSSStyleDeclaration, usedFonts: Map<string, UsedFont>, usedFontsCharacters?: Map<string, UsedFontCharacters>, drawnCharacters?: DrawnCharacters): void {
 	if (computedStyle) {
 		const fontStyle = computedStyle.getPropertyValue("font-style") || "normal";
 		computedStyle.getPropertyValue("font-family").split(",").forEach(fontFamilyName => {
@@ -1071,7 +1084,7 @@ function getUsedFont(computedStyle: CSSStyleDeclaration, usedFonts: Map<string, 
 				const fontWeight = getFontWeight(computedStyle.getPropertyValue("font-weight"));
 				const fontVariant = computedStyle.getPropertyValue("font-variant") || "normal";
 				const fontStretch = getFontStretch(computedStyle.getPropertyValue("font-stretch") || "normal");
-				const value = [fontFamilyName, fontWeight, fontStyle, fontVariant, fontStretch];
+				const value: UsedFont = [fontFamilyName, fontWeight, fontStyle, fontVariant, fontStretch];
 				usedFonts.set(JSON.stringify(value), value);
 				if (usedFontsCharacters && drawnCharacters) {
 					addUsedFontCharacters(usedFontsCharacters, fontFamilyName, fontStyle, drawnCharacters);
@@ -1122,7 +1135,7 @@ function getElementCharacters(win: Window & typeof globalThis, element: Element)
 // font of its own and nothing else records it. Only a pseudo that generates content is recorded,
 // because the computed style of a pseudo that draws nothing still reports the inherited family and
 // registering that would mark the whole root font stack as used.
-function getRootElementUsedFonts(win: Window, element: Element, data: any): void {
+function getRootElementUsedFonts(win: Window, element: Element, data: ElementsInfo): void {
 	ROOT_PSEUDO_ELEMENT_NAMES.forEach(pseudoElementName => {
 		const computedStyle = getComputedStyle(win, element, pseudoElementName);
 		const drawnCharacters = getPseudoElementCharacters(computedStyle);
@@ -1190,7 +1203,7 @@ function normalizeFontFamily(fontFamilyName: string = ""): string {
 	return removeQuotes(cssUnescape.process(fontFamilyName.trim())).toLowerCase();
 }
 
-function testInvokedElement(element: Element, doc: Document, data: any): boolean {
+function testInvokedElement(element: Element, doc: Document, data: ElementsInfo): boolean {
 	const invokableElement = element.closest(INVOKABLE_ELEMENTS_SELECTOR);
 	if (invokableElement) {
 		if (!data.invokedIds) {
@@ -1416,11 +1429,11 @@ function getWidth(styleName: string, computedStyle: CSSStyleDeclaration): number
 	}
 }
 
-function getFontsData(doc: Document): any[] {
+function getFontsData(doc: Document): FontFaceData[] {
 	return hooksFrames.getFontsData(doc);
 }
 
-function getWorkletsData(doc: Document): any[] {
+function getWorkletsData(doc: Document): WorkletData[] {
 	return hooksFrames.getWorkletsData(doc);
 }
 

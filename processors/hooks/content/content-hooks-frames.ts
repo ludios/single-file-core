@@ -22,6 +22,8 @@
  *   Source.
  */
 
+import type { FontFaceData, WorkletData } from "./../../../core/types.ts";
+
 const LOAD_DEFERRED_CONTENT_START_EVENT = "single-file-load-deferred-content-start";
 const LOAD_DEFERRED_CONTENT_END_EVENT = "single-file-load-deferred-content-end";
 const LOAD_DEFERRED_CONTENT_KEEP_ZOOM_LEVEL_START_EVENT = "single-file-load-deferred-content-keep-zoom-level-start";
@@ -60,20 +62,20 @@ export {
 
 // the fonts and the worklets are recorded in the page world of each document, which is asked for them
 // only when a capture needs them, so nothing in this world has to listen to the page before
-function getFontsData(doc: Document = document): any[] {
+function getFontsData(doc: Document = document): FontFaceData[] {
 	return requestPageData(doc, GET_FONTS_REQUEST_EVENT, GET_FONTS_RESPONSE_EVENT);
 }
 
-function getWorkletsData(doc: Document = document): any[] {
+function getWorkletsData(doc: Document = document): WorkletData[] {
 	return requestPageData(doc, GET_WORKLETS_REQUEST_EVENT, GET_WORKLETS_RESPONSE_EVENT);
 }
 
 // the page world answers with objects rather than JSON, which it would build with the page's own
 // prototypes, and they are copied here
-function requestPageData(doc: Document, requestEventName: string, responseEventName: string): any[] {
-	let data = [];
+function requestPageData<T>(doc: Document, requestEventName: string, responseEventName: string): T[] {
+	let data: T[] = [];
 	if (doc && typeof doc.dispatchEvent == "function") {
-		const onResponse = event => {
+		const onResponse = (event: CustomEvent<T[]>) => {
 			try {
 				data = Array.from(event.detail || [], item => Object.assign({}, item));
 				// eslint-disable-next-line no-unused-vars

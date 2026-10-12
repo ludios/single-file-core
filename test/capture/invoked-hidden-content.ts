@@ -36,7 +36,7 @@ document.body.innerHTML = `
 	<div style="display:none"><p id="plain-hidden-content">removed</p></div>
 `;
 
-helper.preProcessDoc(document as any, window, { removeHiddenElements: true });
+helper.preProcessDoc(document as any, window as any, { removeHiddenElements: true });
 
 check("a popover with a popovertarget button is not marked hidden", marked("invoked-popover", HIDDEN), false);
 check("its content is not marked removed", marked("invoked-popover-content", REMOVED), false);

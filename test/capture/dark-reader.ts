@@ -101,11 +101,11 @@ let failed = false;
 	document.head.innerHTML = "<style>.a{color:red}</style><style class=\"darkreader darkreader--sync\" media=\"screen\"></style>";
 	const sheet = document.head.querySelectorAll("style")[1].sheet;
 	sheet.insertRule(".a{color:#ff6a6a}", 0);
-	const docData = helper.preProcessDoc(document as any, window, { removeDarkReader: true });
+	const docData = helper.preProcessDoc(document as any, window as any, { removeDarkReader: true });
 	check("the theme's stylesheet is not recorded", docData.stylesheets.some(cssText => cssText && cssText.includes("#ff6a6a")), false);
 	check("and is on again afterwards", sheet.disabled, false);
 	helper.postProcessDoc(document as any, docData.markedElements, docData.invalidElements);
-	const controlData = helper.preProcessDoc(document as any, window, {});
+	const controlData = helper.preProcessDoc(document as any, window as any, {});
 	check("control: without the option it is recorded", controlData.stylesheets.some(cssText => cssText && cssText.includes("#ff6a6a")), true);
 }
 
