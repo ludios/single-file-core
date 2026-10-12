@@ -1,5 +1,6 @@
 // Model-output: Claude Opus 5.5
 import { makePageData, makeOptions, runProcess, freezeDate, buildZip, generateContent, sameBytes, firstDifference } from "./common.ts";
+import type { FileEntry } from "../../vendor/zip/zip.js";
 
 const SEED = 1;
 const SIZE = 512 * 1024;
@@ -66,7 +67,7 @@ async function rawEntryData(bytes: Uint8Array<ArrayBuffer>): Promise<Uint8Array>
 	const { ZipReader, BlobReader, Uint8ArrayWriter } = await import("../../vendor/zip/zip.js");
 	const reader = new ZipReader(new BlobReader(new Blob([bytes])));
 	const [entry] = await reader.getEntries();
-	return entry.getData(new Uint8ArrayWriter(), { passThrough: true });
+	return (entry as FileEntry).getData(new Uint8ArrayWriter(), { passThrough: true });
 }
 
 Deno.exit(failed ? 1 : 0);

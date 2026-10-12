@@ -1,4 +1,5 @@
 // Model-output: Claude Opus 5.5
+// Model-output: Claude Fable 5.1
 /*
  * Copyright 2010-2026 Gildas Lormeau
  * contact : gildas.lormeau <at> gmail.com
@@ -32,6 +33,7 @@ import {
 	Uint8ArrayWriter,
 	ZipReader
 } from "./../../vendor/zip/zip.js";
+import type { FileEntry } from "./../../vendor/zip/zip.js";
 import {
 	createArchive,
 	escapeHTML,
@@ -109,9 +111,9 @@ async function createPagesArchive(pages: any[], options: any): Promise<Uint8Arra
 			const zipReader = new ZipReader(new Uint8ArrayReader(await pages[pageIndex].getData()));
 			for (const entry of await zipReader.getEntries()) {
 				const filename = pagePath + entry.filename;
-				const rawData = entry.directory ? undefined : await entry.getData(new Uint8ArrayWriter(), { passThrough: true, checkCrc32: false });
+				const rawData = entry.directory ? undefined : await (entry as FileEntry).getData<Uint8Array<ArrayBuffer>>(new Uint8ArrayWriter(), { passThrough: true, checkCrc32: false });
 				if (entry.filename == MANIFEST_FILENAME && !entry.encrypted) {
-					const { archiveTime } = JSON.parse(await entry.getData(new TextWriter()));
+					const { archiveTime } = JSON.parse(await (entry as FileEntry).getData(new TextWriter()));
 					if (archiveTime) {
 						manifest.pages[pageIndex].archiveTime = archiveTime;
 					}

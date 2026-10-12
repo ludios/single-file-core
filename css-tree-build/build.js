@@ -122,5 +122,5 @@ const TYPES_PATCH = {
 	]
 };
 const typesPath = packagePath.replace(/package\.json$/, "lib/index.d.ts");
-const typesBanner = `// ${name} ${version} lib/index.d.ts, copied by css-tree-build/build.js with the Scope node added\n\n`;
+const typesBanner = `// ${name} ${version} lib/index.d.ts, copied by css-tree-build/build.js with the Scope node added\n/// <reference path="../core/css-tree-augmentations.d.ts" />\n\n`;
 writeFileSync("../vendor/css-tree.d.ts", typesBanner + applyPatch(TYPES_PATCH, readFileSync(typesPath, "utf8")));

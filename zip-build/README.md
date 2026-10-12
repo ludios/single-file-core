@@ -29,6 +29,16 @@ An empty diff means the checked-in files match the sources exactly. The
 GitHub Actions workflow `.github/workflows/vendor.yml` runs the same steps
 on every push.
 
+## The declaration files
+
+The build copies the package's `index.d.ts` to `zip-upstream.d.ts`.
+`zip.d.ts` re-exports the bundle's upstream values and all upstream types,
+then appends [`lib/zip-vendor.d.ts`](lib/zip-vendor.d.ts) for added exports
+and corrected `Uint8ArrayWriter` types. The local writer declaration reflects
+its synchronous `init()` and `getData()` methods and its byte count, `offset`.
+
+Bundle exports without declarations fail the build.
+
 ## Files
 
 - `lib/zip.js`, `lib/zip-vendor.js`, `lib/zip-vendor-worker.js` — bundle

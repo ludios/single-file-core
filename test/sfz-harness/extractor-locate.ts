@@ -39,6 +39,7 @@
 import "./dom-stub.ts";
 import { Window } from "npm:happy-dom@20.14.5";
 import { inflateRaw, ZipReader, BlobReader, TextWriter } from "../../vendor/zip/zip.js";
+import type { FileEntry } from "../../vendor/zip/zip.js";
 import { makePageData, makeOptions, runProcess, sameBytes } from "./common.ts";
 import { stripTypes } from "../../strip-types.js";
 
@@ -168,7 +169,7 @@ if (pdfResult.blob) {
 	check("pdf face: index.html is listed", Boolean(indexEntry), true);
 	let readError;
 	try {
-		await Promise.all(entries.map(entry => entry.getData(new TextWriter())));
+		await Promise.all(entries.map((entry: FileEntry) => entry.getData(new TextWriter())));
 	} catch (error) {
 		readError = error.message;
 	}

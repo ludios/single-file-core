@@ -1,4 +1,5 @@
 // @eslint/css-tree 4.1.1 lib/index.d.ts, copied by css-tree-build/build.js with the Scope node added
+/// <reference path="../core/css-tree-augmentations.d.ts" />
 
 /**
  * @fileoverview Type definitions for @eslint/css-tree

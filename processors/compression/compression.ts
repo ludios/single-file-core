@@ -1,4 +1,5 @@
 // Model-output: Claude Opus 5.5
+// Model-output: Claude Fable 5.1
 /*
  * Copyright 2010-2022 Gildas Lormeau
  * contact : gildas.lormeau <at> gmail.com
@@ -183,7 +184,7 @@ async function process(pageData: any, options: any, lastModDate = new Date()): P
 
 async function createArchive(pageData: any, options: any, script: string, writeEntries: (zipWriter: any) => Promise<unknown>, lastModDate = new Date()): Promise<Blob> {
 	const zipWriterOptions = { bufferedWrite: true, keepOrder: true, lastModDate, useCompressionStream: true };
-	const entriesWriter = new ZipWriter(new Uint8ArrayWriter(), zipWriterOptions);
+	const entriesWriter = new ZipWriter<Uint8Array<ArrayBuffer>>(new Uint8ArrayWriter(), zipWriterOptions);
 	await writeEntries(entriesWriter);
 	const entriesData = await entriesWriter.close();
 	return buildArchive(pageData, options, script, entriesData, zipWriterOptions);
@@ -318,7 +319,7 @@ async function buildArchive(pageData: any, options: any, script: string, entries
 		await writeData(zipDataWriter.writable, pageContentData);
 	}
 	await zipDataWriter.writable.close();
-	const pageContent = await zipDataWriter.getData();
+	const pageContent = zipDataWriter.getData();
 	if (options.extractDataFromPage && options.extraDataSize !== undefined) {
 		if (options.extraDataSize >= extraData.length) {
 			pageContent.set(new TextEncoder().encode(extraData), startOffset - extraDataOffset);
