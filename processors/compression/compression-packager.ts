@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 /*
  * Copyright 2010-2026 Gildas Lormeau
  * contact : gildas.lormeau <at> gmail.com
@@ -59,15 +60,20 @@ const ARCHIVE_EXCLUDED_OPTION_NAMES = [
 const COMMENT_HEADER = "Page saved with SingleFile";
 const SYMLINK_UNIX_MODE = 0o120777;
 
+interface TOCGroup {
+	groups: Map<string, TOCGroup>;
+	pages: any[];
+}
+
 export { createPagesArchive };
 
-async function createPagesArchive(pages, options) {
+async function createPagesArchive(pages: any[], options: any): Promise<Uint8Array> {
 	if (browser && browser.runtime && browser.runtime.getURL) {
 		configure({ workerURI: "/lib/single-file-z-worker.js", workerStartupTimeout: 2000 });
 	} else {
 		configure({ useWebWorkers: false });
 	}
-	const manifest = {
+	const manifest: any = {
 		pages: pages.map((page, pageIndex) => ({
 			path: getPagePath(pageIndex, options.createRootDirectory),
 			url: page.url,
@@ -140,7 +146,7 @@ async function createPagesArchive(pages, options) {
 	return new Uint8Array(await blob.arrayBuffer());
 }
 
-function findDuplicate(writtenEntries, filename, entry, rawData) {
+function findDuplicate(writtenEntries: Map<string, { filename: string, rawData: Uint8Array }[]>, filename: string, entry: any, rawData: Uint8Array): string {
 	if (entry.directory || !entry.uncompressedSize) {
 		return;
 	}
@@ -157,11 +163,11 @@ function findDuplicate(writtenEntries, filename, entry, rawData) {
 	}
 }
 
-function equalData(dataLeft, dataRight) {
+function equalData(dataLeft: Uint8Array, dataRight: Uint8Array): boolean {
 	return dataLeft.length == dataRight.length && dataLeft.every((value, index) => value == dataRight[index]);
 }
 
-function getRelativePath(filename, targetFilename) {
+function getRelativePath(filename: string, targetFilename: string): string {
 	const baseSegments = filename.split("/").slice(0, -1);
 	const targetSegments = targetFilename.split("/");
 	while (baseSegments.length && targetSegments.length > 1 && baseSegments[0] == targetSegments[0]) {
@@ -171,17 +177,17 @@ function getRelativePath(filename, targetFilename) {
 	return "../".repeat(baseSegments.length) + targetSegments.join("/");
 }
 
-function getPagePath(pageIndex, createRootDirectory) {
+function getPagePath(pageIndex: number, createRootDirectory: boolean): string {
 	return pageIndex == 0 && !createRootDirectory ? "" : PAGES_PREFIX + (pageIndex + 1) + "/";
 }
 
-function getComment(url, options) {
+function getComment(url: string, options: any): string {
 	return "\n " + COMMENT_HEADER +
 		" \n url: " + url +
 		(options.removeSavedDate ? " " : " \n saved date: " + new Date()) + "\n";
 }
 
-function getTOCPageContent(pages) {
+function getTOCPageContent(pages: any[]): string {
 	const origins = new Set(pages.map(page => new URL(page.url).origin));
 	const rootGroup = { groups: new Map(), pages: [] };
 	pages.forEach(page => {
@@ -205,7 +211,7 @@ function getTOCPageContent(pages) {
 		escapeUnicodeHTML(TOC_TITLE) + "</h1>" + getTOCGroupContent(rootGroup) + "</main></body></html>";
 }
 
-function getTOCGroupContent(group) {
+function getTOCGroupContent(group: TOCGroup): string {
 	let content = "";
 	if (group.pages.length) {
 		content += "<ul>" + group.pages.map(page =>
@@ -217,11 +223,11 @@ function getTOCGroupContent(group) {
 	return content;
 }
 
-function escapeUnicodeHTML(value) {
+function escapeUnicodeHTML(value: string): string {
 	return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
-function getTOCContent(pages) {
+function getTOCContent(pages: any[]): string {
 	return "<nav><ul>" +
 		pages.map(page => "<li><a href=\"" + escapeHTML(page.url) + "\">" + escapeHTML(page.title || page.url) + "</a></li>").join("") +
 		"</ul></nav>";

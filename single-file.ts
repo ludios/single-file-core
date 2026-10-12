@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 /*
  * Copyright 2010-2022 Gildas Lormeau
  * contact : gildas.lormeau <at> gmail.com
@@ -40,13 +41,13 @@ export {
 	SingleFile
 };
 
-function init(initOptions) {
+function init(initOptions?: any): void {
 	if (typeof SingleFile == "undefined") {
 		SingleFile = core.getClass(util.getInstance(initOptions));
 	}
 }
 
-async function getPageData(options = {}, initOptions, doc, win) {
+async function getPageData(options: any = {}, initOptions?: any, doc?: Document, win?: Window | typeof globalThis): Promise<any> {
 	options = helper.normalizeOptions(options);
 	if (doc === undefined) {
 		doc = globalThis.document;

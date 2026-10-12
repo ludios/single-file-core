@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 /*
  * Copyright 2010-2022 Gildas Lormeau
  * contact : gildas.lormeau <at> gmail.com
@@ -44,7 +45,7 @@ const helper = {
 	WAIT_FOR_USERSCRIPT_PROPERTY_NAME,
 	preProcessDoc,
 	postProcessDoc,
-	serialize(doc, compressHTML) {
+	serialize(doc: Document, compressHTML?: boolean): string {
 		return serializer.process(doc, compressHTML);
 	},
 	markInvalidNesting,

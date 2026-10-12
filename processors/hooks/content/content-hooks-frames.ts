@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 /*
  * Copyright 2010-2022 Gildas Lormeau
  * contact : gildas.lormeau <at> gmail.com
@@ -56,17 +57,17 @@ export {
 
 // the fonts and the worklets are recorded in the page world of each document, which is asked for them
 // only when a capture needs them, so nothing in this world has to listen to the page before
-function getFontsData(doc = document) {
+function getFontsData(doc: Document = document): any[] {
 	return requestPageData(doc, GET_FONTS_REQUEST_EVENT, GET_FONTS_RESPONSE_EVENT);
 }
 
-function getWorkletsData(doc = document) {
+function getWorkletsData(doc: Document = document): any[] {
 	return requestPageData(doc, GET_WORKLETS_REQUEST_EVENT, GET_WORKLETS_RESPONSE_EVENT);
 }
 
 // the page world answers with objects rather than JSON, which it would build with the page's own
 // prototypes, and they are copied here
-function requestPageData(doc, requestEventName, responseEventName) {
+function requestPageData(doc: Document, requestEventName: string, responseEventName: string): any[] {
 	let data = [];
 	if (doc && typeof doc.dispatchEvent == "function") {
 		const onResponse = event => {
@@ -89,7 +90,7 @@ function requestPageData(doc, requestEventName, responseEventName) {
 	return data;
 }
 
-function loadDeferredContentStart(options) {
+function loadDeferredContentStart(options: any): void {
 	if (options.loadDeferredContentBlockCookies) {
 		document.dispatchEvent(new CustomEvent(BLOCK_COOKIES_START_EVENT));
 	}
@@ -107,7 +108,7 @@ function loadDeferredContentStart(options) {
 	}
 }
 
-function loadDeferredContentEnd(options) {
+function loadDeferredContentEnd(options: any): void {
 	if (options.loadDeferredContentBlockCookies) {
 		document.dispatchEvent(new CustomEvent(BLOCK_COOKIES_END_EVENT));
 	}
@@ -124,7 +125,7 @@ function loadDeferredContentEnd(options) {
 	}
 }
 
-function loadDeferredContentResetZoomLevel(options) {
+function loadDeferredContentResetZoomLevel(options: any): void {
 	if (options.loadDeferredContentKeepZoomLevel) {
 		document.dispatchEvent(new CustomEvent(LOAD_DEFERRED_CONTENT_RESET_ZOOM_LEVEL_EVENT));
 	} else {

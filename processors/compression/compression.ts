@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 /*
  * Copyright 2010-2022 Gildas Lormeau
  * contact : gildas.lormeau <at> gmail.com
@@ -65,7 +66,7 @@ const EMBEDDED_DATA_TAGS = [
 ];
 const DATA_IDENTIFIER = "sfz-data";
 const TAG_NAME_TERMINATORS = "\t\n\f\r />";
-const EXTRA_DATA_PATTERNS = [
+const EXTRA_DATA_PATTERNS: DataPattern[][] = [
 	[["<script"], ["</script", TAG_NAME_TERMINATORS]],
 	[["<style"], ["</style", TAG_NAME_TERMINATORS]],
 	[["<noframes"], ["</noframes", TAG_NAME_TERMINATORS]],
@@ -75,7 +76,7 @@ const EXTRA_DATA_PATTERNS = [
 	[["<![CDATA["], ["]]>"]],
 	[["<plaintext"], ["</plaintext", TAG_NAME_TERMINATORS]]
 ];
-const EMBEDDED_DATA_PATTERNS = [
+const EMBEDDED_DATA_PATTERNS: DataPattern[][] = [
 	[["<!--"], ["-->"], ["--!>"], ["<!-", undefined, true]],
 	...EXTRA_DATA_PATTERNS,
 ];
@@ -111,6 +112,27 @@ const ZIP64_END_OF_CENTRAL_DIR_LOCATOR_SIGNATURE = 0x07064b50;
 
 const browser = globalThis.browser;
 
+type DataPattern = [text: string, terminators?: string, atEnd?: boolean];
+
+interface PDFEntry {
+	localHeader: Uint8Array;
+	centralRecord: Uint8Array;
+	offset?: number;
+}
+
+interface StartHTMLData {
+	htmlArray: Uint8Array;
+	pdfEntry: PDFEntry;
+}
+
+interface ImageHTMLChunk {
+	tagIndex: number;
+	endTag: string;
+	startHTMLData: StartHTMLData;
+	htmlData: Uint8Array;
+	htmlDataCRC: Uint8Array;
+}
+
 const PROCESS_OPTION_NAMES = [
 	"createRootDirectory",
 	"declareAppendedData",
@@ -139,7 +161,7 @@ export {
 	DEFAULT_MAX_APPENDED_DATA_LENGTH
 };
 
-async function process(pageData, options, lastModDate = new Date()) {
+async function process(pageData: any, options: any, lastModDate = new Date()): Promise<Blob> {
 	let script;
 	const extensionContext = Boolean(browser && browser.runtime && browser.runtime.getURL);
 	if (extensionContext) {
@@ -159,7 +181,7 @@ async function process(pageData, options, lastModDate = new Date()) {
 	}, lastModDate);
 }
 
-async function createArchive(pageData, options, script, writeEntries, lastModDate = new Date()) {
+async function createArchive(pageData: any, options: any, script: string, writeEntries: (zipWriter: any) => Promise<unknown>, lastModDate = new Date()): Promise<Blob> {
 	const zipWriterOptions = { bufferedWrite: true, keepOrder: true, lastModDate, useCompressionStream: true };
 	const entriesWriter = new ZipWriter(new Uint8ArrayWriter(), zipWriterOptions);
 	await writeEntries(entriesWriter);
@@ -167,7 +189,7 @@ async function createArchive(pageData, options, script, writeEntries, lastModDat
 	return buildArchive(pageData, options, script, entriesData, zipWriterOptions);
 }
 
-async function buildArchive(pageData, options, script, entriesData, zipWriterOptions) {
+async function buildArchive(pageData: any, options: any, script: string, entriesData: Uint8Array, zipWriterOptions: any): Promise<Blob> {
 	const { lastModDate } = zipWriterOptions;
 	const zipDataWriter = new Uint8ArrayWriter();
 	zipDataWriter.init();
@@ -328,11 +350,11 @@ async function buildArchive(pageData, options, script, entriesData, zipWriterOpt
 	}
 }
 
-function getMaxAppendedDataLength(options) {
+function getMaxAppendedDataLength(options: any): number {
 	return options.maxAppendedDataLength === undefined ? DEFAULT_MAX_APPENDED_DATA_LENGTH : options.maxAppendedDataLength;
 }
 
-function isDeclaredLengthHidden(pageContent, zipDataEnd, appendedDataLength, options) {
+function isDeclaredLengthHidden(pageContent: Uint8Array, zipDataEnd: number, appendedDataLength: number, options: any): boolean {
 	if (options.extractDataFromPageTags && options.extractDataFromPageTags[0] == "<plaintext>") {
 		return true;
 	}
@@ -342,7 +364,7 @@ function isDeclaredLengthHidden(pageContent, zipDataEnd, appendedDataLength, opt
 	return !containsDataPattern(tail, EMBEDDED_DATA_PATTERNS[tagIndex]);
 }
 
-function isChunkLengthHidden(data, embeddedImageDataOffset, chunkLength, tagIndex) {
+function isChunkLengthHidden(data: Uint8Array, embeddedImageDataOffset: number, chunkLength: number, tagIndex: number): boolean {
 	const lengthOffset = embeddedImageDataOffset - 4;
 	const window = concatArrays(
 		data.subarray(Math.max(0, lengthOffset - WRAPPER_PATTERN_WINDOW_LENGTH), lengthOffset),
@@ -351,13 +373,13 @@ function isChunkLengthHidden(data, embeddedImageDataOffset, chunkLength, tagInde
 	return !containsDataPattern(window, EMBEDDED_DATA_PATTERNS[tagIndex]);
 }
 
-function getCRC32(data, indexData = 0) {
+function getCRC32(data: Uint8Array, indexData = 0): Uint8Array {
 	const crcArray = new Uint8Array(4);
 	setUint32(crcArray, getCRC32Value(data, indexData));
 	return crcArray;
 }
 
-function getCRC32Value(data, indexData = 0) {
+function getCRC32Value(data: Uint8Array, indexData = 0): number {
 	let crc = -1;
 	for (; indexData < data.length; indexData++) {
 		crc = (crc >>> 8) ^ CRC32_TABLE[(crc ^ data[indexData]) & 0xff];
@@ -365,7 +387,7 @@ function getCRC32Value(data, indexData = 0) {
 	return (crc ^ -1) >>> 0;
 }
 
-function getPDFEntry(embeddedPdf, lastModDate = new Date()) {
+function getPDFEntry(embeddedPdf: Uint8Array, lastModDate = new Date()): PDFEntry {
 	const filename = new TextEncoder().encode(PDF_ENTRY_FILENAME);
 	const crc32 = getCRC32Value(embeddedPdf);
 	const dosTime = (lastModDate.getHours() << 11) | (lastModDate.getMinutes() << 5) | (lastModDate.getSeconds() >> 1);
@@ -397,7 +419,7 @@ function getPDFEntry(embeddedPdf, lastModDate = new Date()) {
 	return { localHeader, centralRecord };
 }
 
-function patchEndOfCentralDirectory(zipDataWriter, centralRecordLength) {
+function patchEndOfCentralDirectory(zipDataWriter: any, centralRecordLength: number): boolean {
 	const view = new DataView(zipDataWriter.array.buffer);
 	const offsetEOCD = zipDataWriter.offset - 22;
 	if (view.getUint32(offsetEOCD, true) != END_OF_CENTRAL_DIR_SIGNATURE) {
@@ -434,28 +456,28 @@ function patchEndOfCentralDirectory(zipDataWriter, centralRecordLength) {
 	return true;
 }
 
-function inlineFunction(bootstrapFunction) {
+function inlineFunction(bootstrapFunction: Function): string {
 	return bootstrapFunction.toString().replace(/^[ \t]*\/\/.*$/gm, "").replace(/\n|\t/g, "");
 }
 
-function getReservationSize(length) {
+function getReservationSize(length: number): number {
 	return Math.ceil(length * 1.01) + 32;
 }
 
-function getLength(length) {
+function getLength(length: number): Uint8Array {
 	const lengthArray = new Uint8Array(4);
 	setUint32(lengthArray, length);
 	return lengthArray;
 }
 
-function setUint32(data, value) {
+function setUint32(data: Uint8Array, value: number): void {
 	data[0] = value >> 24;
 	data[1] = value >> 16;
 	data[2] = value >> 8;
 	data[3] = value;
 }
 
-async function prependHTMLData(pageData, zipDataWriter, script, options, lastModDate) {
+async function prependHTMLData(pageData: any, zipDataWriter: any, script: string, options: any, lastModDate: Date): Promise<{ extraDataOffset: number, pdfEntry: PDFEntry }> {
 	let pageContent = "";
 	let pdfEntry;
 	if (!options.embeddedImage) {
@@ -530,7 +552,7 @@ async function prependHTMLData(pageData, zipDataWriter, script, options, lastMod
 	return { extraDataOffset, pdfEntry };
 }
 
-function getDataStartTag([startTag]) {
+function getDataStartTag([startTag]: string[]): string {
 	if (startTag == "<!--") {
 		return startTag + DATA_IDENTIFIER;
 	}
@@ -538,7 +560,7 @@ function getDataStartTag([startTag]) {
 	return startTag.slice(0, tagEnd) + " id=" + DATA_IDENTIFIER + startTag.slice(tagEnd);
 }
 
-function getStartHTMLArray(pageData, options, lastModDate, startTag = "") {
+function getStartHTMLArray(pageData: any, options: any, lastModDate: Date, startTag = ""): StartHTMLData {
 	let bom = "";
 	if (options.includeBOM && !options.extractDataFromPage && !options.embeddedImage) {
 		bom = "\ufeff";
@@ -586,7 +608,7 @@ function getStartHTMLArray(pageData, options, lastModDate, startTag = "") {
 	return { htmlArray, pdfEntry };
 }
 
-function getHTMLHeadData(pageData, options) {
+function getHTMLHeadData(pageData: any, options: any): string {
 	let pageContent = "";
 	const title = options.password ? "" : escapeHTML(pageData.title || "");
 	pageContent += "<title>" + title + "</title>";
@@ -608,7 +630,7 @@ function getHTMLHeadData(pageData, options) {
 	return pageContent;
 }
 
-function escapeCommentData(value) {
+function escapeCommentData(value: string): string {
 	let data = value.replace(/--(!?)>/g, "--$1 >");
 	if (data.startsWith(">") || data.startsWith("->")) {
 		data = " " + data;
@@ -619,7 +641,7 @@ function escapeCommentData(value) {
 	return data;
 }
 
-function escapeHTML(value) {
+function escapeHTML(value: string): string {
 	return Array.from(value).map(character => {
 		const codePoint = character.codePointAt(0);
 		return codePoint < 32 || codePoint > 126 || character == "&" || character == "<" || character == ">" || character == "\"" ?
@@ -627,7 +649,7 @@ function escapeHTML(value) {
 	}).join("");
 }
 
-function getExtraDataTagIndex(extractDataFromPageTags) {
+function getExtraDataTagIndex(extractDataFromPageTags: string[]): number {
 	const tagIndex = EXTRA_DATA_TAGS.findIndex(([startTag]) => startTag == extractDataFromPageTags[0]);
 	if (tagIndex == -1) {
 		throw new Error("Unknown data tags: " + extractDataFromPageTags[0]);
@@ -635,7 +657,7 @@ function getExtraDataTagIndex(extractDataFromPageTags) {
 	return tagIndex;
 }
 
-function findExtraDataTags(zipData, pageData, options, script, entriesData, zipWriterOptions, indexExtractDataFromPageTags = 0) {
+function findExtraDataTags(zipData: Uint8Array, pageData: any, options: any, script: string, entriesData: Uint8Array, zipWriterOptions: any, indexExtractDataFromPageTags = 0): Promise<Blob> {
 	const plaintextTag = EXTRA_DATA_TAGS[indexExtractDataFromPageTags][0] == "<plaintext>";
 	const matchTag = !plaintextTag && containsDataPattern(zipData, EXTRA_DATA_PATTERNS[indexExtractDataFromPageTags]);
 	if (matchTag) {
@@ -649,12 +671,12 @@ function findExtraDataTags(zipData, pageData, options, script, entriesData, zipW
 	}
 }
 
-function findEmbeddedDataTagIndex(data, fromIndex = 0) {
+function findEmbeddedDataTagIndex(data: Uint8Array, fromIndex = 0): number {
 	const tagIndex = EMBEDDED_DATA_PATTERNS.slice(fromIndex, -1).findIndex(patterns => !containsDataPattern(data, patterns));
 	return tagIndex == -1 ? -1 : tagIndex + fromIndex;
 }
 
-function containsDataPattern(data, patterns) {
+function containsDataPattern(data: Uint8Array, patterns: DataPattern[]): boolean {
 	const patternsByCharCode = new Map();
 	for (const pattern of patterns) {
 		const [text, , atEnd] = pattern;
@@ -683,14 +705,14 @@ function containsDataPattern(data, patterns) {
 	return false;
 }
 
-function indexPatternByCharCode(patternsByCharCode, charCode, pattern) {
+function indexPatternByCharCode(patternsByCharCode: Map<number, DataPattern[]>, charCode: number, pattern: DataPattern): void {
 	if (!patternsByCharCode.has(charCode)) {
 		patternsByCharCode.set(charCode, []);
 	}
 	patternsByCharCode.get(charCode).push(pattern);
 }
 
-function matchesDataPatternAt(data, [text, terminators], index) {
+function matchesDataPatternAt(data: Uint8Array, [text, terminators]: DataPattern, index: number): boolean {
 	const textLength = text.length;
 	if (index < 0 || index + textLength > data.length) {
 		return false;
@@ -705,16 +727,16 @@ function matchesDataPatternAt(data, [text, terminators], index) {
 	return terminators === undefined || isTerminatorCode(terminators, data[index + textLength]);
 }
 
-function isTerminatorCode(terminators, code) {
+function isTerminatorCode(terminators: string, code: number): boolean {
 	return code !== undefined && terminators.includes(String.fromCharCode(code));
 }
 
-function getAlternateCharCode(charCode) {
+function getAlternateCharCode(charCode: number): number {
 	const lowerCharCode = charCode | 0x20;
 	return lowerCharCode >= 0x61 && lowerCharCode <= 0x7a ? charCode ^ 0x20 : -1;
 }
 
-function concatArrays(...arrays) {
+function concatArrays(...arrays: Uint8Array[]): Uint8Array<ArrayBuffer> {
 	const result = new Uint8Array(arrays.reduce((length, array) => length + array.length, 0));
 	let offset = 0;
 	arrays.forEach(array => {
@@ -724,7 +746,7 @@ function concatArrays(...arrays) {
 	return result;
 }
 
-function getImageHTMLChunk(pageData, options, lastModDate) {
+function getImageHTMLChunk(pageData: any, options: any, lastModDate: Date): ImageHTMLChunk {
 	const embeddedImageData = concatArrays(getEmbeddedImageData(options.embeddedImage), new Uint8Array(4), PNG_ZIP_CHUNK_TYPE_KEYWORD);
 	let tagIndex = findEmbeddedDataTagIndex(embeddedImageData);
 	while (tagIndex != -1) {
@@ -742,23 +764,23 @@ function getImageHTMLChunk(pageData, options, lastModDate) {
 	}
 }
 
-function getEmbeddedImageData(embeddedImage) {
+function getEmbeddedImageData(embeddedImage: Uint8Array): Uint8Array {
 	return embeddedImage.slice(PNG_SIGNATURE_LENGTH + PNG_IHDR_LENGTH, embeddedImage.length - PNG_IEND_LENGTH);
 }
 
-function dropUnhiddenFace(options, name, label) {
+function dropUnhiddenFace(options: any, name: string, label: string): void {
 	delete options[name];
 	console.warn(UNHIDDEN_FACE_WARNING_MESSAGE, label); // eslint-disable-line no-console
 }
 
-async function writeData(writable, array) {
+async function writeData(writable: WritableStream<Uint8Array>, array: Uint8Array): Promise<void> {
 	const streamWriter = writable.getWriter();
 	await streamWriter.ready;
 	await streamWriter.write(array);
 	streamWriter.releaseLock();
 }
 
-async function addPageResources(zipWriter, pageData, options, prefixName, url) {
+async function addPageResources(zipWriter: any, pageData: any, options: any, prefixName: string, url: string): Promise<void> {
 	const resources = {};
 	for (const resourceType of Object.keys(pageData.resources)) {
 		for (const data of pageData.resources[resourceType]) {
@@ -793,9 +815,9 @@ async function addPageResources(zipWriter, pageData, options, prefixName, url) {
 	]);
 }
 
-async function addFile(zipWriter, prefixName, data, disableCompression) {
+async function addFile(zipWriter: any, prefixName: string, data: any, disableCompression: boolean): Promise<void> {
 	const dataReader = typeof data.content == "string" ? new TextReader(data.content) : new BlobReader(new Blob([new Uint8Array(data.content)]));
-	const options = { password: data.password, bufferedWrite: true };
+	const options: any = { password: data.password, bufferedWrite: true };
 	if (!data.password) {
 		options.comment = data.url && data.url.startsWith("data:") ? "data:" : data.url;
 	}
@@ -805,7 +827,7 @@ async function addFile(zipWriter, prefixName, data, disableCompression) {
 	await zipWriter.add(prefixName + data.name, dataReader, options);
 }
 
-function isCompressibleContentType(contentType) {
+function isCompressibleContentType(contentType: string): boolean {
 	return Boolean(contentType) && (contentType.startsWith(TEXT_CONTENT_TYPE_PREFIX) || COMPRESSIBLE_CONTENT_TYPES.includes(contentType));
 }
 
@@ -1024,7 +1046,7 @@ async function getContent() {
 
 const BASE64_TABLE = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
-function base64Encode(bytes) {
+function base64Encode(bytes: Uint8Array): string {
 	let out = "";
 	const len = bytes.length;
 	let i = 0;

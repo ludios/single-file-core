@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 /*
  * Copyright 2010-2020 Gildas Lormeau
  * contact : gildas.lormeau <at> gmail.com
@@ -31,25 +32,25 @@ import { display } from "./processors/compression/compression-display.ts";
 
 const util = getInstance();
 const helper = {
-	serialize(doc, compressHTML) {
+	serialize(doc: Document, compressHTML?: boolean): string {
 		return serializer.process(doc, compressHTML);
 	},
-	getDoctypeString(doc) {
+	getDoctypeString(doc: Document): string {
 		return util.getDoctypeString(doc);
 	},
-	appendInfobar(doc, options, useShadowRoot) {
+	appendInfobar(doc: Document, options: any, useShadowRoot?: boolean): void {
 		return infobar.appendInfobar(doc, options, useShadowRoot);
 	},
-	extractInfobarData(doc) {
+	extractInfobarData(doc: Document): any {
 		return infobar.extractInfobarData(doc);
 	},
-	displayIcon(doc, useShadowRoot, options = {}) {
+	displayIcon(doc: Document, useShadowRoot?: boolean, options: any = {}): void {
 		return infobar.displayIcon(doc, useShadowRoot, options);
 	},
-	fixInvalidNesting(document, preventCleanup = false) {
+	fixInvalidNesting(document: Document, preventCleanup = false): void {
 		return util.fixInvalidNesting(document, preventCleanup);
 	},
-	markInvalidNesting(document) {
+	markInvalidNesting(document: Document): void {
 		return util.markInvalidNesting(document);
 	},
 	zip,

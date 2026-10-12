@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 /*
  * Copyright 2010-2022 Gildas Lormeau
  * contact : gildas.lormeau <at> gmail.com
@@ -84,7 +85,7 @@
 	const fetch = globalThis.fetch.bind(globalThis);
 	const CustomEvent = globalThis.CustomEvent;
 	const document = globalThis.document;
-	const screen = globalThis.screen;
+	const screen: any = globalThis.screen;
 	const Element = globalThis.Element;
 	const UIEvent = globalThis.UIEvent;
 	const Event = globalThis.Event;
@@ -100,7 +101,7 @@
 
 	// the observers and their targets are referenced weakly, so recording what a page observes does
 	// not keep alive an observer or a target the page has dropped
-	const observers = new Set();
+	const observers = new Set<WeakRef<IntersectionObserver>>();
 	const observersData = new WeakMap();
 	const fontFaces = new Map();
 	const worklets = new Map();
@@ -108,12 +109,12 @@
 	let dispatchScrollEvent;
 	let adoptedStylesheetsData = new WeakMap();
 	let adoptedStylesheetsTexts = new WeakMap();
-	const shadowRootsData = new WeakMap();
+	const shadowRootsData = new WeakMap<Element, ShadowRoot>();
 
 	init();
 	hookDocumentOpen();
 
-	function init() {
+	function init(): void {
 		document.addEventListener(LOAD_DEFERRED_CONTENT_START_EVENT, onLoadDeferredContentStart);
 		document.addEventListener(LOAD_DEFERRED_CONTENT_KEEP_ZOOM_LEVEL_START_EVENT, onLoadDeferredContentKeepZoomLevelStart);
 		document.addEventListener(LOAD_DEFERRED_CONTENT_END_EVENT, onLoadDeferredContentEnd);
@@ -136,7 +137,7 @@
 		document.addEventListener(DOCUMENT_OPEN_EVENT, onDocumentOpen);
 	}
 
-	function onDocumentOpen() {
+	function onDocumentOpen(): void {
 		queueMicrotask(init);
 	}
 
@@ -144,7 +145,7 @@
 	// does it, and write() and writeln() do it when the document is not being parsed, so these calls
 	// are announced on the document they open, to the listeners of every world, which add themselves
 	// back once the call has returned, rather than observing the document until a capture needs them
-	function hookDocumentOpen() {
+	function hookDocumentOpen(): void {
 		DOCUMENT_OPEN_METHOD_NAMES.forEach(methodName => {
 			let prototype = Object.getPrototypeOf(document);
 			while (prototype && !Object.prototype.hasOwnProperty.call(prototype, methodName)) {
@@ -166,7 +167,7 @@
 		});
 	}
 
-	function hookMethod(target, methodName, hook) {
+	function hookMethod(target: any, methodName: string, hook: (method: Function, args: IArguments) => unknown): void {
 		const method = target[methodName];
 		if (typeof method == "function") {
 			target[methodName] = function () {
@@ -183,15 +184,15 @@
 		}
 	}
 
-	function onLoadDeferredContentStart(event) {
+	function onLoadDeferredContentStart(event: CustomEvent): void {
 		loadDeferredContentStart(false, getMinZoomFactor(event));
 	}
 
-	function onLoadDeferredContentKeepZoomLevelStart(event) {
+	function onLoadDeferredContentKeepZoomLevelStart(event: CustomEvent): void {
 		loadDeferredContentStart(true, getMinZoomFactor(event));
 	}
 
-	function getMinZoomFactor(event) {
+	function getMinZoomFactor(event: CustomEvent): number {
 		try {
 			const { minZoomFactor } = JSON.parse(event.detail);
 			return minZoomFactor > 0 && minZoomFactor <= 1 ? minZoomFactor : 0;
@@ -201,15 +202,15 @@
 		}
 	}
 
-	function onLoadDeferredContentEnd() {
+	function onLoadDeferredContentEnd(): void {
 		loadDeferredContentEnd();
 	}
 
-	function onLoadDeferredContentKeepZoomLevelEnd() {
+	function onLoadDeferredContentKeepZoomLevelEnd(): void {
 		loadDeferredContentEnd(true);
 	}
 
-	function onLoadDeferredContentResetZoomLevel() {
+	function onLoadDeferredContentResetZoomLevel(): void {
 		const transform = document.documentElement.style.getPropertyValue("-sf-transform");
 		const transformPriority = document.documentElement.style.getPropertyPriority("-sf-transform");
 		const transformOrigin = document.documentElement.style.getPropertyValue("-sf-transform-origin");
@@ -225,28 +226,28 @@
 		resetScreenSize();
 	}
 
-	function onDispatchScrollStart() {
+	function onDispatchScrollStart(): void {
 		dispatchScrollEvent = true;
 	}
 
-	function onDispatchScrollEnd() {
+	function onDispatchScrollEnd(): void {
 		dispatchScrollEvent = false;
 	}
 
-	function onBlockCookiesStart() {
+	function onBlockCookiesStart(): void {
 		try {
-			document.__defineGetter__("cookie", () => { throw new Error("document.cookie temporary blocked by SingleFile"); });
+			(document as any).__defineGetter__("cookie", () => { throw new Error("document.cookie temporary blocked by SingleFile"); });
 			// eslint-disable-next-line no-unused-vars
 		} catch (error) {
 			// ignored
 		}
 	}
 
-	function onBlockCookiesEnd() {
+	function onBlockCookiesEnd(): void {
 		delete document.cookie;
 	}
 
-	function onBlockStorageStart() {
+	function onBlockStorageStart(): void {
 		if (!globalThis._singleFile_localStorage) {
 			globalThis._singleFile_localStorage = globalThis.localStorage;
 			globalThis.__defineGetter__("localStorage", () => { throw new Error("localStorage temporary blocked by SingleFile"); });
@@ -257,7 +258,7 @@
 		}
 	}
 
-	function onBlockStorageEnd() {
+	function onBlockStorageEnd(): void {
 		if (globalThis._singleFile_localStorage) {
 			delete globalThis.localStorage;
 			globalThis.localStorage = globalThis._singleFile_localStorage;
@@ -270,11 +271,11 @@
 		}
 	}
 
-	function onFetchSupportedRequest() {
+	function onFetchSupportedRequest(): void {
 		document.dispatchEvent(new CustomEvent(FETCH_SUPPORTED_RESPONSE_EVENT));
 	}
 
-	async function onFetchRequest(event) {
+	async function onFetchRequest(event: CustomEvent): Promise<void> {
 		const { url, options } = JSON.parse(event.detail);
 		let detail;
 		try {
@@ -286,7 +287,7 @@
 		document.dispatchEvent(new CustomEvent(FETCH_RESPONSE_EVENT, { detail }));
 	}
 
-	function onBootstrap(event) {
+	function onBootstrap(event: CustomEvent): void {
 		try {
 			if (globalThis.bootstrap && event.detail.data) {
 				globalThis.bootstrap(event.detail.data);
@@ -297,13 +298,13 @@
 		}
 	}
 
-	function loadDeferredContentStart(keepZoomLevel, minZoomFactor) {
-		const scrollingElement = document.scrollingElement || document.documentElement;
+	function loadDeferredContentStart(keepZoomLevel: boolean, minZoomFactor: number): void {
+		const scrollingElement: any = document.scrollingElement || document.documentElement;
 		const clientHeight = scrollingElement.clientHeight;
 		const clientWidth = scrollingElement.clientWidth;
 		const maxScrollY = Math.max(scrollingElement.scrollHeight - clientHeight, clientHeight);
 		const maxScrollX = Math.max(scrollingElement.scrollWidth - clientWidth, clientWidth);
-		document.querySelectorAll("[loading=lazy]").forEach(element => {
+		document.querySelectorAll<HTMLImageElement | HTMLIFrameElement>("[loading=lazy]").forEach(element => {
 			element.loading = "eager";
 			element.setAttribute(LAZY_LOAD_ATTRIBUTE, "");
 		});
@@ -333,9 +334,9 @@
 			}
 		}
 		if (!globalThis._singleFileImage) {
-			const NativeImage = globalThis.Image;
+			const NativeImage: any = globalThis.Image;
 			globalThis._singleFileImage = NativeImage;
-			const ImageWrapper = function Image() {
+			const ImageWrapper = function Image(): HTMLImageElement {
 				const image = new NativeImage(...arguments);
 				const result = new NativeImage(...arguments);
 				result.__defineSetter__("src", value => {
@@ -353,7 +354,7 @@
 				result.__defineGetter__("naturalHeight", () => image.naturalHeight);
 				result.__defineGetter__("naturalWidth", () => image.naturalWidth);
 				if (image.decode) {
-					const decode = function decode() { return image.decode(); };
+					const decode = function decode(): Promise<void> { return image.decode(); };
 					decode.toString = function () { return "function decode() { [native code] }"; };
 					setFunctionName(decode, "decode");
 					result.__defineGetter__("decode", () => decode);
@@ -424,8 +425,8 @@
 		}
 	}
 
-	function loadDeferredContentEnd(keepZoomLevel) {
-		document.querySelectorAll("[" + LAZY_LOAD_ATTRIBUTE + "]").forEach(element => {
+	function loadDeferredContentEnd(keepZoomLevel?: boolean): void {
+		document.querySelectorAll<HTMLImageElement | HTMLIFrameElement>("[" + LAZY_LOAD_ATTRIBUTE + "]").forEach(element => {
 			element.loading = "lazy";
 			element.removeAttribute(LAZY_LOAD_ATTRIBUTE);
 		});
@@ -446,8 +447,8 @@
 		}
 	}
 
-	function resetScreenSize() {
-		const scrollingElement = document.scrollingElement || document.documentElement;
+	function resetScreenSize(): void {
+		const scrollingElement: any = document.scrollingElement || document.documentElement;
 		if (globalThis._singleFile_innerHeight != null) {
 			delete globalThis.innerHeight;
 			globalThis.innerHeight = globalThis._singleFile_innerHeight;
@@ -464,11 +465,11 @@
 		delete screen.width;
 	}
 
-	if (globalThis.CSS && globalThis.CSS.paintWorklet && globalThis.CSS.paintWorklet.addModule) {
-		const addModule = globalThis.CSS.paintWorklet.addModule;
-		globalThis.CSS.paintWorklet.addModule = function (moduleURL) {
+	if (globalThis.CSS && (globalThis.CSS as any).paintWorklet && (globalThis.CSS as any).paintWorklet.addModule) {
+		const addModule = (globalThis.CSS as any).paintWorklet.addModule;
+		(globalThis.CSS as any).paintWorklet.addModule = function (moduleURL) {
 			try {
-				const result = addModule.apply(globalThis.CSS.paintWorklet, arguments);
+				const result = addModule.apply((globalThis.CSS as any).paintWorklet, arguments);
 				const options = arguments[1];
 				moduleURL = new URL(moduleURL, document.baseURI).href;
 				worklets.set(moduleURL, { moduleURL, options });
@@ -478,16 +479,16 @@
 				throw error;
 			}
 		};
-		globalThis.CSS.paintWorklet.addModule.toString = function () { return "function addModule() { [native code] }"; };
-		setFunctionName(globalThis.CSS.paintWorklet.addModule, "addModule");
+		(globalThis.CSS as any).paintWorklet.addModule.toString = function () { return "function addModule() { [native code] }"; };
+		setFunctionName((globalThis.CSS as any).paintWorklet.addModule, "addModule");
 	}
 
 	if (globalThis.FontFace) {
 		const origFontFace = globalThis.FontFace;
-		globalThis.FontFace = function FontFace(family, source, ...args) {
+		globalThis.FontFace = function FontFace(family: string, source: string | BufferSource, ...args: any[]): FontFace {
 			try {
 				if (!new.target) {
-					return origFontFace();
+					return (origFontFace as any)();
 				}
 				const fontFace = Reflect.construct(origFontFace, [family, source, ...args], new.target);
 				addFontFace(fontFace, source);
@@ -496,7 +497,7 @@
 				error.stack = error.message + "\n" + "    \n" + error.stack.trim().split("\n").slice(-1).join("\n");
 				throw error;
 			}
-		};
+		} as any;
 		globalThis.FontFace.prototype = origFontFace.prototype;
 		globalThis.FontFace.toString = function () { return "function FontFace() { [native code] }"; };
 		setFunctionName(globalThis.FontFace, "FontFace");
@@ -534,9 +535,9 @@
 	if (globalThis.window == globalThis.top && globalThis.IntersectionObserver && WeakRef && FinalizationRegistry) {
 		const origIntersectionObserver = globalThis.IntersectionObserver;
 		const intersectionObserverPrototype = origIntersectionObserver.prototype;
-		const observersRegistry = new FinalizationRegistry(observerReference => observers.delete(observerReference));
+		const observersRegistry = new FinalizationRegistry<WeakRef<IntersectionObserver>>(observerReference => observers.delete(observerReference));
 		const targetsRegistry = new FinalizationRegistry(({ targetElements, targetReference }) => targetElements.delete(targetReference));
-		globalThis.IntersectionObserver = function IntersectionObserver(callback) {
+		globalThis.IntersectionObserver = function IntersectionObserver(callback: IntersectionObserverCallback): IntersectionObserver {
 			try {
 				const intersectionObserver = Reflect.construct(origIntersectionObserver, arguments, new.target || origIntersectionObserver);
 				const observerReference = new WeakRef(intersectionObserver);
@@ -548,7 +549,7 @@
 				error.stack = error.message + "\n" + "    \n" + error.stack.trim().split("\n").slice(-1).join("\n");
 				throw error;
 			}
-		};
+		} as any;
 		globalThis.IntersectionObserver.prototype = intersectionObserverPrototype;
 		globalThis.IntersectionObserver.toString = function () { return "function IntersectionObserver() { [native code] }"; };
 		setFunctionName(globalThis.IntersectionObserver, "IntersectionObserver");
@@ -575,7 +576,7 @@
 		});
 	}
 
-	function hookIntersectionObserverMethod(prototype, methodName, updateObserver) {
+	function hookIntersectionObserverMethod(prototype: IntersectionObserver, methodName: string, updateObserver: (observer: any, targetElement: Element) => void): void {
 		hookMethod(prototype, methodName, function (method, args) {
 			const result = method.apply(this, args);
 			const observer = observersData.get(this);
@@ -657,7 +658,7 @@
 	Element.prototype.attachShadow.toString = function () { return "function attachShadow() { [native code] }"; };
 	setFunctionName(Element.prototype.attachShadow, "attachShadow");
 
-	function getAdoptedStylesheetsListener(event) {
+	function getAdoptedStylesheetsListener(event: Event & { target: Element }): void {
 		const shadowRoot = event.target.shadowRoot || shadowRootsData.get(event.target);
 		event.stopPropagation();
 		if (shadowRoot) {
@@ -684,15 +685,15 @@
 	// a closure per root would be a distinct callback each time and would accumulate instead of being
 	// the no-op that re-adding an already registered listener is. The capture flag has to be repeated
 	// here because it is part of what identifies the listener to remove
-	function unregisterGetAdoptedStylesheetsListener(event) {
+	function unregisterGetAdoptedStylesheetsListener(event: Event): void {
 		event.currentTarget.removeEventListener(GET_ADOPTED_STYLESHEETS_REQUEST_EVENT, getAdoptedStylesheetsListener, { capture: true });
 	}
 
-	function clearAdoptedStylesheetsCache() {
+	function clearAdoptedStylesheetsCache(): void {
 		adoptedStylesheetsTexts = new WeakMap();
 	}
 
-	function onGetFontsRequest() {
+	function onGetFontsRequest(): void {
 		const fontsData = [...fontFaces.values()].map(fontData => {
 			if (fontData.source instanceof Uint8Array) {
 				fontData.source = "url(data:application/octet-stream;base64," + getBase64(fontData.source) + ")";
@@ -702,13 +703,13 @@
 		document.dispatchEvent(new CustomEvent(GET_FONTS_RESPONSE_EVENT, { detail: fontsData }));
 	}
 
-	function onGetWorkletsRequest() {
+	function onGetWorkletsRequest(): void {
 		document.dispatchEvent(new CustomEvent(GET_WORKLETS_RESPONSE_EVENT, { detail: [...worklets.values()] }));
 	}
 
 	// the face is recorded while the page waits for the constructor, so nothing thrown here may reach
 	// the page: a detached buffer, for example, cannot be copied
-	function addFontFace(fontFace, source) {
+	function addFontFace(fontFace: FontFace, source: string | BufferSource): void {
 		try {
 			const descriptors = getFontDescriptors(fontFace);
 			fontFaces.set(JSON.stringify(descriptors), { descriptors, source: getFontSource(source) });
@@ -718,7 +719,7 @@
 		}
 	}
 
-	function getFontDescriptors(fontFace) {
+	function getFontDescriptors(fontFace: FontFace): { [property: string]: string } {
 		const descriptors = {};
 		Object.keys(FONT_STYLE_PROPERTIES).forEach(descriptor => {
 			const value = fontFace[descriptor];
@@ -731,17 +732,17 @@
 
 	// a binary source is copied when the face is created, because the page can detach or reuse its
 	// buffer afterwards, and it is encoded only when a capture asks for it
-	function getFontSource(source) {
+	function getFontSource(source: string | BufferSource): string | Uint8Array {
 		if (ArrayBuffer.isView(source)) {
 			return new Uint8Array(source.buffer, source.byteOffset, source.byteLength).slice();
 		} else if (source instanceof ArrayBuffer || Object.prototype.toString.call(source) == "[object ArrayBuffer]") {
-			return new Uint8Array(source).slice();
+			return new Uint8Array(source as ArrayBuffer).slice();
 		} else {
 			return source;
 		}
 	}
 
-	function getBase64(bytes) {
+	function getBase64(bytes: Uint8Array): string {
 		let content = "";
 		for (let offset = 0; offset < bytes.length; offset += 8192) {
 			content += String.fromCharCode(...bytes.subarray(offset, offset + 8192));
@@ -749,11 +750,11 @@
 		return btoa(content);
 	}
 
-	function setFunctionName(fn, name) {
+	function setFunctionName(fn: Function, name: string): void {
 		Object.defineProperty(fn, "name", { value: name, configurable: true });
 	}
 
-	function dispatchResizeEvent() {
+	function dispatchResizeEvent(): void {
 		try {
 			globalThis.dispatchEvent(new UIEvent("resize"));
 			if (dispatchScrollEvent) {

@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 /*
  * Copyright 2010-2022 Gildas Lormeau
  * contact : gildas.lormeau <at> gmail.com
@@ -65,7 +66,7 @@ export {
 	resetZoomLevel
 };
 
-async function process(options) {
+async function process(options: any): Promise<void> {
 	if (document.documentElement) {
 		timeouts.clear();
 		const bodyHeight = document.body ? Math.max(document.body.scrollHeight, document.documentElement.scrollHeight) : document.documentElement.scrollHeight;
@@ -80,11 +81,11 @@ async function process(options) {
 	}
 }
 
-function resetZoomLevel(options) {
+function resetZoomLevel(options: any): void {
 	hooksFrames.loadDeferredContentResetZoomLevel(options);
 }
 
-function triggerLazyLoading(options) {
+function triggerLazyLoading(options: any): Promise<void> {
 	idleTimeoutCalls = 0;
 	return new Promise(async resolve => { // eslint-disable-line  no-async-promise-executor
 		let loadingImages;
@@ -92,9 +93,9 @@ function triggerLazyLoading(options) {
 		const observer = new MutationObserver(async mutations => {
 			const attributeMutations = mutations.filter(mutation => mutation.type == ATTRIBUTES_MUTATION_TYPE);
 			const insertedStylesheets = mutations.filter(mutation => mutation.type == CHILD_LIST_MUTATION_TYPE &&
-				Array.from(mutation.addedNodes).some(node => node.tagName && STYLESHEET_TAG_NAMES.includes(node.tagName.toUpperCase()) &&
+				Array.from(mutation.addedNodes).some((node: Element) => node.tagName && STYLESHEET_TAG_NAMES.includes(node.tagName.toUpperCase()) &&
 					(!node.classList || !node.classList.contains(helper.SINGLE_FILE_UI_ELEMENT_CLASS))));
-			const updated = attributeMutations.filter(mutation => {
+			const updated = attributeMutations.filter((mutation: MutationRecord & { target: any }) => {
 				if (mutation.attributeName == "src") {
 					mutation.target.setAttribute(helper.LAZY_SRC_ATTRIBUTE_NAME, mutation.target.src);
 					mutation.target.addEventListener("load", onResourceLoad);
@@ -119,7 +120,7 @@ function triggerLazyLoading(options) {
 		document.addEventListener(hooksFrames.IMAGE_LOADED_EVENT, onImageLoadedEvent);
 		hooksFrames.loadDeferredContentStart(options);
 
-		async function setIdleTimeout(delay) {
+		async function setIdleTimeout(delay: number): Promise<void> {
 			await setAsyncTimeout("idleTimeout", async () => {
 				if (!loadingImages) {
 					clearAsyncTimeout("loadTimeout");
@@ -133,13 +134,13 @@ function triggerLazyLoading(options) {
 			}, delay);
 		}
 
-		function onResourceLoad(event) {
+		function onResourceLoad(event: Event & { target: Element }): void {
 			const element = event.target;
 			element.removeAttribute(helper.LAZY_SRC_ATTRIBUTE_NAME);
 			element.removeEventListener("load", onResourceLoad);
 		}
 
-		async function onImageLoadEvent(event) {
+		async function onImageLoadEvent(event: CustomEvent): Promise<void> {
 			loadingImages = true;
 			await deferForceLazyLoadEnd(observer, options, cleanupAndResolve);
 			await deferLazyLoadEnd(observer, options, cleanupAndResolve);
@@ -148,7 +149,7 @@ function triggerLazyLoading(options) {
 			}
 		}
 
-		async function onImageLoadedEvent(event) {
+		async function onImageLoadedEvent(event: CustomEvent): Promise<void> {
 			await deferForceLazyLoadEnd(observer, options, cleanupAndResolve);
 			await deferLazyLoadEnd(observer, options, cleanupAndResolve);
 			pendingImages.delete(event.detail);
@@ -157,7 +158,7 @@ function triggerLazyLoading(options) {
 			}
 		}
 
-		function cleanupAndResolve(value) {
+		function cleanupAndResolve(value?: any): void {
 			observer.disconnect();
 			document.removeEventListener(hooksFrames.LOAD_IMAGE_EVENT, onImageLoadEvent);
 			document.removeEventListener(hooksFrames.IMAGE_LOADED_EVENT, onImageLoadedEvent);
@@ -166,18 +167,18 @@ function triggerLazyLoading(options) {
 	});
 }
 
-async function deferLazyLoadEnd(observer, options, resolve) {
+async function deferLazyLoadEnd(observer: MutationObserver, options: any, resolve: () => void): Promise<void> {
 	await setAsyncTimeout("loadTimeout", () => lazyLoadEnd(observer, options, resolve), options.loadDeferredContentMaxIdleTime);
 }
 
-async function deferForceLazyLoadEnd(observer, options, resolve) {
+async function deferForceLazyLoadEnd(observer: MutationObserver, options: any, resolve: () => void): Promise<void> {
 	await setAsyncTimeout("maxTimeout", async () => {
 		await clearAsyncTimeout("loadTimeout");
 		await lazyLoadEnd(observer, options, resolve);
 	}, options.loadDeferredContentMaxIdleTime * 10);
 }
 
-async function lazyLoadEnd(observer, options, resolve) {
+async function lazyLoadEnd(observer: MutationObserver, options: any, resolve: () => void): Promise<void> {
 	await clearAsyncTimeout("idleTimeout");
 	hooksFrames.loadDeferredContentEnd(options);
 	await setAsyncTimeout("endTimeout", async () => {
@@ -187,7 +188,7 @@ async function lazyLoadEnd(observer, options, resolve) {
 	observer.disconnect();
 }
 
-async function setAsyncTimeout(type, callback, delay) {
+async function setAsyncTimeout(type: string, callback: () => unknown, delay: number): Promise<void> {
 	if (browser && browser.runtime && browser.runtime.sendMessage) {
 		if (!timeouts.get(type) || !timeouts.get(type).pending) {
 			const timeoutData = { callback, pending: true };
@@ -205,7 +206,7 @@ async function setAsyncTimeout(type, callback, delay) {
 	}
 }
 
-function setRegularTimeout(type, callback, delay) {
+function setRegularTimeout(type: string, callback: () => unknown, delay: number): void {
 	const timeoutId = timeouts.get(type);
 	if (timeoutId) {
 		globalThis.clearTimeout(timeoutId);
@@ -214,7 +215,7 @@ function setRegularTimeout(type, callback, delay) {
 	globalThis.setTimeout(callback, delay);
 }
 
-async function clearAsyncTimeout(type) {
+async function clearAsyncTimeout(type: string): Promise<void> {
 	if (browser && browser.runtime && browser.runtime.sendMessage) {
 		try {
 			await browser.runtime.sendMessage({ method: "singlefile.lazyTimeout.clearTimeout", type });
@@ -227,7 +228,7 @@ async function clearAsyncTimeout(type) {
 	}
 }
 
-function clearRegularTimeout(type) {
+function clearRegularTimeout(type: string): void {
 	const previousTimeoutId = timeouts.get(type);
 	timeouts.delete(type);
 	if (previousTimeoutId) {

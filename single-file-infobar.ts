@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 /*
  * Copyright 2010-2022 Gildas Lormeau
  * contact : gildas.lormeau <at> gmail.com
@@ -32,7 +33,7 @@ import { appendInfobar, refreshInfobarInfo, extractInfobarData } from "./core/in
 	let mutationObserver;
 	init();
 
-	function init() {
+	function init(): void {
 		if (globalThis.window == globalThis.top) {
 			document.addEventListener("single-file-display-infobar", displayIcon, false);
 			if (document.documentElement.getAttribute("data-sfz") == "" && !mutationObserver) {
@@ -53,9 +54,9 @@ import { appendInfobar, refreshInfobarInfo, extractInfobarData } from "./core/in
 		}
 	}
 
-	async function displayIcon() {
-		let options = { displayInfobar: true, animateInfobar: true };
-		const infoData = extractInfobarData(document);
+	async function displayIcon(): Promise<void> {
+		let options: any = { displayInfobar: true, animateInfobar: true };
+		const infoData: any = extractInfobarData(document);
 		if (infoData && infoData.saveUrl) {
 			if (browser && browser.runtime && browser.runtime.sendMessage) {
 				try {

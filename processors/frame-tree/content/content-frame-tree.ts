@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 /*
  * Copyright 2010-2022 Gildas Lormeau
  * contact : gildas.lormeau <at> gmail.com
@@ -67,6 +68,8 @@ const document = globalThis.document;
 const JSON = globalThis.JSON;
 const DOMParser = globalThis.DOMParser;
 
+type FrameElement = Element & { contentDocument: Document, contentWindow: Window, scrolling?: string };
+
 let sessions = globalThis.sessions;
 if (!sessions) {
 	sessions = globalThis.sessions = new Map();
@@ -99,7 +102,7 @@ export {
 
 // reopening the document removes these listeners, and the page-world hook announces the calls that
 // reopen it, so they are added back once the call has returned
-function init() {
+function init(): void {
 	globalThis.addEventListener("message", onMessage, true);
 	initUserScriptHandler();
 	if (document) {
@@ -107,18 +110,18 @@ function init() {
 	}
 }
 
-function onDocumentOpen() {
+function onDocumentOpen(): void {
 	Promise.resolve().then(init);
 }
 
-async function onMessage(event) {
+async function onMessage(event: MessageEvent): Promise<void> {
 	if (typeof event.data == "string" && event.data.startsWith(MESSAGE_PREFIX)) {
 		event.preventDefault();
 		event.stopPropagation();
 		const message = JSON.parse(event.data.substring(MESSAGE_PREFIX.length));
 		if (message.method == INIT_REQUEST_MESSAGE) {
 			if (event.source) {
-				sendMessage(event.source, { method: ACK_INIT_REQUEST_MESSAGE, windowId: message.windowId, sessionId: message.sessionId });
+				sendMessage(event.source as Window, { method: ACK_INIT_REQUEST_MESSAGE, windowId: message.windowId, sessionId: message.sessionId });
 			}
 			if (!TOP_WINDOW) {
 				globalThis.stop();
@@ -139,7 +142,7 @@ async function onMessage(event) {
 	}
 }
 
-function getAsync(options) {
+function getAsync(options: any): Promise<any> {
 	const sessionId = getNewSessionId();
 	options = JSON.parse(JSON.stringify(options));
 	return new Promise(resolve => {
@@ -156,7 +159,7 @@ function getAsync(options) {
 	});
 }
 
-function getSync(options) {
+function getSync(options: any): any {
 	const sessionId = getNewSessionId();
 	options = JSON.parse(JSON.stringify(options));
 	sessions.set(sessionId, {
@@ -170,16 +173,16 @@ function getSync(options) {
 	return frames;
 }
 
-function cleanup(sessionId) {
+function cleanup(sessionId: string): void {
 	sessions.delete(sessionId);
 	cleanupRequest({ windowId, sessionId, options: { sessionId } });
 }
 
-function getNewSessionId() {
+function getNewSessionId(): string {
 	return globalThis.crypto.getRandomValues(new Uint32Array(32)).join("");
 }
 
-function initRequestSync(message) {
+function initRequestSync(message: any): void {
 	const sessionId = message.sessionId;
 	delete globalThis._singleFile_cleaningUp;
 	if (!TOP_WINDOW) {
@@ -192,7 +195,7 @@ function initRequestSync(message) {
 	}
 }
 
-async function initRequestAsync(message) {
+async function initRequestAsync(message: any): Promise<void> {
 	const sessionId = message.sessionId;
 	delete globalThis._singleFile_cleaningUp;
 	if (!TOP_WINDOW) {
@@ -205,7 +208,7 @@ async function initRequestAsync(message) {
 	}
 }
 
-function cleanupRequest(message) {
+function cleanupRequest(message: any): void {
 	if (!globalThis._singleFile_cleaningUp) {
 		globalThis._singleFile_cleaningUp = true;
 		const sessionId = message.sessionId;
@@ -213,7 +216,7 @@ function cleanupRequest(message) {
 	}
 }
 
-function initResponse(message) {
+function initResponse(message: any): void {
 	message.frames.forEach(frameData => clearFrameTimeout("responseTimeouts", message.sessionId, frameData.windowId));
 	const windowData = sessions.get(message.sessionId);
 	if (windowData) {
@@ -264,7 +267,7 @@ function initResponse(message) {
 		}
 	}
 }
-function processFrames(doc, options, parentWindowId, sessionId, waitForFrames) {
+function processFrames(doc: Document, options: any, parentWindowId: string, sessionId: string, waitForFrames: boolean): void {
 	const frameElements = getFrames(doc);
 	processFramesAsync(doc, frameElements, options, parentWindowId, sessionId, waitForFrames);
 	if (frameElements.length) {
@@ -272,7 +275,7 @@ function processFrames(doc, options, parentWindowId, sessionId, waitForFrames) {
 	}
 }
 
-function processFramesAsync(doc, frameElements, options, parentWindowId, sessionId, waitForFrames) {
+function processFramesAsync(doc: Document, frameElements: FrameElement[], options: any, parentWindowId: string, sessionId: string, waitForFrames: boolean): void {
 	const frames = [];
 	let requestTimeouts;
 	if (sessions.get(sessionId)) {
@@ -301,7 +304,7 @@ function processFramesAsync(doc, frameElements, options, parentWindowId, session
 	delete doc.documentElement.dataset.requestedFrameId;
 }
 
-function processFramesSync(doc, frameElements, options, parentWindowId, sessionId, waitForFrames) {
+function processFramesSync(doc: Document, frameElements: FrameElement[], options: any, parentWindowId: string, sessionId: string, waitForFrames: boolean): void {
 	const frames = [];
 	frameElements.forEach((frameElement, frameIndex) => {
 		const windowId = parentWindowId + WINDOW_ID_SEPARATOR + frameIndex;
@@ -339,7 +342,7 @@ function processFramesSync(doc, frameElements, options, parentWindowId, sessionI
 	delete doc.documentElement.dataset.requestedFrameId;
 }
 
-function clearFrameTimeout(type, sessionId, windowId) {
+function clearFrameTimeout(type: string, sessionId: string, windowId: string): void {
 	const session = sessions.get(sessionId);
 	if (session && session[type]) {
 		const timeout = session[type][windowId];
@@ -350,14 +353,14 @@ function clearFrameTimeout(type, sessionId, windowId) {
 	}
 }
 
-function createFrameResponseTimeout(sessionId, windowId) {
+function createFrameResponseTimeout(sessionId: string, windowId: string): void {
 	const session = sessions.get(sessionId);
 	if (session && session.responseTimeouts) {
 		session.responseTimeouts[windowId] = globalThis.setTimeout(() => sendInitResponse({ frames: [getFrameFallback(sessionId, windowId) || { windowId, processed: true }], sessionId: sessionId }), TIMEOUT_INIT_RESPONSE_MESSAGE);
 	}
 }
 
-function setFrameFallback(sessionId, windowId, getFallbackFrameData) {
+function setFrameFallback(sessionId: string, windowId: string, getFallbackFrameData: () => any): void {
 	const session = sessions.get(sessionId);
 	if (session) {
 		if (!session.frameFallbacks) {
@@ -367,7 +370,7 @@ function setFrameFallback(sessionId, windowId, getFallbackFrameData) {
 	}
 }
 
-function getFrameFallback(sessionId, windowId) {
+function getFrameFallback(sessionId: string, windowId: string): any {
 	const session = sessions.get(sessionId);
 	const getFallbackFrameData = session && session.frameFallbacks && session.frameFallbacks[windowId];
 	if (getFallbackFrameData) {
@@ -375,7 +378,7 @@ function getFrameFallback(sessionId, windowId) {
 	}
 }
 
-function getSrcdocFrameData(frameElement, windowId, options, sessionId) {
+function getSrcdocFrameData(frameElement: FrameElement, windowId: string, options: any, sessionId: string): any {
 	const srcdoc = frameElement.getAttribute("srcdoc");
 	if (srcdoc) {
 		try {
@@ -389,7 +392,7 @@ function getSrcdocFrameData(frameElement, windowId, options, sessionId) {
 	}
 }
 
-function cleanupFrames(frameElements, parentWindowId, sessionId) {
+function cleanupFrames(frameElements: FrameElement[], parentWindowId: string, sessionId: string): void {
 	frameElements.forEach((frameElement, frameIndex) => {
 		const windowId = parentWindowId + WINDOW_ID_SEPARATOR + frameIndex;
 		frameElement.removeAttribute(helper.WIN_ID_ATTRIBUTE_NAME);
@@ -420,17 +423,17 @@ function cleanupFrames(frameElements, parentWindowId, sessionId) {
 	});
 }
 
-function sendInitResponse(message) {
+function sendInitResponse(message: any): void {
 	message.method = INIT_RESPONSE_MESSAGE;
 	try {
-		top.singlefile.processors.frameTree.initResponse(message);
+		(top as any).singlefile.processors.frameTree.initResponse(message);
 		// eslint-disable-next-line no-unused-vars
 	} catch (error) {
 		sendMessage(top, message, true);
 	}
 }
 
-function sendMessage(targetWindow, message, useChannel) {
+function sendMessage(targetWindow: Window, message: any, useChannel?: boolean): void {
 	if (targetWindow == top && browser && browser.runtime && browser.runtime.sendMessage) {
 		browser.runtime.sendMessage(message);
 	} else {
@@ -444,7 +447,7 @@ function sendMessage(targetWindow, message, useChannel) {
 	}
 }
 
-function getFrameData(document, win, windowId, options, scrolling) {
+function getFrameData(document: Document, win: Window | typeof globalThis, windowId: string, options: any, scrolling: string): any {
 	const docData = helper.preProcessDoc(document, win, options);
 	const content = helper.serialize(document);
 	helper.postProcessDoc(document, docData.markedElements, docData.invalidElements);
@@ -473,8 +476,8 @@ function getFrameData(document, win, windowId, options, scrolling) {
 	};
 }
 
-function getFrames(document) {
-	let frames = Array.from(document.querySelectorAll(FRAMES_CSS_SELECTOR));
+function getFrames(document: Document | ShadowRoot): FrameElement[] {
+	let frames = Array.from(document.querySelectorAll<FrameElement>(FRAMES_CSS_SELECTOR));
 	document.querySelectorAll(ALL_ELEMENTS_CSS_SELECTOR).forEach(element => {
 		const shadowRoot = helper.getShadowRoot(element);
 		if (shadowRoot) {
