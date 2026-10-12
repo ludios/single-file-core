@@ -121,9 +121,9 @@ const KNOWN_BUGS = {
 	// :defined is rewritten as a pseudo-class that always matches, which used to take one class off
 	// the specificity of its rule
 	definedPseudo: true,
-	// an element with display: contents and opacity: 0 or visibility: hidden has no box and is
-	// removed as hidden with the children that do render
-	invisibleContents: false,
+	// an element with opacity: 0 or visibility: hidden and a box of no size is removed as hidden,
+	// although the box still takes room: an inline-block holds its line, a block lets margins through
+	invisibleEmptyBoxes: false,
 	// an @import after a layer statement that follows another @import is ignored by Chrome; no
 	// longer inlined, but turned on it changes the pages of the runner's seeds, and seed 124 then
 	// fails on the "print style in the body" case
@@ -295,11 +295,11 @@ function generateDeclaration(random: Random): Declaration {
 		[1, ["text-decoration", ["underline red", "none", "line-through"]]],
 		[1, ["text-decoration-line", ["underline", "none", "overline"]]],
 		[2, ["display", ["block", "inline", "inline-block", "flex", "contents", "list-item", "none"]]],
-		[1, ["visibility", KNOWN_BUGS.invisibleContents ? ["hidden", "visible", "collapse"] : ["visible"]]],
+		[1, ["visibility", KNOWN_BUGS.invisibleEmptyBoxes ? ["hidden", "visible", "collapse"] : ["visible"]]],
 		[3, ["--c", ["red", "blue", "bogus", "initial", "inherit", "revert-layer", "unset", " ", "var(--d)", "var(--d, lime)"]]],
 		[2, ["--d", ["lime", "5px", "red"]]],
 		[1, ["all", CASCADE_KEYWORDS]],
-		[1, ["opacity", KNOWN_BUGS.invisibleContents ? ["0.5", "1", "0"] : ["0.5", "1"]]],
+		[1, ["opacity", KNOWN_BUGS.invisibleEmptyBoxes ? ["0.5", "1", "0"] : ["0.5", "1"]]],
 		[1, ["width", ["50px", "50%", "auto", "min-content"]]],
 		[2, ["white-space", ["pre", "normal", "nowrap", "pre-wrap", "break-spaces", "pre-line"]]],
 		[1, ["text-align", ["center", "end", "start"]]],

@@ -11,7 +11,7 @@ const NESTED_IMPLICIT_SCOPE = "Chrome 155 scopes a prelude-less @scope nested in
 const NESTED_SCOPE = "the rules of a @scope nested in a style rule are removed";
 const SCOPED_ANCESTOR = "in a @scope, a rule nested in a scoped rule that puts an ancestor before &, `b{.c &{}}`, is removed when the ancestor is outside the scope root, which Chrome lets it be";
 const SCOPED_LIMIT = "in a @scope with a limit, a rule nested in a scoped rule, `:scope .c{& + .a{}}`, is removed when & is a limit element, which Chrome lets it be since only the subject has to be in scope";
-const INVISIBLE_CONTENTS = "an element with display: contents has no box, so with opacity: 0 or visibility: hidden it counts as hidden and is removed with the children that still render";
+const INVISIBLE_EMPTY_BOX = "an element with opacity: 0 or visibility: hidden and a box of no size counts as hidden and is removed, although its box still takes room: an inline-block holds its line and its margins, and a block lets through the margins of its children";
 const HIDDEN_DESCENDANT = "the descendants of a hidden element are removed, so a :has() that matched one of them no longer matches";
 
 const cases: Case[] = [
@@ -44,8 +44,11 @@ const cases: Case[] = [
 	{ name: ":last-child inside a container", html: page(".c:last-child{color:red}", "<div><p class=\"c\">t</p></div>") },
 	{ name: ":defined keeps its specificity", html: page(":scope .c{border-inline-start-color:transparent}.b:defined{border-color:rgb(1, 2, 3)}", "<li class=\"c b a\">t</li>") },
 	{ name: ":defined after a combinator keeps its specificity", html: page("html .a{color:red}html :defined{color:blue}", "<p class=\"a\">t</p>") },
-	{ name: "display: contents with opacity 0 keeps its children", html: page(".a{opacity:0}", "<span class=\"a\" style=\"display:contents\"><em>sit</em></span>"), known: INVISIBLE_CONTENTS },
-	{ name: "display: contents with visibility hidden keeps its children's boxes", html: page(".a{display:contents;visibility:hidden}", "<a class=\"a\"><span>ipsum</span></a>"), known: INVISIBLE_CONTENTS },
+	{ name: "display: contents with opacity 0 keeps its children", html: page(".a{opacity:0}", "<span class=\"a\" style=\"display:contents\"><em>sit</em></span>") },
+	{ name: "display: contents with visibility hidden keeps its children's boxes", html: page(".a{display:contents;visibility:hidden}", "<a class=\"a\"><span>ipsum</span></a>") },
+	{ name: "empty inline-block with opacity 0 holds its line", html: page("em{display:inline-block;opacity:0}", "<div><em></em></div>"), known: INVISIBLE_EMPTY_BOX },
+	{ name: "empty inline-block with visibility hidden holds its margin", html: page("b{display:inline-block;margin-left:1em;visibility:hidden}", "<span><b></b></span>"), known: INVISIBLE_EMPTY_BOX },
+	{ name: "empty block with opacity 0 lets its child's margins through", html: page("div{width:min-content;opacity:0}", "<div><h2></h2></div>"), known: INVISIBLE_EMPTY_BOX },
 	{ name: ":has() of an element inside a hidden one", html: page("*:has(.c){border-inline-start-color:transparent}", "<h2 hidden=\"\"><a class=\"d a c\"></a></h2>"), known: HIDDEN_DESCENDANT },
 	{ name: "import after a layer statement between imports", html: page("@import \"f0.css\";", "<em class=\"a b\">t</em>"), files: { "f0.css": "@import url(f2.css);@layer a;@import url(f1.css);", "f1.css": ".b.a{background-color:blue}", "f2.css": "" } },
 	{ name: "hidden element matching :has() before a sibling combinator", html: page(":has(.c) ~ *{display:block !important}", "<div hidden=\"\"><p class=\"b c\"></p></div><b></b>"), known: "removeHiddenElements removes a hidden element that matches the :has() left of a ~ combinator, so the sibling after it no longer matches" },

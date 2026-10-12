@@ -1216,7 +1216,9 @@ function testHiddenElement(element: Element, computedStyle: CSSStyleDeclaration)
 		const visibility = computedStyle.getPropertyValue("visibility");
 		const tagName = element.tagName && element.tagName.toUpperCase();
 		hidden = display == "none" || (visibility == "hidden" && tagName == "IFRAME");
-		if (!hidden && (opacity == "0" || visibility == "hidden") && element.getBoundingClientRect) {
+		// an element with display: contents has no box: its opacity applies to nothing, and its
+		// visibility is inherited by its children, which are tested on their own boxes
+		if (!hidden && display != "contents" && (opacity == "0" || visibility == "hidden") && element.getBoundingClientRect) {
 			const boundingRect = element.getBoundingClientRect();
 			hidden = !boundingRect.width && !boundingRect.height;
 		}
