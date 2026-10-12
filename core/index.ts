@@ -40,6 +40,9 @@ let util;
 export {
 	getClass
 };
+export type {
+	BatchRequest
+};
 
 function getClass(...args: any[]): typeof SingleFileClass {
 	[util] = args;

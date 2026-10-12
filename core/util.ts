@@ -1,4 +1,6 @@
 // Model-output: Claude Opus 5.5
+// Model-output: Claude Fable 5.1
+// Model-output: ChatGPT 6 Astra
 /*
  * Copyright 2010-2022 Gildas Lormeau
  * contact : gildas.lormeau <at> gmail.com
@@ -26,6 +28,7 @@ import * as vendor from "./../vendor/index.js";
 import * as modules from "./../modules/index.ts";
 import * as helper from "./helper.ts";
 import { getDoctypeString } from "./lib/doctype.ts";
+import type { SrcsetCandidate } from "./../vendor/html-srcset-parser.js";
 
 const DEBUG = false;
 const ONE_MB = 1024 * 1024;
@@ -102,6 +105,13 @@ interface FetchResponse {
 export {
 	getInstance
 };
+export type {
+	FetchResponse,
+	Util
+};
+
+// Utilities for a page capture.
+type Util = ReturnType<typeof getInstance>;
 
 function getInstance(utilOptions?: any) {
 	utilOptions = utilOptions || {};
@@ -198,7 +208,7 @@ function getInstance(utilOptions?: any) {
 		removeAlternativeImages(doc: Document): void {
 			return modules.imagesAltMinifier.process(doc);
 		},
-		parseSrcset(srcset: string): any[] {
+		parseSrcset(srcset: string): SrcsetCandidate[] {
 			return vendor.srcsetParser.process(srcset);
 		},
 		preProcessDoc(doc: Document, win: any, options: any): any {

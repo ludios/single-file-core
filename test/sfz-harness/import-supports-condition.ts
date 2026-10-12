@@ -5,6 +5,7 @@
 // test/capture/import-inline-wrapping.ts covers the inline helper, the only one capture() reaches;
 // this suite drives the archive class directly.
 import * as cssTree from "../../vendor/css-tree.js";
+import type { Util } from "../../core/util.ts";
 
 // Frame hooks need these DOM globals when the helper module loads.
 globalThis.window = globalThis as any;
@@ -20,7 +21,7 @@ const util = {
 	resolveURL: (url: string, baseURI: string) => new URL(url, baseURI).href,
 	removeQuotes: (text: string) => text
 };
-const ProcessorHelper = getProcessorHelperClass(util);
+const ProcessorHelper = getProcessorHelperClass(util as Util);
 
 // Keep the test independent of network access.
 class TestProcessorHelper extends ProcessorHelper {

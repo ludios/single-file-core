@@ -34,6 +34,11 @@ import {
 import { serialize as serializeSrcset } from "./../../vendor/html-srcset-parser.js";
 import { getNestedChildren } from "./../../modules/css-nested-rules.ts";
 import { decodeName } from "./../../modules/css-identifier.ts";
+import type { Atrule, CssNode, Declaration, FunctionNode, List, ListItem, Url } from "./../../vendor/css-tree.js";
+import type { SrcsetCandidate } from "./../../vendor/html-srcset-parser.js";
+import type { CssNodeProbe, Stylesheets } from "./../types.ts";
+import type { FetchResponse, Util } from "./../util.ts";
+import type { BatchRequest } from "./../index.ts";
 
 const DATA_URI_PREFIX = "data:";
 const SUPPORTS_KEYWORD = "supports";
@@ -67,7 +72,7 @@ const OffscreenCanvas = globalThis.OffscreenCanvas;
 const DEFAULT_IMAGE_QUALITY = 0.8;
 const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
 
-let util, cssTree;
+let util: Util, cssTree: CssTree;
 
 export {
 	getProcessorHelperCommonClass,
@@ -86,9 +91,11 @@ export {
 	toDataURI,
 	getReferrerPolicy,
 	getStylesheetReferrer,
-	getImportedSupportsCondition
+	getImportedSupportsCondition,
+	isLinkElement
 };
 export type {
+	FontSource,
 	FontStats,
 	StylesheetReferrer
 };
@@ -96,15 +103,28 @@ export type {
 type StylesheetReferrer = { stylesheetURL?: string; stylesheetReferrerPolicy?: string };
 type FontStats = { rules: { processed: number; discarded: number }; fonts: { processed: number; discarded: number } };
 
+type CssTree = typeof import("./../../vendor/css-tree.js");
+
+// One @font-face src entry, with FontFace load status and fetched content type when available.
+interface FontSource {
+	src: string;
+	fontUrl?: string;
+	format?: string;
+	tech?: string;
+	contentType?: string;
+	valid?: boolean;
+}
+
+// @font-face rules grouped by media, supports, and layer, with earlier duplicates marked.
 interface FontsDetails {
-	fonts: Map<any, any[]>;
+	fonts: Map<Atrule, FontSource[]>;
 	medias: Map<string, FontsDetails>;
 	supports: Map<string, FontsDetails>;
 	layers: Map<string, FontsDetails>;
-	repeatedFonts: Set<any>;
+	repeatedFonts: Set<Atrule>;
 }
 
-function getProcessorHelperCommonClass(utilInstance: any, cssTreeInstance: any): typeof ProcessorHelperCommon {
+function getProcessorHelperCommonClass(utilInstance: Util, cssTreeInstance: CssTree): typeof ProcessorHelperCommon {
 	util = utilInstance;
 	cssTree = cssTreeInstance;
 	return ProcessorHelperCommon;
@@ -112,13 +132,13 @@ function getProcessorHelperCommonClass(utilInstance: any, cssTreeInstance: any):
 
 abstract class ProcessorHelperCommon {
 	// implemented by the subclasses in processor-helper.ts and processor-helper-inline.ts
-	abstract processAttribute(doc: Document, resourceElements: NodeListOf<Element>, attributeName: string, baseURI: string, options: any, expectedType: string, resources: any, removeElementIfMissing: boolean, batchRequest: any): Promise<void>;
-	abstract processStyle(ruleData: any, options: any, resources: any, batchRequest: any): Promise<void>;
-	abstract processFont(resourceURL: string, urlNode: any, originalResourceURL: string, baseURI: string, options: any, resources: any, batchRequest: any): Promise<void>;
-	abstract processImageSrcset(resourceURL: string, srcsetValue: any, resources: any, batchRequest: any, resourceElement: Element): Promise<string>;
-	abstract processFontFaceRule(ruleData: any, fontInfo: any[], fontResources: Map<any, any>, fontTests: Map<string, boolean>, stats: FontStats): Promise<boolean>;
+	abstract processAttribute(doc: Document, resourceElements: NodeListOf<Element>, attributeName: string, baseURI: string, options: any, expectedType: string, resources: any, removeElementIfMissing: boolean, batchRequest: BatchRequest): Promise<void>;
+	abstract processStyle(ruleData: CssNode, options: any, resources: any, batchRequest: BatchRequest): Promise<void>;
+	abstract processFont(resourceURL: string, urlNode: Url, originalResourceURL: string, baseURI: string, options: any, resources: any, batchRequest: BatchRequest): Promise<void>;
+	abstract processImageSrcset(resourceURL: string, srcsetValue: SrcsetCandidate, resources: any, batchRequest: BatchRequest, resourceElement: Element): Promise<string>;
+	abstract processFontFaceRule(ruleData: Atrule, fontInfo: FontSource[], fontResources: Map<any, any>, fontTests: Map<string, boolean>, stats: FontStats): Promise<boolean>;
 
-	async processPageResources(doc: Document, baseURI: string, options: any, resources: any, batchRequest: any): Promise<void> {
+	async processPageResources(doc: Document, baseURI: string, options: any, resources: any, batchRequest: BatchRequest): Promise<void> {
 		const processAttributeArgs: [string, string, boolean?][] = [
 			["link[href][rel*=\"icon\"]", "href", true],
 			["object[type=\"image/svg+xml\"], object[type=\"image/svg-xml\"], object[data*=\".svg\"]", "data"],
@@ -150,7 +170,7 @@ abstract class ProcessorHelperCommon {
 		}
 	}
 
-	async processXLinks(resourceElements: NodeListOf<Element>, doc: Document, baseURI: string, options: any, batchRequest: any, attributeName: string): Promise<void> {
+	async processXLinks(resourceElements: NodeListOf<Element>, doc: Document, baseURI: string, options: any, batchRequest: BatchRequest, attributeName: string): Promise<void> {
 		await Promise.all(Array.from(resourceElements).map(async resourceElement => {
 			let originalResourceURL = resourceElement.getAttribute(attributeName);
 			if (originalResourceURL == null) {
@@ -204,7 +224,7 @@ abstract class ProcessorHelperCommon {
 		}));
 	}
 
-	async processStylesheet(cssRules: any, baseURI: string, options: any, resources: any, batchRequest: any, fontFaceInvalid = false): Promise<void> {
+	async processStylesheet(cssRules: List<CssNodeProbe>, baseURI: string, options: any, resources: any, batchRequest: BatchRequest, fontFaceInvalid = false): Promise<void> {
 		const promises = [];
 		const removedRules = [];
 		const processorHelper = this;
@@ -234,7 +254,7 @@ abstract class ProcessorHelperCommon {
 		removedRules.forEach(cssRule => cssRules.remove(cssRule));
 		await Promise.all(promises);
 
-		async function processFontFaceRule(ruleData: any): Promise<void> {
+		async function processFontFaceRule(ruleData: Atrule): Promise<void> {
 			const urls = getUrlFunctions(ruleData);
 			await Promise.all(urls.map(async urlNode => {
 				const originalResourceURL = urlNode.value;
@@ -250,7 +270,7 @@ abstract class ProcessorHelperCommon {
 		}
 	}
 
-	async processSrcset(resourceElements: NodeListOf<Element>, baseURI: string, options: any, resources: any, batchRequest: any): Promise<void> {
+	async processSrcset(resourceElements: NodeListOf<Element>, baseURI: string, options: any, resources: any, batchRequest: BatchRequest): Promise<void> {
 		await Promise.all(Array.from(resourceElements).map(async resourceElement => {
 			const originSrcset = resourceElement.getAttribute("srcset");
 			const srcset = util.parseSrcset(originSrcset);
@@ -324,7 +344,7 @@ abstract class ProcessorHelperCommon {
 		element.style.setProperty("background-attachment", "scroll", "important");
 	}
 
-	async getStylesheetContent(resourceURL: string, options: any, stylesheetReferrer: StylesheetReferrer = {}): Promise<any> {
+	async getStylesheetContent(resourceURL: string, options: any, stylesheetReferrer: StylesheetReferrer = {}): Promise<FetchResponse> {
 		const content = await util.getContent(resourceURL, {
 			inline: !options.compressContent,
 			maxResourceSize: options.maxResourceSize,
@@ -403,7 +423,7 @@ abstract class ProcessorHelperCommon {
 		}
 	}
 
-	replacePseudoClassDefined(stylesheet: any): void {
+	replacePseudoClassDefined(stylesheet: CssNode): void {
 		cssTree.walk(stylesheet, {
 			enter: function (node, item, list) {
 				if (node.type == "PseudoClassSelector" && node.name == "defined") {
@@ -417,7 +437,7 @@ abstract class ProcessorHelperCommon {
 		});
 	}
 
-	resolveStylesheetURLs(stylesheet: any, baseURI: string, workStylesheet: HTMLStyleElement, stylesheetReferrer?: StylesheetReferrer, stylesheetReferrers?: Map<string, StylesheetReferrer>): void {
+	resolveStylesheetURLs(stylesheet: CssNode, baseURI: string, workStylesheet: HTMLStyleElement, stylesheetReferrer?: StylesheetReferrer, stylesheetReferrers?: Map<string, StylesheetReferrer>): void {
 		const urls = getUrlFunctions(stylesheet);
 		urls.map(urlNode => {
 			const originalResourceURL = urlNode.value;
@@ -429,7 +449,7 @@ abstract class ProcessorHelperCommon {
 				}
 				if (!testIgnoredPath(resourceURL)) {
 					if (!resourceURL || testValidPath(resourceURL)) {
-						let resolvedURL;
+						let resolvedURL: string;
 						if (!originalResourceURL.startsWith("#")) {
 							try {
 								resolvedURL = util.resolveURL(resourceURL, baseURI);
@@ -452,14 +472,14 @@ abstract class ProcessorHelperCommon {
 		});
 	}
 
-	async removeAlternativeFonts(doc: Document, stylesheets: Map<any, any>, fonts: Map<any, any>, fontTests: Map<string, boolean>): Promise<FontStats> {
+	async removeAlternativeFonts(doc: Document, stylesheets: Stylesheets, fonts: Map<any, any>, fontTests: Map<string, boolean>): Promise<FontStats> {
 		const fontsDetails = this.createFontsDetailsInfo();
 		const stats = { rules: { processed: 0, discarded: 0 }, fonts: { processed: 0, discarded: 0 } };
-		const ruleScopes = new Map();
+		const ruleScopes = new Map<Atrule, Element>();
 		getStylesheetsInCascadeOrder(stylesheets).forEach(({ stylesheetInfo, index: sheetIndex }) => {
 			if (stylesheetInfo.stylesheet) {
 				if (stylesheetInfo.scope) {
-					cssTree.walk(stylesheetInfo.stylesheet, { visit: "Atrule", enter: node => ruleScopes.set(node, stylesheetInfo.scope) });
+					cssTree.walk(stylesheetInfo.stylesheet, { visit: "Atrule", enter: (node: Atrule) => ruleScopes.set(node, stylesheetInfo.scope) });
 				}
 				const cssRules = stylesheetInfo.stylesheet.children;
 				if (cssRules) {
@@ -494,8 +514,8 @@ abstract class ProcessorHelperCommon {
 		return stats;
 	}
 
-	markRepeatedFontFaceRules(fontsDetails: FontsDetails, ruleScopes: Map<any, any>, scopeIds: Map<any, number>): void {
-		const lastRules = new Map();
+	markRepeatedFontFaceRules(fontsDetails: FontsDetails, ruleScopes: Map<Atrule, Element>, scopeIds: Map<Element, number>): void {
+		const lastRules = new Map<string, Atrule>();
 		fontsDetails.fonts.forEach((fontInfo, ruleData) => {
 			const scope = ruleScopes.get(ruleData);
 			if (scope && !scopeIds.has(scope)) {
@@ -513,7 +533,7 @@ abstract class ProcessorHelperCommon {
 		fontsDetails.layers.forEach(layerFontsDetails => this.markRepeatedFontFaceRules(layerFontsDetails, ruleScopes, scopeIds));
 	}
 
-	async processFontFaceRules(cssRules: any, sheetIndex: number, fontsDetails: FontsDetails, fonts: Map<any, any>, fontTests: Map<string, boolean>, stats: FontStats): Promise<void> {
+	async processFontFaceRules(cssRules: List<CssNode>, sheetIndex: number, fontsDetails: FontsDetails, fonts: Map<any, any>, fontTests: Map<string, boolean>, stats: FontStats): Promise<void> {
 		const removedRules = [];
 		let mediaIndex = 0, supportsIndex = 0, layerIndex = 0;
 		for (let cssRule = cssRules.head; cssRule; cssRule = cssRule.next) {
@@ -555,7 +575,7 @@ abstract class ProcessorHelperCommon {
 	groupDuplicateImages(): void {
 	}
 
-	getFontsDetails(doc: Document, cssRules: any, sheetIndex: number, mediaFontsDetails: FontsDetails): void {
+	getFontsDetails(doc: Document, cssRules: List<CssNode>, sheetIndex: number, mediaFontsDetails: FontsDetails): void {
 		let mediaIndex = 0, supportsIndex = 0, layerIndex = 0;
 		cssRules.forEach(ruleData => {
 			if (ruleData.type == "Atrule" && ruleData.name == "media" && ruleData.block && ruleData.block.children && ruleData.prelude) {
@@ -577,7 +597,7 @@ abstract class ProcessorHelperCommon {
 				layerIndex++;
 				this.getFontsDetails(doc, ruleData.block.children, sheetIndex, fontsDetails);
 			} else if (ruleData.type == "Atrule" && ruleData.name == "font-face" && ruleData.block && ruleData.block.children) {
-				const fontInfo = [];
+				const fontInfo: FontSource[] = [];
 				mediaFontsDetails.fonts.set(ruleData, fontInfo);
 				const src = this.getPropertyValue(ruleData, "src");
 				if (src) {
@@ -585,10 +605,11 @@ abstract class ProcessorHelperCommon {
 					if (fontSources) {
 						fontSources.forEach(fontSource => {
 							const source = fontSource.match(REGEXP_FONT_SRC)[1];
-							if (fontInfo.includes(source)) {
-								fontInfo.splice(fontInfo.indexOf(source), 1);
+							const sourceIndex = fontInfo.findIndex(entry => entry.src == source);
+							if (sourceIndex != -1) {
+								fontInfo.splice(sourceIndex, 1);
 							}
-							fontInfo.unshift(source);
+							fontInfo.unshift({ src: source });
 						});
 					}
 				}
@@ -606,7 +627,7 @@ abstract class ProcessorHelperCommon {
 		};
 	}
 
-	getFontKey(ruleData: any): string {
+	getFontKey(ruleData: Atrule): string {
 		return JSON.stringify([
 			normalizeFontFamily(this.getPropertyValue(ruleData, "font-family")),
 			getFontWeight(this.getPropertyValue(ruleData, "font-weight") || "400"),
@@ -624,15 +645,15 @@ abstract class ProcessorHelperCommon {
 		]);
 	}
 
-	getPropertyValue(ruleData: any, propertyName: string): string {
-		let property;
+	getPropertyValue(ruleData: Atrule, propertyName: string): string {
+		let property: ListItem<Declaration>;
 		if (ruleData.block.children) {
-			property = ruleData.block.children.filter(node => {
+			property = ruleData.block.children.filter((node): node is Declaration => {
 				try {
-					return node.property == propertyName && !cssTree.generate(node.value).match(/\\9$/);
+					return node.type == "Declaration" && node.property == propertyName && !cssTree.generate(node.value).match(/\\9$/);
 					// eslint-disable-next-line no-unused-vars
 				} catch (error) {
-					return node.property == propertyName;
+					return node.type == "Declaration" && node.property == propertyName;
 				}
 			}).tail;
 		}
@@ -649,11 +670,11 @@ abstract class ProcessorHelperCommon {
 
 function processFontDetails(fontsDetails: FontsDetails, fontResources?: Map<any, any>): void {
 	fontsDetails.fonts.forEach((fontInfo, fontKey) => {
-		fontsDetails.fonts.set(fontKey, fontInfo.map(fontSource => {
-			const fontFormatMatch = fontSource.match(REGEXP_FONT_FORMAT_VALUE);
-			const fontTechMatch = fontSource.match(REGEXP_FONT_TECH_VALUE);
-			let fontFormat, fontTech;
-			const fontUrl = getURL(fontSource);
+		fontsDetails.fonts.set(fontKey, fontInfo.map(({ src }) => {
+			const fontFormatMatch = src.match(REGEXP_FONT_FORMAT_VALUE);
+			const fontTechMatch = src.match(REGEXP_FONT_TECH_VALUE);
+			let fontFormat: string, fontTech: string;
+			const fontUrl = getURL(src);
 			if (fontFormatMatch && fontFormatMatch[1]) {
 				fontFormat = fontFormatMatch[1].replace(REGEXP_SIMPLE_QUOTES_STRING, "$1").replace(REGEXP_DOUBLE_QUOTES_STRING, "$1").toLowerCase();
 				const fontFormatSupportsMatch = fontFormat.match(REGEXP_FONT_FORMAT_SUPPORTS);
@@ -666,11 +687,11 @@ function processFontDetails(fontsDetails: FontsDetails, fontResources?: Map<any,
 				fontTech = fontTechMatch[1].toLowerCase();
 			}
 			if (!fontFormat) {
-				const fontFormatMatch = fontSource.match(REGEXP_URL_FUNCTION_WOFF);
+				const fontFormatMatch = src.match(REGEXP_URL_FUNCTION_WOFF);
 				if (fontFormatMatch && fontFormatMatch[1]) {
 					fontFormat = fontFormatMatch[1];
 				} else {
-					const fontFormatMatch = fontSource.match(REGEXP_URL_FUNCTION_WOFF_ALT);
+					const fontFormatMatch = src.match(REGEXP_URL_FUNCTION_WOFF_ALT);
 					if (fontFormatMatch && fontFormatMatch[1]) {
 						fontFormat = fontFormatMatch[1];
 					}
@@ -684,9 +705,9 @@ function processFontDetails(fontsDetails: FontsDetails, fontResources?: Map<any,
 			}
 			if (fontResources) {
 				const fontResource = Array.from(fontResources.values()).find(info => info.name == fontUrl);
-				return { src: fontSource.match(REGEXP_FONT_SRC)[1], fontUrl, format: fontFormat, tech: fontTech, contentType: fontResource && fontResource.contentType };
+				return { src, fontUrl, format: fontFormat, tech: fontTech, contentType: fontResource && fontResource.contentType };
 			} else {
-				return { src: fontSource.match(REGEXP_FONT_SRC)[1], fontUrl, format: fontFormat, tech: fontTech };
+				return { src, fontUrl, format: fontFormat, tech: fontTech };
 			}
 		}));
 	});
@@ -732,7 +753,7 @@ function getCharset(stylesheetContent = ""): string {
 	}
 }
 
-function removeFontFaceRules(cssRules: any): void {
+function removeFontFaceRules(cssRules: List<CssNodeProbe>): void {
 	const removedRules = [];
 	for (let cssRule = cssRules.head; cssRule; cssRule = cssRule.next) {
 		const ruleData = cssRule.data;
@@ -748,18 +769,18 @@ function removeFontFaceRules(cssRules: any): void {
 	removedRules.forEach(cssRule => cssRules.remove(cssRule));
 }
 
-function getUrlFunctions(declarationList: any): any[] {
-	return cssTree.findAll(declarationList, node => node.type == "Url");
+function getUrlFunctions(declarationList: CssNode): Url[] {
+	return cssTree.findAll(declarationList, node => node.type == "Url") as Url[];
 }
 
-function getImportFunctions(declarationList: any): any[] {
-	return cssTree.findAll(declarationList, node => node.type == "Atrule" && node.name == "import");
+function getImportFunctions(declarationList: CssNode): Atrule[] {
+	return cssTree.findAll(declarationList, node => node.type == "Atrule" && node.name == "import") as Atrule[];
 }
 
 // Returns an @import supports() condition as an @supports prelude, or undefined if absent.
 // Bare declarations need parentheses in @supports.
-function getImportedSupportsCondition(importNode: any): string {
-	const supportsNode = cssTree.find(importNode, node => node.type == "Function" && node.name.toLowerCase() == SUPPORTS_KEYWORD);
+function getImportedSupportsCondition(importNode: Atrule): string {
+	const supportsNode = cssTree.find(importNode, node => node.type == "Function" && node.name.toLowerCase() == SUPPORTS_KEYWORD) as FunctionNode;
 	if (supportsNode && supportsNode.children && supportsNode.children.head) {
 		const conditionNode = supportsNode.children.head.data;
 		const condition = cssTree.generate(conditionNode);
@@ -806,6 +827,10 @@ function testValidURL(resourceURL: string): boolean | RegExpMatchArray {
 	return testValidPath(resourceURL) && (resourceURL.match(HTTP_URI_PREFIX) || resourceURL.match(FILE_URI_PREFIX) || resourceURL.startsWith(BLOB_URI_PREFIX)) && resourceURL.match(NOT_EMPTY_URL);
 }
 
+function isLinkElement(element: Element): element is HTMLLinkElement {
+	return element.tagName.toUpperCase() == "LINK";
+}
+
 function getURL(urlFunction: string): string {
 	urlFunction = urlFunction.replace(/url\(-sf-url-original\\\(\\"(.*?)\\"\\\)\\ /g, "");
 	const urlMatch = urlFunction.match(REGEXP_URL_SIMPLE_QUOTES_FN) ||
@@ -814,7 +839,7 @@ function getURL(urlFunction: string): string {
 	return urlMatch && urlMatch[1];
 }
 
-async function resizeImage(doc: Document, dataURI: string, { imageReductionFactor, imageQuality }: any, element?: Element): Promise<string> {
+async function resizeImage(doc: Document, dataURI: string, { imageReductionFactor, imageQuality }: { imageReductionFactor?: number; imageQuality?: number | string }, element?: Element): Promise<string> {
 	if (dataURI) {
 		const contentType = dataURI.substring(5, dataURI.indexOf(";"));
 		if (contentType == "image/jpeg" ||

@@ -32,6 +32,7 @@
 // processFontFaceRule awaits a FontFace load. The survivor is now chosen synchronously from the
 // declaration order that getFontsDetails records, so nothing about it depends on who finishes.
 import * as cssTree from "../../vendor/css-tree.js";
+import type { Util } from "../../core/util.ts";
 
 // helper.ts reaches the frame hooks, which install themselves against window and document as they
 // are evaluated: the stubs go in before the dynamic import
@@ -42,7 +43,7 @@ globalThis.MutationObserver = class MutationObserver { observe() { } } as any;
 const { getProcessorHelperCommonClass } = await import("../../core/lib/processor-helper-common.ts");
 
 // only processFontFaceRule is under test, so the other methods the subclasses provide are left out
-const ProcessorHelperCommon: any = getProcessorHelperCommonClass({}, cssTree);
+const ProcessorHelperCommon: any = getProcessorHelperCommonClass({} as Util, cssTree);
 
 // the real subclasses pick one source out of the list and rewrite the rule with it; the contract
 // under test is which rules survive and which sources each one is handed, so this records that and
