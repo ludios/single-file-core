@@ -1,4 +1,5 @@
 // Model-output: Claude Opus 5.5
+// Model-output: Claude Fable 5.1
 // Two ways removeUnusedFonts misread the stylesheet text it checks the rendered fonts against.
 //
 // The content and quotes of pseudo-elements count as drawn text, and they were read lowercased, so
@@ -11,6 +12,7 @@
 // it named was dropped. Every declared value is now a candidate next to the computed one; the
 // control pins that a face named by no candidate is still dropped.
 import { capture, html } from "./common.ts";
+import type { StyleSheet } from "../../vendor/css-tree.js";
 
 const cssTree = await import("../../vendor/css-tree.js");
 const fontsMinifier = await import("../../modules/css-fonts-minifier.ts");
@@ -66,7 +68,7 @@ async function countKeptFaces(unicodeRange: string, style: string, markup = ""):
 function countKeptFacesInDocument(style: string): number {
 	const css = "@font-face{font-family:\"T\";src:url(" + FONT_URL + ") format(\"woff2\")}" + style;
 	const doc = new globalThis.DOMParser().parseFromString(html("<div class=\"a\"><p>hello world</p></div>", "<style>" + css + "</style>"), "text/html");
-	const stylesheet = cssTree.parse(css);
+	const stylesheet = cssTree.parse(css) as StyleSheet;
 	fontsMinifier.process(doc, new Map([[doc.querySelector("style"), { stylesheet }]]), new Map(), { doc, usedFonts: USED_FONTS });
 	return Array.from(cssTree.generate(stylesheet).matchAll(/@font-face\s*\{/g)).length;
 }

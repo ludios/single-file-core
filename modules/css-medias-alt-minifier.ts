@@ -1,4 +1,5 @@
 // Model-output: Claude Opus 5.5
+// Model-output: Claude Fable 5.1
 /*
  * Copyright 2010-2022 Gildas Lormeau
  * contact : gildas.lormeau <at> gmail.com
@@ -23,7 +24,7 @@
  */
 
 import * as cssTree from "./../vendor/css-tree.js";
-import type { MediaQueryContainer } from "./../vendor/css-media-query-parser.js";
+import type { MediaQueryAnyNode, MediaQueryContainer } from "./../vendor/css-media-query-parser.js";
 import type { CssNodeProbe } from "./../core/types.ts";
 import { flatten } from "./../core/helper.ts";
 import { getNestedChildren } from "./css-nested-rules.ts";
@@ -85,7 +86,7 @@ function processRules(cssRules: cssTree.List<cssTree.CssNode>, stats: { processe
 }
 
 function matchesMediaType(mediaText: string, keepPrintStyleSheets: boolean): boolean {
-	let parsed;
+	let parsed: MediaQueryAnyNode[];
 	try {
 		parsed = parseMediaListSafe(mediaText);
 		for (const node of parsed) {

@@ -1,4 +1,6 @@
 // Model-output: Claude Opus 5.5
+// Model-output: Claude Fable 5.1
+// Model-output: ChatGPT 6 Astra
 /*
  * Copyright 2010-2022 Gildas Lormeau
  * contact : gildas.lormeau <at> gmail.com
@@ -25,6 +27,8 @@
 import * as cssUnescape from "./../vendor/css-unescape.js";
 import * as srcsetParser from "./../vendor/html-srcset-parser.js";
 import * as sha from "./lib/sha.ts";
+import type { CssNode, List, Url } from "./../vendor/css-tree.js";
+import type { StylesheetInfo, StylesheetKey, Stylesheets } from "./types.ts";
 import * as hooksFrames from "./../processors/hooks/content/content-hooks-frames.ts";
 import * as infobar from "./infobar.ts";
 import {
@@ -157,9 +161,10 @@ interface UsedFontCharacters {
 	unknown: boolean;
 }
 
+// A stylesheet with its original key and position, retained during cascade ordering.
 interface StylesheetEntry {
-	stylesheetInfo: any;
-	key: any;
+	stylesheetInfo: StylesheetInfo;
+	key: StylesheetKey | number;
 	index: number;
 }
 
@@ -1398,9 +1403,9 @@ function getFontStretch(stretch: string): string {
 	return FONT_STRETCHES[stretch] || stretch;
 }
 
-function getStylesheetsInCascadeOrder(stylesheets: Map<any, any> | any[]): StylesheetEntry[] {
-	const entries = [];
-	const entriesByRules = new Map();
+function getStylesheetsInCascadeOrder(stylesheets: Stylesheets | StylesheetInfo[]): StylesheetEntry[] {
+	const entries: StylesheetEntry[] = [];
+	const entriesByRules = new Map<List<CssNode>, StylesheetEntry>();
 	stylesheets.forEach((stylesheetInfo, key) => {
 		const entry = { stylesheetInfo, key, index: entries.length };
 		entries.push(entry);
@@ -1421,7 +1426,7 @@ function getStylesheetsInCascadeOrder(stylesheets: Map<any, any> | any[]): Style
 	return orderedEntries;
 }
 
-function addStylesheetEntry(entry: StylesheetEntry, entriesByRules: Map<any, StylesheetEntry>, orderedEntries: StylesheetEntry[], visitedEntries: Set<StylesheetEntry>): void {
+function addStylesheetEntry(entry: StylesheetEntry, entriesByRules: Map<List<CssNode>, StylesheetEntry>, orderedEntries: StylesheetEntry[], visitedEntries: Set<StylesheetEntry>): void {
 	if (!visitedEntries.has(entry)) {
 		visitedEntries.add(entry);
 		getImportedStylesheetEntries(entry, entriesByRules).forEach(importedEntry => addStylesheetEntry(importedEntry, entriesByRules, orderedEntries, visitedEntries));
@@ -1429,13 +1434,13 @@ function addStylesheetEntry(entry: StylesheetEntry, entriesByRules: Map<any, Sty
 	}
 }
 
-function getImportedStylesheetEntries(entry: StylesheetEntry, entriesByRules: Map<any, StylesheetEntry>): StylesheetEntry[] {
-	const importedEntries = [];
+function getImportedStylesheetEntries(entry: StylesheetEntry, entriesByRules: Map<List<CssNode>, StylesheetEntry>): StylesheetEntry[] {
+	const importedEntries: StylesheetEntry[] = [];
 	const stylesheet = entry.stylesheetInfo.stylesheet;
 	if (stylesheet && stylesheet.children) {
 		stylesheet.children.forEach(ruleData => {
 			if (ruleData.type == "Atrule" && ruleData.name == "import" && ruleData.prelude && ruleData.prelude.children && ruleData.prelude.children.head) {
-				const importedEntry = entriesByRules.get(ruleData.prelude.children.head.data.importedChildren);
+				const importedEntry = entriesByRules.get((ruleData.prelude.children.head.data as Url).importedChildren);
 				if (importedEntry) {
 					importedEntries.push(importedEntry);
 				}
@@ -1492,6 +1497,9 @@ function hex(buffer: ArrayBuffer): string {
 	return hexCodes.join("");
 }
 
+// Native flat() removes one nesting level; the fallback removes all levels.
+function flatten<T>(array: T[][]): T[];
+function flatten<T>(array: (T | T[])[]): T[];
 function flatten(array: any[]): any[] {
 	return array.flat ? array.flat() : array.reduce((a, b) => a.concat(Array.isArray(b) ? flatten(b) : b), []);
 }

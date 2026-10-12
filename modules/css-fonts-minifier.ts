@@ -24,6 +24,7 @@
 
 import * as cssTree from "./../vendor/css-tree.js";
 import * as fontPropertyParser from "./../vendor/css-font-property-parser.js";
+import type { CssNodeProbe, StylesheetInfo, Stylesheets, UsedFont } from "./../core/types.ts";
 import { getNestedChildren } from "./css-nested-rules.ts";
 import { decodeName } from "./css-identifier.ts";
 import {
@@ -90,14 +91,50 @@ interface FontDistance {
 	distance: number;
 	value?: number;
 }
+// An `@font-face` rule and its matching descriptors for one declared weight value.
+interface DeclaredFont {
+	fontFamily: string;
+	fontWeight: string;
+	fontStyle: string;
+	fontVariant: string;
+	fontStretch: string;
+	legacyFontStretch: string;
+	unicodeRange: string;
+	ruleData: cssTree.Atrule;
+}
+// Declared font faces and family lists referenced by CSS rules and style attributes.
+interface FontsInfo {
+	declared: DeclaredFont[];
+	used: string[][];
+}
+// A declared face with parsed weight, style, and stretch ranges for matching.
+interface FontCandidate {
+	ruleData: cssTree.Atrule;
+	weight: number[];
+	style: ParsedFontStyle;
+	stretch: number[];
+}
+// Candidate and selected faces for a family, with selections grouped by requested font-style.
+interface FontSelection {
+	candidates: Set<cssTree.Atrule>;
+	rules: Set<cssTree.Atrule>;
+	rulesByStyle: Map<string, Set<cssTree.Atrule>>;
+}
+// The code points drawn with one font-style of a family, as inclusive ranges.
+interface CharacterBucket {
+	fontStyle: string;
+	ranges: [number, number][];
+	unknown: boolean;
+}
+type FontMatchingAlgorithm = (typeof FONT_MATCHING_ALGORITHMS)[number];
 
 export {
 	process
 };
 
-function process(doc: any, stylesheets: Map<any, any> | any[], styles: Map<any, any> | any[], options: any): { rules: { processed: number, discarded: number }, fonts: { processed: number, discarded: number } } {
+function process(doc: Document, stylesheets: Stylesheets | StylesheetInfo[], styles: Map<Element, cssTree.DeclarationList> | cssTree.DeclarationList[], options: any): { rules: { processed: number, discarded: number }, fonts: { processed: number, discarded: number } } {
 	const stats = { rules: { processed: 0, discarded: 0 }, fonts: { processed: 0, discarded: 0 } };
-	const fontsInfo = { declared: [], used: [] };
+	const fontsInfo: FontsInfo = { declared: [], used: [] };
 	const customProperties = new Map();
 	const workStyleElement = doc.createElement("style");
 	let docContent = "";
@@ -131,8 +168,7 @@ function process(doc: any, stylesheets: Map<any, any> | any[], styles: Map<any, 
 	});
 	workStyleElement.remove();
 	docContent += doc.body.innerText;
-	fontsInfo.used = fontsInfo.used.map(fontNames => fontNames.map(familyName => resolveFamilyName(familyName, options)));
-	fontsInfo.used = fontsInfo.used.map(fontNames => helper.flatten(fontNames));
+	fontsInfo.used = fontsInfo.used.map(fontNames => helper.flatten(fontNames.map(familyName => resolveFamilyName(familyName, options))));
 	const variableFound = fontsInfo.used.find(fontNames => fontNames.find(fontName => fontName.match(/^var\(--/)));
 	// an empty list of rendered fonts does not mean the document uses none: every rendered element
 	// has a computed font-family, so an empty list means the computed styles could not be read at
@@ -140,7 +176,7 @@ function process(doc: any, stylesheets: Map<any, any> | any[], styles: Map<any, 
 	// DOMParser, and that document is never rendered, so it reports nothing and every face it
 	// declares would be dropped
 	const usedFontsUnknown = !options.usedFonts || !options.usedFonts.length;
-	let unusedFonts, filteredUsedFonts, selectedFonts;
+	let unusedFonts: DeclaredFont[], filteredUsedFonts: Map<string, UsedFont[]>, selectedFonts: Map<string, FontSelection>;
 	if (usedFontsUnknown) {
 		unusedFonts = [];
 	} else {
@@ -180,7 +216,7 @@ function process(doc: any, stylesheets: Map<any, any> | any[], styles: Map<any, 
 
 // a face is kept when the page declares it and the browser reports having drawn with it: the
 // stylesheets say what exists, the rendered list says what was needed
-function keepDeclaredFontIfRendered(familyName: string, fontsInfo: any, filteredUsedFonts: Map<string, any[]>, options: any): void {
+function keepDeclaredFontIfRendered(familyName: string, fontsInfo: FontsInfo, filteredUsedFonts: Map<string, UsedFont[]>, options: any): void {
 	if (fontsInfo.declared.find(fontInfo => fontInfo.fontFamily == familyName)) {
 		const optionalData = options.usedFonts.filter(fontInfo => fontInfo[0] == familyName);
 		if (optionalData.length) {
@@ -189,8 +225,8 @@ function keepDeclaredFontIfRendered(familyName: string, fontsInfo: any, filtered
 	}
 }
 
-function getFontsInfo(cssRules: any, fontsInfo: any, options: any, fontFaceAllowed = true): void {
-	cssRules.forEach(ruleData => {
+function getFontsInfo(cssRules: cssTree.List<cssTree.CssNode>, fontsInfo: FontsInfo, options: any, fontFaceAllowed = true): void {
+	cssRules.forEach((ruleData: CssNodeProbe) => {
 		if (ruleData.type == "Atrule" && ruleData.name == "font-face") {
 			if (fontFaceAllowed) {
 				const fontFamily = helper.normalizeFontFamily(getDeclarationValue(ruleData.block.children, "font-family"));
@@ -218,14 +254,14 @@ function getFontsInfo(cssRules: any, fontsInfo: any, options: any, fontFaceAllow
 	});
 }
 
-function testFontFaceParent(ruleData: any): boolean {
+function testFontFaceParent(ruleData: cssTree.CssNode): boolean {
 	return ruleData.type == "Atrule" && typeof ruleData.name == "string" && FONT_FACE_PARENT_AT_RULE_NAMES.includes(decodeName(ruleData.name));
 }
 
-function getCustomPropertiesInfo(cssRules: any, customProperties: Map<string, Set<string>>): void {
+function getCustomPropertiesInfo(cssRules: cssTree.List<cssTree.CssNode>, customProperties: Map<string, Set<string>>): void {
 	cssRules.forEach(ruleData => {
-		if (ruleData.type == "Atrule" && ruleData.name == "import" && ruleData.prelude && ruleData.prelude.children && ruleData.prelude.children.head.data.importedChildren) {
-			getCustomPropertiesInfo(ruleData.prelude.children.head.data.importedChildren, customProperties);
+		if (ruleData.type == "Atrule" && ruleData.name == "import" && ruleData.prelude && ruleData.prelude.children && (ruleData.prelude.children.head.data as cssTree.Url).importedChildren) {
+			getCustomPropertiesInfo((ruleData.prelude.children.head.data as cssTree.Url).importedChildren, customProperties);
 		} else {
 			const children = getNestedChildren(ruleData);
 			if (children) {
@@ -236,10 +272,10 @@ function getCustomPropertiesInfo(cssRules: any, customProperties: Map<string, Se
 	});
 }
 
-function getCustomProperties(declarations: any, customProperties: Map<string, Set<string>>): void {
+function getCustomProperties(declarations: cssTree.List<cssTree.CssNode> | null, customProperties: Map<string, Set<string>>): void {
 	if (declarations) {
 		declarations.forEach(declaration => {
-			if (declaration.property && declaration.property.match(REGEXP_CUSTOM_PROPERTY_NAME)) {
+			if (declaration.type == "Declaration" && declaration.property.match(REGEXP_CUSTOM_PROPERTY_NAME)) {
 				try {
 					const value = cssTree.generate(declaration.value).trim();
 					if (value) {
@@ -302,7 +338,7 @@ function resolveFamilyName(familyName: string, options: any, resolvedProperties:
 	return familyName;
 }
 
-function testUnresolvedFamilyName(familyName: any): boolean {
+function testUnresolvedFamilyName(familyName: string): boolean {
 	return typeof familyName == "string" && familyName.startsWith("var(");
 }
 
@@ -340,12 +376,12 @@ function splitValues(value: string): string[] {
 	return values;
 }
 
-function filterUnusedFonts(cssRules: any, declaredFonts: any[], unusedFonts: any[], selectedFonts: Map<string, any>, docChars: number[], usedFontsCharacters: Map<string, any[]>): void {
+function filterUnusedFonts(cssRules: cssTree.List<cssTree.CssNode>, declaredFonts: DeclaredFont[], unusedFonts: DeclaredFont[], selectedFonts: Map<string, FontSelection>, docChars: number[], usedFontsCharacters: Map<string, CharacterBucket[]>): void {
 	const removedRules = [];
 	for (let cssRule = cssRules.head; cssRule; cssRule = cssRule.next) {
-		const ruleData = cssRule.data;
-		if (ruleData.type == "Atrule" && ruleData.name == "import" && ruleData.prelude && ruleData.prelude.children && ruleData.prelude.children.head.data.importedChildren) {
-			filterUnusedFonts(ruleData.prelude.children.head.data.importedChildren, declaredFonts, unusedFonts, selectedFonts, docChars, usedFontsCharacters);
+		const ruleData: CssNodeProbe = cssRule.data;
+		if (ruleData.type == "Atrule" && ruleData.name == "import" && ruleData.prelude && ruleData.prelude.children && (ruleData.prelude.children.head.data as cssTree.Url).importedChildren) {
+			filterUnusedFonts((ruleData.prelude.children.head.data as cssTree.Url).importedChildren, declaredFonts, unusedFonts, selectedFonts, docChars, usedFontsCharacters);
 		} else if (testFontFaceParent(ruleData) && ruleData.block && ruleData.block.children) {
 			filterUnusedFonts(ruleData.block.children, declaredFonts, unusedFonts, selectedFonts, docChars, usedFontsCharacters);
 		} else if (ruleData.type == "Atrule" && ruleData.name == "font-face") {
@@ -363,7 +399,7 @@ function filterUnusedFonts(cssRules: any, declaredFonts: any[], unusedFonts: any
 			}
 			const removedDeclarations = [];
 			for (let declaration = ruleData.block.children.head; declaration; declaration = declaration.next) {
-				if (declaration.data.property == "font-display") {
+				if (declaration.data.type == "Declaration" && declaration.data.property == "font-display") {
 					removedDeclarations.push(declaration);
 				}
 			}
@@ -375,8 +411,8 @@ function filterUnusedFonts(cssRules: any, declaredFonts: any[], unusedFonts: any
 	removedRules.forEach(cssRule => cssRules.remove(cssRule));
 }
 
-function getUsedFontsCharacters(options: any): Map<string, any[]> {
-	const usedFontsCharacters = new Map();
+function getUsedFontsCharacters(options: any): Map<string, CharacterBucket[]> {
+	const usedFontsCharacters = new Map<string, CharacterBucket[]>();
 	if (options.usedFontsCharacters && options.usedFontsCharacters.length) {
 		options.usedFontsCharacters.forEach(([fontFamily, fontStyle, ranges, unknown]) => {
 			let buckets = usedFontsCharacters.get(fontFamily);
@@ -390,7 +426,7 @@ function getUsedFontsCharacters(options: any): Map<string, any[]> {
 	return usedFontsCharacters;
 }
 
-function testDrawnUnicodeRange(ruleData: any, familyName: string, unicodeRange: string, usedFontsCharacters: Map<string, any[]>, selectedFonts: Map<string, any>): boolean {
+function testDrawnUnicodeRange(ruleData: cssTree.Atrule, familyName: string, unicodeRange: string, usedFontsCharacters: Map<string, CharacterBucket[]>, selectedFonts: Map<string, FontSelection>): boolean {
 	if (!unicodeRange || !usedFontsCharacters || !usedFontsCharacters.size) {
 		return true;
 	}
@@ -440,13 +476,13 @@ function testDrawnGlyph(drawnRange: number[], range: number[]): boolean {
 	return false;
 }
 
-function testUsedFont(ruleData: any, familyName: string, selectedFonts: Map<string, any>): boolean {
+function testUsedFont(ruleData: cssTree.Atrule, familyName: string, selectedFonts: Map<string, FontSelection>): boolean {
 	const selection = selectedFonts && selectedFonts.get(familyName);
 	return !selection || !selection.candidates.has(ruleData) || selection.rules.has(ruleData);
 }
 
-function getSelectedFonts(declaredFonts: any[], filteredUsedFonts: Map<string, any[]>): Map<string, any> {
-	const selectedFonts = new Map();
+function getSelectedFonts(declaredFonts: DeclaredFont[], filteredUsedFonts: Map<string, UsedFont[]>): Map<string, FontSelection> {
+	const selectedFonts = new Map<string, FontSelection>();
 	filteredUsedFonts.forEach((usedFonts, familyName) => {
 		const familyFonts = declaredFonts.filter(fontInfo => fontInfo.fontFamily == familyName);
 		const readings = familyFonts.some(fontInfo => fontInfo.legacyFontStretch != fontInfo.fontStretch) ? FONT_STRETCH_READINGS : FONT_STRETCH_READINGS.slice(0, 1);
@@ -458,7 +494,7 @@ function getSelectedFonts(declaredFonts: any[], filteredUsedFonts: Map<string, a
 				stretch: parseFontStretch(fontInfo[reading])
 			}))
 			.filter(fontInfo => fontInfo.weight && fontInfo.style && fontInfo.stretch));
-		const selection = { candidates: new Set(helper.flatten(fontLists).map(fontInfo => fontInfo.ruleData)), rules: new Set(), rulesByStyle: new Map() };
+		const selection: FontSelection = { candidates: new Set(helper.flatten(fontLists).map(fontInfo => fontInfo.ruleData)), rules: new Set(), rulesByStyle: new Map() };
 		usedFonts.forEach(([, fontWeight, fontStyle, , fontStretch]) => {
 			let styleRules = selection.rulesByStyle.get(fontStyle);
 			if (!styleRules) {
@@ -475,7 +511,7 @@ function getSelectedFonts(declaredFonts: any[], filteredUsedFonts: Map<string, a
 	return selectedFonts;
 }
 
-function selectFonts(fonts: any[], fontWeight: string | number, fontStyle: string, fontStretch: string, algorithm: any): any[] {
+function selectFonts(fonts: FontCandidate[], fontWeight: string | number, fontStyle: string, fontStretch: string, algorithm: FontMatchingAlgorithm): FontCandidate[] {
 	const stretchBounds = getBounds(fonts.map(fontInfo => fontInfo.stretch));
 	const styleBounds = getBounds(fonts.map(fontInfo => fontInfo.style.range));
 	const weightBounds = getBounds(fonts.map(fontInfo => fontInfo.weight));
@@ -494,7 +530,7 @@ function selectFonts(fonts: any[], fontWeight: string | number, fontStyle: strin
 	return fonts;
 }
 
-function filterFonts(fonts: any[], getRange: (fontInfo: any) => number[], getDistance: (fontInfo: any) => FontDistance): any[] {
+function filterFonts(fonts: FontCandidate[], getRange: (fontInfo: FontCandidate) => number[], getDistance: (fontInfo: FontCandidate) => FontDistance): FontCandidate[] {
 	const results = fonts.map(getDistance);
 	const distance = Math.min(...results.map(result => result.distance));
 	const values = results
@@ -679,18 +715,18 @@ function parseRange(value: string, parseValue: (value: string) => number): numbe
 	}
 }
 
-function getDeclarationValue(declarations: any, propertyName: string | string[]): string {
+function getDeclarationValue(declarations: cssTree.List<cssTree.CssNode> | null, propertyName: string | string[]): string {
 	const value = getDeclarationText(declarations, propertyName);
 	if (value !== undefined) {
 		return value.toLowerCase();
 	}
 }
 
-function getDeclarationText(declarations: any, propertyName: string | string[]): string {
+function getDeclarationText(declarations: cssTree.List<cssTree.CssNode> | null, propertyName: string | string[]): string {
 	const propertyNames = Array.isArray(propertyName) ? propertyName : [propertyName];
-	let property;
+	let property: cssTree.ListItem<cssTree.Declaration>;
 	if (declarations) {
-		property = declarations.filter(declaration => propertyNames.includes(declaration.property)).tail;
+		property = declarations.filter((declaration): declaration is cssTree.Declaration => declaration.type == "Declaration" && propertyNames.includes(declaration.property)).tail;
 	}
 	if (property) {
 		try {
@@ -702,20 +738,20 @@ function getDeclarationText(declarations: any, propertyName: string | string[]):
 	}
 }
 
-function getFontFamilyNames(declarations: any, options: any): string[] {
-	let fontFamilyName = declarations.children.filter(node => node.property == "font-family").tail;
-	let fontFamilyNames = [];
+function getFontFamilyNames(declarations: cssTree.Block | cssTree.DeclarationList, options: any): string[] {
+	const fontFamilyName = declarations.children.filter((node): node is cssTree.Declaration => node.type == "Declaration" && node.property == "font-family").tail;
+	const fontFamilyNames: string[] = [];
 	if (fontFamilyName) {
 		if (fontFamilyName.data.value.children) {
-			parseFamilyNames(fontFamilyName.data.value, fontFamilyNames);
+			parseFamilyNames(fontFamilyName.data.value as cssTree.Value, fontFamilyNames);
 		} else {
-			fontFamilyName = cssTree.generate(fontFamilyName.data.value);
-			if (fontFamilyName) {
-				fontFamilyNames.push(normalizeFamilyName(fontFamilyName));
+			const familyName = cssTree.generate(fontFamilyName.data.value);
+			if (familyName) {
+				fontFamilyNames.push(normalizeFamilyName(familyName));
 			}
 		}
 	}
-	const font = declarations.children.filter(node => node.property == "font").tail;
+	const font = declarations.children.filter((node): node is cssTree.Declaration => node.type == "Declaration" && node.property == "font").tail;
 	if (font && font.data && font.data.value) {
 		const fontValue = cssTree.generate(font.data.value);
 		try {
@@ -752,7 +788,7 @@ function normalizeFamilyName(familyName = ""): string {
 	return familyName.match(REGEXP_CUSTOM_PROPERTY_FAMILY) ? familyName.trim() : helper.normalizeFontFamily(familyName);
 }
 
-function parseFamilyNames(fontFamilyNameTokenData: any, fontFamilyNames: string[]): void {
+function parseFamilyNames(fontFamilyNameTokenData: cssTree.Value, fontFamilyNames: string[]): void {
 	let nextToken = fontFamilyNameTokenData.children.head;
 	while (nextToken) {
 		if (nextToken.data.type == "Identifier") {
@@ -768,20 +804,20 @@ function parseFamilyNames(fontFamilyNameTokenData: any, fontFamilyNames: string[
 			fontFamilyNames.push(helper.normalizeFontFamily(familyName));
 			nextToken = nextIdentifierToken;
 		} else if (nextToken.data.type == "Function" && nextToken.data.name == "var" && nextToken.data.children) {
-			const varName = nextToken.data.children.head.data.name;
+			const varName = (nextToken.data.children.head.data as cssTree.Identifier).name;
 			fontFamilyNames.push("var(" + varName + ")");
 			let nextValueToken = nextToken.data.children.head.next;
 			while (nextValueToken && nextValueToken.data.type == "Operator" && nextValueToken.data.value == ",") {
 				nextValueToken = nextValueToken.next;
 			}
-			const fallbackToken = nextValueToken;
+			const fallbackToken: cssTree.ListItem<CssNodeProbe> = nextValueToken;
 			if (fallbackToken) {
 				if (fallbackToken.data.children) {
-					parseFamilyNames(fallbackToken.data, fontFamilyNames);
+					parseFamilyNames(fallbackToken.data as cssTree.Value, fontFamilyNames);
 				} else {
 					// the fallback of a var() is parsed as a single raw token, so it still has to
 					// be split into the list of families it may hold
-					splitFamilyNames(String(fallbackToken.data.value)).forEach(familyName => fontFamilyNames.push(familyName));
+					splitFamilyNames(String((fallbackToken.data as cssTree.Raw).value)).forEach(familyName => fontFamilyNames.push(familyName));
 				}
 			}
 			nextToken = nextToken.next;
@@ -798,7 +834,7 @@ function parseFamilyNames(fontFamilyNameTokenData: any, fontFamilyNames: string[
 }
 
 // oxlint-disable-next-line oxc/only-used-in-recursion -- doc is only passed down
-function getRulesTextContent(doc: any, cssRules: any, workStylesheet: HTMLStyleElement, content: string): string {
+function getRulesTextContent(doc: Document, cssRules: cssTree.List<cssTree.CssNode>, workStylesheet: HTMLStyleElement, content: string): string {
 	cssRules.forEach(ruleData => {
 		const children = getNestedChildren(ruleData);
 		if (children) {
@@ -809,7 +845,7 @@ function getRulesTextContent(doc: any, cssRules: any, workStylesheet: HTMLStyleE
 	return content;
 }
 
-function getDeclarationsTextContent(declarations: any, workStylesheet: HTMLStyleElement, content: string): string {
+function getDeclarationsTextContent(declarations: cssTree.List<cssTree.CssNode>, workStylesheet: HTMLStyleElement, content: string): string {
 	const contentText = getDeclarationUnescapedValue(declarations, "content", workStylesheet);
 	const quotesText = getDeclarationUnescapedValue(declarations, "quotes", workStylesheet);
 	if (!content.includes(contentText)) {
@@ -821,7 +857,7 @@ function getDeclarationsTextContent(declarations: any, workStylesheet: HTMLStyle
 	return content;
 }
 
-function getDeclarationUnescapedValue(declarations: any, property: string, workStylesheet: HTMLStyleElement): string {
+function getDeclarationUnescapedValue(declarations: cssTree.List<cssTree.CssNode>, property: string, workStylesheet: HTMLStyleElement): string {
 	const rawValue = getDeclarationText(declarations, property) || "";
 	if (rawValue) {
 		workStylesheet.textContent = "tmp { content:\"" + rawValue + "\"}";
@@ -861,7 +897,7 @@ function testUnicodeRange(docCharCodes: number[], unicodeRange: string): boolean
 	return true;
 }
 
-function getLaterUnicodeRanges(declaredFonts: any[], ruleData: any): string[] {
+function getLaterUnicodeRanges(declaredFonts: DeclaredFont[], ruleData: cssTree.Atrule): string[] {
 	const index = declaredFonts.findIndex(fontInfo => fontInfo.ruleData == ruleData);
 	if (index == -1) {
 		return [];
