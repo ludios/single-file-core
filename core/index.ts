@@ -1624,13 +1624,6 @@ class Processor {
 						if (shadowRootData.serializable) {
 							templateElement.setAttribute(SHADOWROOT_SERIALIZABLE, shadowRootData.serializable);
 						}
-						if (shadowRootData.adoptedStyleSheets && shadowRootData.adoptedStyleSheets.length) {
-							shadowRootData.adoptedStyleSheets.forEach(stylesheetContent => {
-								const styleElement = doc.createElement("style");
-								styleElement.textContent = stylesheetContent;
-								templateElement.appendChild(styleElement);
-							});
-						}
 						const shadowDoc = util.parseDocContent(shadowRootData.content);
 						if (shadowDoc.head) {
 							const metaCharset = shadowDoc.head.querySelector("meta[charset]");
@@ -1641,6 +1634,13 @@ class Processor {
 						}
 						if (shadowDoc.body) {
 							shadowDoc.body.childNodes.forEach(node => templateElement.appendChild(shadowDoc.importNode(node, true)));
+						}
+						if (shadowRootData.adoptedStyleSheets && shadowRootData.adoptedStyleSheets.length) {
+							shadowRootData.adoptedStyleSheets.forEach(stylesheetContent => {
+								const styleElement = doc.createElement("style");
+								styleElement.textContent = stylesheetContent;
+								templateElement.appendChild(styleElement);
+							});
 						}
 						util.fixInvalidNesting(doc, true, { rootElement: templateElement, recreateOnly: true });
 						removeInsertedParagraphs(templateElement);

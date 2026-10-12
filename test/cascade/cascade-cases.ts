@@ -93,7 +93,7 @@ const shadow: Case[] = [
 	{ name: "SH-revert-layer-to-host revert-layer from the outer tree lands on :host", html: page("#h{color:red;color:revert-layer}", SHADOW("<div id=\"h\"></div>", ":host{color:green}", "s")) },
 	{ name: "SH-part-revert-layer falls back to the inner tree's rule", html: page("#h::part(p){color:revert-layer}", SHADOW("<div id=\"h\"></div>", "span{color:green}", "<span part=\"p\">t</span>")) },
 	{ name: "SH-part-revert reverts past the inner tree too", html: page("#h::part(p){color:revert}", SHADOW("<div id=\"h\"></div>", "span{color:red}", "<span part=\"p\">t</span>")) },
-	{ name: "SH-adopted-after an adopted sheet comes after the tree's style elements", html: page("", SHADOW("<div id=\"h\"></div>", "span{color:red}", "<span id=\"t\">t</span>") + "<script>const sheet = new CSSStyleSheet(); sheet.replaceSync(\"span{color:green}\"); document.getElementById(\"h\").shadowRoot.adoptedStyleSheets = [sheet];</script>"), known: "a shadow root's adopted stylesheets are written before its own style elements, the reverse of their cascade order (review finding F11)" }
+	{ name: "SH-adopted-after an adopted sheet comes after the tree's style elements", html: page("", SHADOW("<div id=\"h\"></div>", "span{color:red}", "<span id=\"t\">t</span>") + "<script>const sheet = new CSSStyleSheet(); sheet.replaceSync(\"span{color:green}\"); document.getElementById(\"h\").shadowRoot.adoptedStyleSheets = [sheet];</script>") }
 ];
 
 const nesting: Case[] = [
