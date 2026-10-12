@@ -25,7 +25,7 @@
 
 import * as cssTree from "./../vendor/css-tree.js";
 import type { MediaQueryAnyNode, MediaQueryContainer } from "./../vendor/css-media-query-parser.js";
-import type { CssNodeProbe } from "./../core/types.ts";
+import type { CssNodeProbe, Stylesheets } from "./../core/types.ts";
 import { flatten } from "./../core/helper.ts";
 import { getNestedChildren } from "./css-nested-rules.ts";
 import {
@@ -49,7 +49,7 @@ export {
 	process
 };
 
-function process(stylesheets: Map<any, any>, { keepPrintStyleSheets }: { keepPrintStyleSheets?: boolean } = {}): { processed: number, discarded: number } {
+function process(stylesheets: Stylesheets, { keepPrintStyleSheets }: { keepPrintStyleSheets?: boolean } = {}): { processed: number, discarded: number } {
 	const stats = { processed: 0, discarded: 0 };
 	stylesheets.forEach((stylesheetInfo, key) => {
 		if (stylesheetInfo.stylesheet) {

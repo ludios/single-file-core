@@ -29,6 +29,17 @@ import {
 } from "./constants.ts";
 import type { CaptureOptions } from "./types.ts";
 
+// The saved URL, info and date a saved page's SingleFile comment records.
+interface InfobarData {
+	saveUrl: string;
+	infobarContent?: string;
+	saveDate?: string;
+}
+
+// What appendInfobar shows and how: a capture's options, or a saved page's InfobarData with the
+// display settings added, whose date is then the comment's text.
+type InfobarOptions = Omit<CaptureOptions, "saveDate"> & { saveDate?: Date | string };
+
 const INFOBAR_TAGNAME = "single-file-infobar";
 const INFOBAR_STYLES = `
 .infobar,
@@ -223,8 +234,9 @@ const INFOBAR_ANIMATIONS_STYLES = `
 `;
 
 export { displayIcon, appendInfobar, refreshInfobarInfo, extractInfobarData, INFOBAR_TAGNAME };
+export type { InfobarData, InfobarOptions };
 
-function appendInfobar(doc: Document, options: CaptureOptions, useShadowRoot?: boolean): void {
+function appendInfobar(doc: Document, options: InfobarOptions, useShadowRoot?: boolean): void {
 	if (!doc.querySelector(INFOBAR_TAGNAME)) {
 		let infoData;
 		if (options.infobarContent) {
@@ -317,7 +329,7 @@ function appendInfobar(doc: Document, options: CaptureOptions, useShadowRoot?: b
 	}
 }
 
-function extractInfobarData(doc, signature = SINGLE_FILE_SIGNATURE) {
+function extractInfobarData(doc: Document, signature = SINGLE_FILE_SIGNATURE): InfobarData {
 	const result = doc.evaluate("//comment()", doc, null, XPathResult.FIRST_ORDERED_NODE_TYPE, null);
 	let singleFileComment = result && result.singleNodeValue;
 	if (singleFileComment && singleFileComment.nodeType == Node.COMMENT_NODE && singleFileComment.textContent.includes(signature)) {
@@ -345,7 +357,7 @@ function extractInfobarData(doc, signature = SINGLE_FILE_SIGNATURE) {
 	}
 }
 
-function refreshInfobarInfo(doc, { saveUrl, infobarContent, saveDate }) {
+function refreshInfobarInfo(doc, { saveUrl, infobarContent, saveDate }: Pick<InfobarOptions, "saveUrl" | "infobarContent" | "saveDate">) {
 	if (saveUrl) {
 		const infobarElement = doc.querySelector("single-file-infobar");
 		const shadowRootFragment = infobarElement.shadowRoot;
@@ -358,7 +370,7 @@ function refreshInfobarInfo(doc, { saveUrl, infobarContent, saveDate }) {
 }
 
 function displayIcon(doc: Document, useShadowRoot?: boolean, options: CaptureOptions = {}): void {
-	const infoData: any = extractInfobarData(doc);
+	const infoData: InfobarOptions = extractInfobarData(doc);
 	if (infoData && infoData.saveUrl) {
 		infoData.openInfobar = options.openInfobar;
 		infoData.animateInfobar = options.animateInfobar;

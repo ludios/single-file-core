@@ -25,6 +25,7 @@
 /* global document */
 
 import { appendInfobar, refreshInfobarInfo, extractInfobarData } from "./core/infobar.ts";
+import type { InfobarOptions } from "./core/infobar.ts";
 import type { CaptureOptions } from "./core/types.ts";
 
 (() => {
@@ -57,7 +58,7 @@ import type { CaptureOptions } from "./core/types.ts";
 
 	async function displayIcon(): Promise<void> {
 		let options: CaptureOptions = { displayInfobar: true, animateInfobar: true };
-		const infoData: any = extractInfobarData(document);
+		const infoData: InfobarOptions = extractInfobarData(document);
 		if (infoData && infoData.saveUrl) {
 			if (browser && browser.runtime && browser.runtime.sendMessage) {
 				try {

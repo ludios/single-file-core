@@ -50,7 +50,7 @@ export type {
 	Runner
 };
 
-function getClass(...args: any[]): typeof SingleFileClass {
+function getClass(...args: [Util]): typeof SingleFileClass {
 	[util] = args;
 	return SingleFileClass;
 }
@@ -140,7 +140,14 @@ const REPLACE_DATA_STAGE = 1;
 const REPLACE_DOCS_STAGE = 2;
 const POST_PROCESS_STAGE = 3;
 const FINALIZE_STAGE = 4;
-const STAGES = [{
+// The names of the Processor methods a stage can run.
+type ProcessorAction = { [K in keyof Processor]: Processor[K] extends () => unknown ? K : never }[keyof Processor];
+// A Processor method a stage runs, when the named option is on, or off for a name starting with "!".
+interface Task {
+	option?: string;
+	action: ProcessorAction;
+}
+const STAGES: { sequential: Task[], parallel?: Task[] }[] = [{
 	sequential: [
 		{ action: "preProcessPage" },
 		{ option: "loadDeferredContentKeepZoomLevel", action: "resetZoomLevel" },
@@ -386,7 +393,7 @@ class Runner {
 		return parallelTasksPromise;
 	}
 
-	executeTask(task: { option?: string; action: string }): any {
+	executeTask(task: Task): ReturnType<Processor[ProcessorAction]> {
 		if (!task.option || (task.option.startsWith("!") ? !this.options[task.option.substring(1)] : this.options[task.option])) {
 			return this.processor[task.action]();
 		}
@@ -1739,7 +1746,7 @@ class Processor {
 		}));
 	}
 
-	async processStyleAttributes(): Promise<any[]> {
+	async processStyleAttributes(): Promise<void[]> {
 		return Promise.all([...this.styles].map(([, stylesheet]) =>
 			this.processorHelper.processStyle(stylesheet, this.options, this.resources, this.batchRequest)
 		));
@@ -2129,7 +2136,7 @@ function nameAssignedElements(hostElement: Element): Map<string, number[]> {
 
 // the adopted stylesheets of a document or of a shadow root without those of Dark Reader. An entry
 // is what the page gave replace() or replaceSync(), so not always a string
-function removeDarkReaderStylesheets(stylesheets: any[]): any[] {
+function removeDarkReaderStylesheets(stylesheets: string[]): string[] {
 	return stylesheets && stylesheets.filter(cssText => typeof cssText != "string" || !cssText.startsWith(util.DARK_READER_STYLESHEET_MARKER));
 }
 
@@ -2214,11 +2221,11 @@ function testValidURL(resourceURL: string): RegExpMatchArray {
 	return testValidPath(resourceURL) && (resourceURL.match(HTTP_URI_PREFIX) || resourceURL.match(FILE_URI_PREFIX) || resourceURL.startsWith(BLOB_URI_PREFIX)) && resourceURL.match(NOT_EMPTY_URL);
 }
 
-function log(...args: any[]): void {
+function log(...args: unknown[]): void {
 	console.log("S-File <core>   ", ...args); // eslint-disable-line no-console
 }
 
-function warn(...args: any[]): void {
+function warn(...args: unknown[]): void {
 	console.warn("S-File <core>   ", ...args); // eslint-disable-line no-console
 }
 

@@ -42,7 +42,7 @@ const helper = {
 	appendInfobar(doc: Document, options: CaptureOptions, useShadowRoot?: boolean): void {
 		return infobar.appendInfobar(doc, options, useShadowRoot);
 	},
-	extractInfobarData(doc: Document): any {
+	extractInfobarData(doc: Document): infobar.InfobarData {
 		return infobar.extractInfobarData(doc);
 	},
 	displayIcon(doc: Document, useShadowRoot?: boolean, options: CaptureOptions = {}): void {

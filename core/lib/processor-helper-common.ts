@@ -34,7 +34,7 @@ import {
 import { serialize as serializeSrcset } from "./../../vendor/html-srcset-parser.js";
 import { getNestedChildren } from "./../../modules/css-nested-rules.ts";
 import { decodeName } from "./../../modules/css-identifier.ts";
-import type { Atrule, CssNode, Declaration, DeclarationList, FunctionNode, List, ListItem, Url } from "./../../vendor/css-tree.js";
+import type { Atrule, CssNode, Declaration, DeclarationList, FunctionNode, List, ListItem, StyleSheet, Url, Value } from "./../../vendor/css-tree.js";
 import type { SrcsetCandidate } from "./../../vendor/html-srcset-parser.js";
 import type { AdditionalPageData, BinaryResource, CanvasInfo, CaptureOptions, CssNodeProbe, FrameData, PageData, Resources, StylesheetInfo, StylesheetReferrer, Stylesheets } from "./../types.ts";
 import type { FetchResponse, Util } from "./../util.ts";
@@ -456,8 +456,10 @@ abstract class ProcessorHelperCommon {
 	// parsed value is regenerated with that whitespace collapsed. A value holding a url() is parsed
 	// still, so that its resource is embedded, and so is the fallback of a var(), which css-tree also
 	// leaves raw without the parseCustomProperty option.
-	parseStylesheet(content: string, context = "stylesheet"): any {
-		const stylesheet = cssTree.parse(content, { context });
+	parseStylesheet(content: string): StyleSheet;
+	parseStylesheet(content: string, context: "declarationList"): DeclarationList;
+	parseStylesheet(content: string, context = "stylesheet"): StyleSheet | DeclarationList {
+		const stylesheet = cssTree.parse(content, { context }) as StyleSheet | DeclarationList;
 		cssTree.walk(stylesheet, {
 			visit: "Raw",
 			enter(node, item, list) {
@@ -510,21 +512,22 @@ abstract class ProcessorHelperCommon {
 	// an import or a namespace, and any other rule the browser accepts, ends the run, while comments,
 	// an ignored import or namespace, and a rule the browser drops (an unknown at-rule, an invalid
 	// selector, a @namespace without a namespace) count for nothing.
-	removeIgnoredPreludeRules(stylesheet: any): void {
+	removeIgnoredPreludeRules(stylesheet: StyleSheet): void {
 		const honoredRules = new Set();
 		let importAllowed = true, namespaceAllowed = true, layerStatementAllowed = true;
 		for (let item = stylesheet.children.head; item && namespaceAllowed; item = item.next) {
 			const node = item.data;
-			const name = node.type == "Atrule" && decodeName(node.name);
+			const atrule = node.type == "Atrule" ? node : null;
+			const name = atrule && decodeName(atrule.name);
 			if (name == "import" || name == "namespace") {
-				if (name == "import" ? importAllowed : hasNamespaceName(node)) {
+				if (name == "import" ? importAllowed : hasNamespaceName(atrule)) {
 					honoredRules.add(node);
 					layerStatementAllowed = false;
 					if (name == "namespace") {
 						importAllowed = false;
 					}
 				}
-			} else if (!(SKIPPED_TOP_LEVEL_NODE_TYPES.has(node.type) || name == "charset" || (name == "layer" && !node.block && layerStatementAllowed)) && isAcceptedRule(node)) {
+			} else if (!(SKIPPED_TOP_LEVEL_NODE_TYPES.has(node.type) || name == "charset" || (name == "layer" && !atrule.block && layerStatementAllowed)) && isAcceptedRule(node)) {
 				importAllowed = namespaceAllowed = false;
 			}
 		}
@@ -877,13 +880,13 @@ function getUrlFunctions(declarationList: CssNode): Url[] {
 
 // Whether a @namespace rule names a namespace, as `@namespace x url(…)` and `@namespace "…"` do and
 // a bare `@namespace x;`, which the browser drops, does not.
-function hasNamespaceName(node: any): boolean {
-	return Boolean(node.prelude && node.prelude.children && node.prelude.children.some(child => child.type == "Url" || child.type == "String"));
+function hasNamespaceName(node: Atrule): boolean {
+	return Boolean(node.prelude && node.prelude.type == "AtrulePrelude" && node.prelude.children.some(child => child.type == "Url" || child.type == "String"));
 }
 
 // Whether the browser accepts a top-level rule, as far as can be told: a style rule whose every
 // selector CSS.supports takes (all of them where there is no CSS.supports), or an at-rule it knows.
-function isAcceptedRule(node: any): boolean {
+function isAcceptedRule(node: CssNode): boolean {
 	if (node.type == "Rule") {
 		const supports = globalThis.CSS && globalThis.CSS.supports;
 		return node.prelude.type != "Raw" && (!supports || !node.prelude.children.some(selector => !globalThis.CSS.supports("selector(" + cssTree.generate(selector) + ")")));
@@ -893,7 +896,7 @@ function isAcceptedRule(node: any): boolean {
 
 // Returns the Value node of a declaration value, its var() fallbacks parsed too, or null when
 // css-tree cannot parse it.
-function parseValue(text: string): any {
+function parseValue(text: string): Value | null {
 	try {
 		return cssTree.parse(text, { context: "value", parseCustomProperty: true });
 	} catch {
