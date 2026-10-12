@@ -831,10 +831,13 @@ function isCompressibleContentType(contentType: string): boolean {
 	return Boolean(contentType) && (contentType.startsWith(TEXT_CONTENT_TYPE_PREFIX) || COMPRESSIBLE_CONTENT_TYPES.includes(contentType));
 }
 
+// pasted into self-extracting pages by inlineFunction, so it has no types: inlineFunction deletes
+// the @ts-expect-error lines along with the other line comments
 async function getContent() {
 	const BASE64_TABLE = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 	const DATA_IDENTIFIER = "sfz-data";
 	const WRAPPER_TAG_NAMES = ["script", "style", "noframes", "noembed", "iframe", "xmp", "svg", "plaintext"];
+	// @ts-expect-error
 	const { Blob, XMLHttpRequest, NodeFilter, document, zip, location } = globalThis;
 	const characterMap = new Map([
 		[65533, 0], [8364, 128], [8218, 130], [402, 131], [8222, 132], [8230, 133], [8224, 134], [8225, 135], [710, 136], [8240, 137],
@@ -857,11 +860,13 @@ async function getContent() {
 				await waitForDocumentReady(document);
 				document.body.querySelectorAll("meta, style").forEach(element => document.head.appendChild(element));
 				const pageData = extractPageData();
+				// @ts-expect-error
 				displayMessage("sfz-wait-message", 2);
 				resolve(pageData);
 			} catch (error) {
 				// eslint-disable-next-line no-console
 				console.error(error);
+				// @ts-expect-error
 				displayMessage("sfz-error-message", 2);
 				reject(error);
 			}
@@ -909,8 +914,10 @@ async function getContent() {
 	function waitForDocumentReady(document) {
 		return new Promise(resolve => {
 			if (document.readyState === "complete" || document.readyState === "interactive") {
+				// @ts-expect-error
 				resolve();
 			} else {
+				// @ts-expect-error
 				document.addEventListener("DOMContentLoaded", () => resolve());
 			}
 		});
@@ -920,8 +927,11 @@ async function getContent() {
 		const element = document.getElementById(elementId);
 		if (element) {
 			Array.from(document.body.childNodes).forEach(node => {
+				// @ts-expect-error
 				if (node.id != elementId) {
+					// @ts-expect-error
 					if (node.id == "sfz-wait-message" || node.id == "sfz-error-message") {
+						// @ts-expect-error
 						node.hidden = true;
 					} else if (!keepContent) {
 						node.remove();
@@ -944,7 +954,9 @@ async function getContent() {
 			if (!candidates.length) {
 				const walker = document.createTreeWalker(document, NodeFilter.SHOW_COMMENT);
 				while (walker.nextNode()) {
+					// @ts-expect-error
 					if (walker.currentNode.data.startsWith(DATA_IDENTIFIER)) {
+						// @ts-expect-error
 						candidates.push(walker.currentNode);
 					}
 				}
