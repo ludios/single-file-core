@@ -480,15 +480,17 @@ const SLOT_NAME_SEPARATOR = "-";
 // stylesheet, a meta element naming its instance, data-darkreader-* attributes, --darkreader-*
 // custom properties in style attributes, and after each adopted stylesheet one of its own, which
 // opens with a rule naming it. The page's own stylesheets are left as they are, so dropping all of
-// it saves the page as it is without the extension. What it edits in place, the content of a
-// theme-color meta, it keeps in a data-darkreader-original-* attribute, from which it is put back.
+// it saves the page as it is without the extension. One thing it edits in place, the content of a
+// theme-color meta: the fork beside this repository records the content it found in an attribute,
+// from which it is put back, while Dark Reader's own builds keep it only in memory, so that the
+// dark value is saved. The class of a WP Dark Mode page it switches off is not put back either.
 // A site's own dark mode built on the Dark Reader library adds the same and goes the same way; the
 // lock meta a site writes to opt out of the theme is the site's own and stays. Each element of the
 // theme has a second class or an id, and only those are matched, so an element a page names
 // "darkreader" itself stays too.
 const DARK_READER_ELEMENTS_SELECTOR = ".darkreader[class*=\"darkreader-\"], #dark-reader-style, #dark-reader-svg, meta[name=darkreader]";
 const DARK_READER_ATTRIBUTE_PREFIX = "data-darkreader-";
-const DARK_READER_ORIGINAL_ATTRIBUTE_PREFIX = DARK_READER_ATTRIBUTE_PREFIX + "original-";
+const DARK_READER_ORIGINAL_CONTENT_ATTRIBUTE = DARK_READER_ATTRIBUTE_PREFIX + "original-content";
 const DARK_READER_PROPERTY_PREFIX = "--darkreader-";
 const SCRIPT_OPTIONS = "data-single-file-options";
 const JAVASCRIPT_URI_PROTOCOL = "javascript:";
@@ -1674,11 +1676,9 @@ class Processor {
 		const darkReaderElements = this.doc.querySelectorAll(DARK_READER_ELEMENTS_SELECTOR);
 		if (darkReaderElements.length) {
 			darkReaderElements.forEach(element => element.remove());
+			this.doc.querySelectorAll("meta[name=theme-color][" + DARK_READER_ORIGINAL_CONTENT_ATTRIBUTE + "]").forEach(metaElement => metaElement.setAttribute("content", metaElement.getAttribute(DARK_READER_ORIGINAL_CONTENT_ATTRIBUTE)));
 			this.doc.querySelectorAll("*").forEach(element => {
 				element.getAttributeNames().forEach(name => {
-					if (name.startsWith(DARK_READER_ORIGINAL_ATTRIBUTE_PREFIX)) {
-						element.setAttribute(name.substring(DARK_READER_ORIGINAL_ATTRIBUTE_PREFIX.length), element.getAttribute(name));
-					}
 					if (name.startsWith(DARK_READER_ATTRIBUTE_PREFIX)) {
 						element.removeAttribute(name);
 					}

@@ -13,10 +13,11 @@ const SHADOW_ROOT = helper.SHADOW_ROOT_ATTRIBUTE_NAME;
 // element naming its instance, data-darkreader-* attributes on the root and on elements with inline
 // styles, --darkreader-* custom properties in their style attributes, in filter mode an SVG filter,
 // and an adopted stylesheet of its own after each one of the page, opening with a rule naming it,
-// as does the one it adopts for a PDF. The one thing it edits in place, the content of the
-// theme-color meta, it keeps in a data-darkreader-original-* attribute. A frame gets all of it again
-// from its own Dark Reader. The lock meta is what a site writes to opt out of the theme, so it is
-// the site's own, as is an element the page names "darkreader".
+// as does the one it adopts in the shadow root of a PDF viewer. The one thing it edits in place, the
+// content of the theme-color meta, the fork beside this repository keeps in a data-darkreader-*
+// attribute. A frame gets all of it again from its own Dark Reader. The lock meta is what a site
+// writes to opt out of the theme, so it is the site's own, as is an element the page names
+// "darkreader". Each piece of the theme has a color of its own, so that each check tells its own.
 const DARK_READER_ADOPTED = "#__darkreader__adoptedOverride { }\np { color: #ff6a6a; }\n";
 const DARK_READER_PDF_ADOPTED = "#__darkreader__pdf { }\n[type=\"application/pdf\"] { filter: invert(1) contrast(0.9); }\n";
 const PAGE_ADOPTED = "p { font-weight: bold; }\n";
@@ -28,7 +29,7 @@ stylesheets[3] = "div { background-color: #181a1b; }";
 const page = `<!DOCTYPE html><html data-darkreader-mode="dynamic" data-darkreader-scheme="dark"><head>
 <meta name="darkreader" content="7a1f">
 <meta name="darkreader-lock">
-<meta name="theme-color" content="#181a1b" data-darkreader-original-content="#ffffff">
+<meta name="theme-color" content="#0b0c0d" data-darkreader-original-content="#ffffff">
 <style class="darkreader darkreader--fallback" media="screen">html, body { background-color: #181a1b !important; }</style>
 <style>p { color: red; }</style>
 <style class="darkreader darkreader--sync" media="screen" ${STYLESHEET}="2"></style>
@@ -42,13 +43,13 @@ const page = `<!DOCTYPE html><html data-darkreader-mode="dynamic" data-darkreade
 <iframe ${WIN_ID_ATTRIBUTE_NAME}="0.1"></iframe>
 <div class="darkreader darkreader-style-container" style="display: none;"><style class="darkreader darkreader--sync" media="screen" ${STYLESHEET}="3"></style></div>
 </body></html>`;
-const framePage = `<!DOCTYPE html><html data-darkreader-mode="dynamic"><head><meta name="darkreader" content="7a1f"><style class="darkreader darkreader--fallback" media="screen">html { background-color: #181a1b !important; }</style></head><body><p style="color: red; --darkreader-inline-color: #ff6a6a;" data-darkreader-inline-color="">frame</p></body></html>`;
+const framePage = `<!DOCTYPE html><html data-darkreader-mode="dynamic"><head><meta name="darkreader" content="7a1f"><style class="darkreader darkreader--fallback" media="screen">html { background-color: #202324 !important; }</style></head><body><p style="color: red; --darkreader-inline-color: #ff6a6a;" data-darkreader-inline-color="">frame</p></body></html>`;
 const options = {
 	url: PAGE_URL,
 	content: page,
 	stylesheets,
-	adoptedStyleSheets: [DARK_READER_ADOPTED, PAGE_ADOPTED, DARK_READER_PDF_ADOPTED],
-	shadowRoots: [{ mode: "open", content: "<b>shadow</b>", adoptedStyleSheets: [DARK_READER_SHADOW_ADOPTED, undefined, PAGE_SHADOW_ADOPTED] }],
+	adoptedStyleSheets: [DARK_READER_ADOPTED, PAGE_ADOPTED],
+	shadowRoots: [{ mode: "open", content: "<b>shadow</b>", adoptedStyleSheets: [DARK_READER_SHADOW_ADOPTED, undefined, PAGE_SHADOW_ADOPTED, DARK_READER_PDF_ADOPTED] }],
 	frames: [{ ...frameData("0.1", FRAME_URL, framePage), adoptedStyleSheets: [DARK_READER_ADOPTED] }]
 };
 
@@ -67,15 +68,16 @@ let failed = false;
 	check("the page's stylesheet stays", /p\s*{\s*color:\s*red;?\s*}/.test(content), true);
 	check("the page's adopted stylesheet stays", /font-weight:\s*bold/.test(content), true);
 	check("the theme's adopted stylesheet goes", content.includes("#ff6a6a"), false);
-	check("the theme's PDF stylesheet goes", content.includes("invert(1)"), false);
-	check("the content the theme edited in place is put back", content.includes("<meta name=\"theme-color\" content=\"#ffffff\">"), true);
+	check("the content the theme edited in place is put back", content.includes("<meta name=\"theme-color\" content=\"#ffffff\">") && !content.includes("#0b0c0d"), true);
 	check("the page's shadow adopted stylesheet stays", /font-style:\s*italic/.test(content), true);
 	check("the theme's shadow adopted stylesheet goes", content.includes("#8ab4f8"), false);
+	check("the theme's PDF stylesheet goes", content.includes("invert(1)"), false);
 	check("the theme's stylesheet of the page's stylesheet goes", content.includes("#181a1b"), false);
 	check("an inline style keeps the page's declarations", /<p style="?color:\s?red;?"?>/.test(content), true);
 	check("a declaration whose value holds a semicolon goes whole", content.includes("base64"), false);
 	check("a style attribute the theme alone filled goes", /<rect fill="#fff">/.test(content), true);
 	check("the frame keeps its content", content.includes("frame</p>"), true);
+	check("the frame's theme goes", content.includes("#202324"), false);
 }
 
 // With the option off, the theme is saved as seen, the way every other extension's additions are.
@@ -84,8 +86,8 @@ let failed = false;
 	check("off: the theme's elements stay", content.includes("darkreader--sync"), true);
 	check("off: the theme's inline declarations stay", content.includes("--darkreader-inline-color"), true);
 	check("off: the theme's adopted stylesheets stay", content.includes("#__darkreader__adoptedOverride"), true);
-	check("off: the frame's theme stays", content.includes("#181a1b"), true);
-	check("off: the content the theme edited stays edited", content.includes("content=\"#181a1b\" data-darkreader-original-content=\"#ffffff\""), true);
+	check("off: the frame's theme stays", content.includes("#202324"), true);
+	check("off: the content the theme edited stays edited", content.includes("content=\"#0b0c0d\" data-darkreader-original-content=\"#ffffff\""), true);
 }
 
 // The live page is measured with the theme's stylesheets switched off, so that what is read from
