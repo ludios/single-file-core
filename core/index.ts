@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 /*
  * Copyright 2010-2022 Gildas Lormeau
  * contact : gildas.lormeau <at> gmail.com
@@ -39,18 +40,23 @@ export {
 	getClass
 };
 
-function getClass(...args) {
+function getClass(...args: any[]): typeof SingleFileClass {
 	[util] = args;
 	return SingleFileClass;
 }
 
 class SingleFileClass {
-	constructor(options) {
+	declare options: any;
+	declare processorHelper: any;
+	declare runner: Runner;
+	declare cancelled: boolean;
+
+	constructor(options: any) {
 		this.options = options;
 		const ProcessorHelper = getProcessorHelperClass(options, util);
 		this.processorHelper = new ProcessorHelper();
 	}
-	async run() {
+	async run(): Promise<void> {
 		const waitForUserScript = globalThis[util.WAIT_FOR_USERSCRIPT_PROPERTY_NAME];
 		if (this.options.userScriptEnabled && waitForUserScript) {
 			await waitForUserScript(util.ON_BEFORE_CAPTURE_EVENT_NAME, this.options);
@@ -63,13 +69,13 @@ class SingleFileClass {
 		}
 		await this.runner.run();
 	}
-	cancel() {
+	cancel(): void {
 		this.cancelled = true;
 		if (this.runner) {
 			this.runner.cancel();
 		}
 	}
-	getPageData() {
+	getPageData(): Promise<any> {
 		return this.runner.getPageData();
 	}
 }
@@ -87,7 +93,7 @@ const STAGE_STARTED = "stage-started";
 const STAGE_ENDED = "stage-ended";
 
 class ProgressEvent {
-	constructor(type, detail) {
+	constructor(type: string, detail: any) {
 		return { type, detail, PAGE_LOADING, PAGE_LOADED, RESOURCES_INITIALIZING, RESOURCES_INITIALIZED, RESOURCE_LOADED, PAGE_ENDED, STAGE_STARTED, STAGE_ENDED };
 	}
 }
@@ -174,7 +180,17 @@ const STAGES = [{
 }];
 
 class Runner {
-	constructor(options, processorHelper, root) {
+	declare root: boolean;
+	declare options: any;
+	declare batchRequest: BatchRequest;
+	declare processor: Processor;
+	declare markedElements: any[];
+	declare invalidElements: Map<any, any>;
+	declare onprogress: (event: any) => Promise<void> | void;
+	declare pendingPromises: Promise<unknown>;
+	declare cancelled: boolean;
+
+	constructor(options: any, processorHelper: any, root?: boolean) {
 		const rootDocDefined = root && options.doc;
 		this.root = root;
 		this.options = options;
@@ -221,13 +237,13 @@ class Runner {
 		this.onprogress = options.onprogress || (() => { });
 	}
 
-	async loadPage() {
+	async loadPage(): Promise<void> {
 		await this.onprogress(new ProgressEvent(PAGE_LOADING, { pageURL: this.options.url, frame: !this.root, options: this.options, }));
 		await this.processor.loadPage(this.options.content);
 		await this.onprogress(new ProgressEvent(PAGE_LOADED, { pageURL: this.options.url, frame: !this.root, options: this.options }));
 	}
 
-	async initialize() {
+	async initialize(): Promise<void> {
 		await this.onprogress(new ProgressEvent(RESOURCES_INITIALIZING, { pageURL: this.options.url, options: this.options }));
 		await this.executeStage(RESOLVE_URLS_STAGE);
 		this.pendingPromises = this.executeStage(REPLACE_DATA_STAGE);
@@ -237,7 +253,7 @@ class Runner {
 		}
 	}
 
-	cancel() {
+	cancel(): void {
 		this.cancelled = true;
 		this.batchRequest.cancel();
 		if (this.root) {
@@ -246,16 +262,16 @@ class Runner {
 			}
 		}
 
-		function cancelRunner(resourceData) {
+		function cancelRunner(resourceData: any): void {
 			if (resourceData.runner) {
 				resourceData.runner.cancel();
 			}
 		}
 	}
 
-	async run() {
+	async run(): Promise<void> {
 		if (this.root) {
-			this.processor.initialize(this.batchRequest);
+			(this.processor as any).initialize(this.batchRequest);
 			await this.onprogress(new ProgressEvent(RESOURCES_INITIALIZED, { pageURL: this.options.url, max: this.processor.maxResources, options: this.options }));
 		}
 		await this.batchRequest.run(async detail => {
@@ -272,22 +288,22 @@ class Runner {
 		this.processor.finalize();
 	}
 
-	getDocument() {
+	getDocument(): Document {
 		return this.processor.doc;
 	}
 
-	getStyleSheets() {
+	getStyleSheets(): Map<any, any> {
 		return this.processor.stylesheets;
 	}
 
-	async getPageData() {
+	async getPageData(): Promise<any> {
 		if (this.root) {
 			await this.onprogress(new ProgressEvent(PAGE_ENDED, { pageURL: this.options.url, options: this.options }));
 		}
 		return this.processor.getPageData();
 	}
 
-	async executeStage(step) {
+	async executeStage(step: number): Promise<unknown> {
 		if (DEBUG) {
 			log("**** STARTED STAGE", step, "****");
 		}
@@ -332,7 +348,7 @@ class Runner {
 		return parallelTasksPromise;
 	}
 
-	executeTask(task) {
+	executeTask(task: { option?: string; action: string }): any {
 		if (!task.option || ((task.option.startsWith("!") && !this.options[task.option]) || this.options[task.option])) {
 			return this.processor[task.action]();
 		}
@@ -342,13 +358,20 @@ class Runner {
 // ------------
 // BatchRequest
 // ------------
+type RequestCallbacks = { resolve: (value: any) => void; reject: (reason?: any) => void };
+
 class BatchRequest {
+	declare requests: Map<string, RequestCallbacks[]>;
+	declare duplicates: Map<string, RequestCallbacks[]>;
+	declare cancelled: boolean;
+	declare running: boolean;
+
 	constructor() {
 		this.requests = new Map();
 		this.duplicates = new Map();
 	}
 
-	addURL(resourceURL, { asBinary, expectedType, groupDuplicates, baseURI, blockMixedContent, contentType, referrerPolicy, stylesheetURL, stylesheetReferrerPolicy } = {}) {
+	addURL(resourceURL: string, { asBinary, expectedType, groupDuplicates, baseURI, blockMixedContent, contentType, referrerPolicy, stylesheetURL, stylesheetReferrerPolicy }: any = {}): Promise<any> {
 		return new Promise((resolve, reject) => {
 			const requestKey = JSON.stringify([resourceURL, asBinary, expectedType, baseURI, blockMixedContent, contentType, referrerPolicy, stylesheetURL, stylesheetReferrerPolicy]);
 			let resourceRequests = this.requests.get(requestKey);
@@ -375,11 +398,11 @@ class BatchRequest {
 		});
 	}
 
-	getMaxResources() {
+	getMaxResources(): number {
 		return this.requests.size;
 	}
 
-	run(onloadListener, options) {
+	run(onloadListener: (detail: any) => Promise<void>, options: any): Promise<void[]> {
 		this.running = true;
 		const resourceURLs = [...this.requests.keys()];
 		let indexResource = 0;
@@ -426,7 +449,7 @@ class BatchRequest {
 		}));
 	}
 
-	cancel() {
+	cancel(): void {
 		this.cancelled = true;
 		const resourceURLs = [...this.requests.keys()];
 		resourceURLs.forEach(requestKey => {
@@ -462,7 +485,25 @@ const MANIFEST_EXCLUDED_OPTION_NAMES = ["rootDocument", "saveFilenameTemplateDat
 const MANIFEST_STRING_OPTION_NAMES = ["customStylesheet", "filenameTemplate"];
 
 class Processor {
-	constructor(options, processorHelper, batchRequest) {
+	declare options: any;
+	declare processorHelper: any;
+	declare stats: Stats;
+	declare baseURI: string;
+	declare batchRequest: BatchRequest;
+	declare stylesheets: Map<any, any>;
+	declare styles: Map<Element, any>;
+	declare resources: Record<string, Map<any, any>>;
+	declare fontTests: Map<any, any>;
+	declare frameManifests: any[];
+	declare startDate: Date;
+	declare maffMetaDataPromise: Promise<any>;
+	declare maxResources: number;
+	declare doc: Document;
+	declare workStyleElement: HTMLStyleElement;
+	declare onEventAttributeNames: Set<string>;
+	declare charset: string;
+
+	constructor(options: any, processorHelper: any, batchRequest: BatchRequest) {
 		this.options = options;
 		this.processorHelper = processorHelper;
 		this.stats = new Stats(options);
@@ -486,12 +527,12 @@ class Processor {
 		options.manifestEntries = options.manifest ? [] : undefined;
 	}
 
-	registerGeneratedDataURI(dataURI) {
+	registerGeneratedDataURI(dataURI: string): string {
 		this.options.generatedDataURIs.add(dataURI);
 		return dataURI;
 	}
 
-	initialize() {
+	initialize(): void {
 		this.options.saveDate = new Date();
 		this.options.saveUrl = this.options.url;
 		if (this.options.readMaffMetadata) {
@@ -504,7 +545,7 @@ class Processor {
 		this.stats.set("processed", "resources", this.maxResources);
 	}
 
-	async loadPage(pageContent, charset) {
+	async loadPage(pageContent: string, charset?: string): Promise<void> {
 		let content;
 		if (!pageContent || this.options.saveRawPage) {
 			content = await util.getContent(this.baseURI, {
@@ -533,7 +574,7 @@ class Processor {
 				}
 			});
 			if (!charset) {
-				this.doc.querySelectorAll("meta[http-equiv=\"content-type\"]").forEach(element => {
+				this.doc.querySelectorAll<HTMLMetaElement>("meta[http-equiv=\"content-type\"]").forEach(element => {
 					const charsetDeclaration = element.content.split(";")[1];
 					if (charsetDeclaration && !charset) {
 						charset = charsetDeclaration.split("=")[1].trim().toLowerCase();
@@ -550,13 +591,13 @@ class Processor {
 		this.onEventAttributeNames = new Set(getOnEventAttributeNames(this.doc));
 	}
 
-	finalize() {
+	finalize(): void {
 		if (this.workStyleElement.parentNode) {
 			this.workStyleElement.remove();
 		}
 	}
 
-	async getPageData() {
+	async getPageData(): Promise<any> {
 		let commentText;
 		util.postProcessDoc(this.doc);
 		const url = util.parseURL(this.baseURI);
@@ -599,7 +640,7 @@ class Processor {
 			util.appendInfobar(this.doc, this.options);
 		}
 		if (this.options.insertCanonicalLink && this.options.saveUrl.match(HTTP_URI_PREFIX)) {
-			let canonicalLink = this.doc.querySelector("link[rel=canonical]");
+			let canonicalLink = this.doc.querySelector<HTMLLinkElement>("link[rel=canonical]");
 			if (!canonicalLink) {
 				canonicalLink = this.doc.createElement("link");
 				canonicalLink.setAttribute("rel", "canonical");
@@ -676,10 +717,10 @@ class Processor {
 		return pageData;
 	}
 
-	getManifest() {
+	getManifest(): any {
 		const windowId = this.options.windowId || MANIFEST_TOP_WINDOW_ID;
 		const manifestData = this.options.manifestData || {};
-		const frame = {
+		const frame: any = {
 			id: windowId,
 			parent: windowId.includes(WINDOW_ID_SEPARATOR) ? windowId.substring(0, windowId.lastIndexOf(WINDOW_ID_SEPARATOR)) : null,
 			url: this.baseURI
@@ -698,7 +739,7 @@ class Processor {
 		if (!this.options.rootDocument) {
 			return { frames };
 		}
-		const manifest = {
+		const manifest: any = {
 			subject: { url: this.options.saveUrl, finalUrl: manifestData.url || this.baseURI, title: this.doc.title },
 			time: { captureStarted: this.startDate.toISOString(), captureEnded: new Date().toISOString() }
 		};
@@ -713,7 +754,7 @@ class Processor {
 		return manifest;
 	}
 
-	preProcessPage() {
+	preProcessPage(): void {
 		this.doc.querySelectorAll("style[" + util.CUSTOM_STYLESHEET_ATTRIBUTE_NAME + "]").forEach(element => element.removeAttribute(util.CUSTOM_STYLESHEET_ATTRIBUTE_NAME));
 		this.doc.body.querySelectorAll(":not(svg) title, meta, link[href][rel*=\"icon\"]").forEach(element => {
 			if ((this.options.win && element instanceof this.options.win.HTMLElement) || element instanceof globalThis.HTMLElement) {
@@ -721,7 +762,7 @@ class Processor {
 			}
 		});
 		if (this.options.images && !this.options.saveRawPage) {
-			this.doc.querySelectorAll("img[" + util.IMAGE_ATTRIBUTE_NAME + "]").forEach(imgElement => {
+			this.doc.querySelectorAll<HTMLImageElement>("img[" + util.IMAGE_ATTRIBUTE_NAME + "]").forEach(imgElement => {
 				const attributeValue = imgElement.getAttribute(util.IMAGE_ATTRIBUTE_NAME);
 				if (attributeValue) {
 					const imageData = this.options.images[Number(attributeValue)];
@@ -755,7 +796,7 @@ class Processor {
 				}
 			});
 			if (this.options.loadDeferredContent) {
-				this.doc.querySelectorAll("img[data-srcset]").forEach(imgElement => {
+				this.doc.querySelectorAll<HTMLImageElement>("img[data-srcset]").forEach(imgElement => {
 					if (!imgElement.getAttribute("srcset") && imgElement.getAttribute("data-srcset")) {
 						imgElement.setAttribute("srcset", imgElement.dataset.srcset);
 						imgElement.removeAttribute("data-srcset");
@@ -765,7 +806,7 @@ class Processor {
 		}
 	}
 
-	loadOptionsFromPage() {
+	loadOptionsFromPage(): void {
 		const optionsElement = this.doc.body.querySelector("script[type=\"application/json\"][" + SCRIPT_OPTIONS + "]");
 		if (optionsElement) {
 			const options = JSON.parse(optionsElement.textContent);
@@ -775,7 +816,7 @@ class Processor {
 		}
 	}
 
-	saveFilenameTemplateData() {
+	saveFilenameTemplateData(): void {
 		const optionsElement = this.doc.querySelector("script[" + SCRIPT_OPTIONS + "][type=\"application/json\"]");
 		if (!optionsElement) {
 			const optionsElement = this.doc.createElement("script");
@@ -808,7 +849,7 @@ class Processor {
 		}
 	}
 
-	replaceStyleContents() {
+	replaceStyleContents(): void {
 		if (this.options.stylesheets) {
 			this.doc.querySelectorAll("style").forEach((styleElement, styleIndex) => {
 				const attributeValue = styleElement.getAttribute(util.STYLESHEET_ATTRIBUTE_NAME);
@@ -827,13 +868,13 @@ class Processor {
 		}
 	}
 
-	removeUnselectedElements() {
+	removeUnselectedElements(): void {
 		removeUnmarkedElements(this.doc.body);
 		this.doc.body.removeAttribute(util.SELECTED_CONTENT_ATTRIBUTE_NAME);
 
-		function removeUnmarkedElements(element) {
+		function removeUnmarkedElements(element: Element): void {
 			let selectedElementFound = false;
-			Array.from(element.childNodes).forEach(node => {
+			Array.from(element.childNodes).forEach((node: any) => {
 				if (node.nodeType == 1) {
 					const isSelectedElement = node.getAttribute(util.SELECTED_CONTENT_ATTRIBUTE_NAME) == "";
 					selectedElementFound = selectedElementFound || isSelectedElement;
@@ -849,7 +890,7 @@ class Processor {
 			});
 		}
 
-		function removeNode(node) {
+		function removeNode(node: any): void {
 			if ((node.nodeType != 1 || !node.querySelector("svg,style,link")) && canHideNode(node)) {
 				node.remove();
 			} else {
@@ -857,7 +898,7 @@ class Processor {
 			}
 		}
 
-		function hideNode(node) {
+		function hideNode(node: any): void {
 			if (canHideNode(node)) {
 				node.style.setProperty("display", "none", "important");
 				node.removeAttribute("src");
@@ -867,7 +908,7 @@ class Processor {
 			}
 		}
 
-		function canHideNode(node) {
+		function canHideNode(node: any): boolean {
 			if (node.nodeType == 1) {
 				const tagName = node.tagName && node.tagName.toUpperCase();
 				return tagName != "SVG" && tagName != "STYLE" && tagName != "LINK";
@@ -875,7 +916,7 @@ class Processor {
 		}
 	}
 
-	insertVideoPosters() {
+	insertVideoPosters(): void {
 		if (this.options.posters) {
 			this.doc.querySelectorAll("video, video > source").forEach(element => {
 				let videoElement;
@@ -895,7 +936,7 @@ class Processor {
 		}
 	}
 
-	insertVideoLinks() {
+	insertVideoLinks(): void {
 		const LINK_ICON = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABAAgMAAADXB5lNAAABhmlDQ1BJQ0MgcHJvZmlsZQAAKJF9kj1Iw0AYht+mSkUrDnYQcchQnSyIijqWKhbBQmkrtOpgcukfNGlIUlwcBdeCgz+LVQcXZ10dXAVB8AfEydFJ0UVK/C4ptIjx4LiH9+59+e67A4RGhalm1wSgapaRisfEbG5VDLyiDwEAvZiVmKkn0osZeI6ve/j4ehfhWd7n/hz9St5kgE8kjjLdsIg3iGc2LZ3zPnGIlSSF+Jx43KACiR+5Lrv8xrnosMAzQ0YmNU8cIhaLHSx3MCsZKvE0cVhRNcoXsi4rnLc4q5Uaa9XJbxjMaytprtMcQRxLSCAJETJqKKMCCxFaNVJMpGg/5uEfdvxJcsnkKoORYwFVqJAcP/gb/O6tWZiadJOCMaD7xbY/RoHALtCs2/b3sW03TwD/M3Cltf3VBjD3SXq9rYWPgIFt4OK6rcl7wOUOMPSkS4bkSH6aQqEAvJ/RM+WAwVv6EGtu31r7OH0AMtSr5Rvg4BAYK1L2use9ezr79u+ZVv9+AFlNcp0UUpiqAAAACXBIWXMAAC4jAAAuIwF4pT92AAAAB3RJTUUH5AsHAB8H+DhhoQAAABl0RVh0Q29tbWVudABDcmVhdGVkIHdpdGggR0lNUFeBDhcAAAAJUExURQAAAICHi4qKioTuJAkAAAABdFJOUwBA5thmAAAAAWJLR0QCZgt8ZAAAAJJJREFUOI3t070NRCEMA2CnYAOyDyPwpHj/Va7hJ3FzV7zy3ET5JIwoAF6Jk4wzAJAkzxAYG9YRTgB+24wBgKmfrGAKTcEfAY4KRlRoIeBTgKOCERVaCPgU4Khge2GqKOBTgKOCERVaAEC/4PNcnyoSWHpjqkhwKxbcig0Q6AorXYF/+A6eIYD1lVbwG/jdA6/kA2THRAURVubcAAAAAElFTkSuQmCC";
 		const ICON_SIZE = "16px";
 		this.doc.querySelectorAll("video").forEach(videoElement => {
@@ -908,7 +949,7 @@ class Processor {
 					const imgElement = this.doc.createElement("img");
 					linkElement.href = src;
 					linkElement.target = "_blank";
-					linkElement.style.setProperty("z-index", 2147483647, "important");
+					linkElement.style.setProperty("z-index", 2147483647 as unknown as string, "important");
 					linkElement.style.setProperty("position", "absolute", "important");
 					linkElement.style.setProperty("top", "8px", "important");
 					linkElement.style.setProperty("left", "8px", "important");
@@ -927,16 +968,16 @@ class Processor {
 					imgElement.style.setProperty("max-height", ICON_SIZE, "important");
 					linkElement.appendChild(imgElement);
 					videoElement.insertAdjacentElement("afterend", linkElement);
-					const positionInlineParent = videoElement.parentNode.style.getPropertyValue("position");
+					const positionInlineParent = (videoElement.parentNode as HTMLElement).style.getPropertyValue("position");
 					if ((!videoData.positionParent && (!positionInlineParent || positionInlineParent != "static")) || videoData.positionParent == "static") {
-						videoElement.parentNode.style.setProperty("position", "relative", "important");
+						(videoElement.parentNode as HTMLElement).style.setProperty("position", "relative", "important");
 					}
 				}
 			}
 		});
 	}
 
-	removeEmptyMediaAutoplay() {
+	removeEmptyMediaAutoplay(): void {
 		this.doc.querySelectorAll("video[autoplay], audio[autoplay]").forEach(element => {
 			const sourceElements = Array.from(element.querySelectorAll("source"));
 			if (!hasSource(element) && !sourceElements.some(hasSource)) {
@@ -944,20 +985,20 @@ class Processor {
 			}
 		});
 
-		function hasSource(element) {
+		function hasSource(element: Element): boolean {
 			const src = element.getAttribute("src");
 			return Boolean(src) && src != util.EMPTY_RESOURCE;
 		}
 	}
 
-	removeFrames() {
+	removeFrames(): void {
 		const frameElements = this.doc.querySelectorAll("iframe, frame, object[type=\"text/html\"][data]");
 		this.stats.set("discarded", "frames", frameElements.length);
 		this.stats.set("processed", "frames", frameElements.length);
 		this.doc.querySelectorAll("iframe, frame, object[type=\"text/html\"][data]").forEach(element => element.remove());
 	}
 
-	removeEmbedScripts() {
+	removeEmbedScripts(): void {
 		this.doc.querySelectorAll("*").forEach(element => {
 			Array.from(element.attributes).forEach(attribute => {
 				const localName = attribute.localName || attribute.name;
@@ -975,7 +1016,7 @@ class Processor {
 		scriptElements.forEach(element => removeElement(element));
 	}
 
-	removeDiscardedResources() {
+	removeDiscardedResources(): void {
 		this.doc.querySelectorAll("." + util.SINGLE_FILE_UI_ELEMENT_CLASS).forEach(element => element.remove());
 		if (this.options.removeNoScriptTags === false) {
 			const noscriptPlaceholders = new Map();
@@ -1031,11 +1072,11 @@ class Processor {
 		this.doc.querySelectorAll("link[rel=compression-dictionary]").forEach(element => element.remove());
 	}
 
-	replaceInvalidElements() {
-		this.doc.querySelectorAll("template[" + util.INVALID_ELEMENT_ATTRIBUTE_NAME + "]").forEach(templateElement => {
+	replaceInvalidElements(): void {
+		this.doc.querySelectorAll<HTMLTemplateElement>("template[" + util.INVALID_ELEMENT_ATTRIBUTE_NAME + "]").forEach(templateElement => {
 			const placeHolderElement = this.doc.createElement("span");
 			if (templateElement.content) {
-				const originalElement = templateElement.content.firstChild;
+				const originalElement = templateElement.content.firstChild as Element;
 				if (originalElement) {
 					if (originalElement.hasAttributes()) {
 						Array.from(originalElement.attributes).forEach(attribute => {
@@ -1063,9 +1104,9 @@ class Processor {
 		});
 	}
 
-	resetCharsetMeta() {
+	resetCharsetMeta(): void {
 		let charset;
-		this.doc.querySelectorAll("meta[charset], meta[http-equiv=\"content-type\"]").forEach(element => {
+		this.doc.querySelectorAll<HTMLMetaElement>("meta[charset], meta[http-equiv=\"content-type\"]").forEach(element => {
 			const charsetDeclaration = element.content.split(";")[1];
 			if (charsetDeclaration && !charset) {
 				charset = charsetDeclaration.split("=")[1];
@@ -1084,7 +1125,7 @@ class Processor {
 		}
 	}
 
-	resetReferrerMeta() {
+	resetReferrerMeta(): void {
 		const metaElement = this.doc.createElement("meta");
 		metaElement.setAttribute("name", "referrer");
 		metaElement.setAttribute("content", "no-referrer");
@@ -1098,7 +1139,7 @@ class Processor {
 		referrerElements.forEach(element => element.remove());
 	}
 
-	setInputValues() {
+	setInputValues(): void {
 		if (!this.options.saveRawPage) {
 			this.doc.querySelectorAll("input, textarea").forEach(input => {
 				const value = input.getAttribute(util.INPUT_VALUE_ATTRIBUTE_NAME);
@@ -1133,7 +1174,7 @@ class Processor {
 		}
 	}
 
-	moveStylesInHead() {
+	moveStylesInHead(): void {
 		this.doc.querySelectorAll("style").forEach(stylesheet => {
 			if (stylesheet.getAttribute(util.STYLE_ATTRIBUTE_NAME) == "") {
 				if (testSiblingPositionKept(stylesheet)) {
@@ -1144,7 +1185,7 @@ class Processor {
 		});
 	}
 
-	saveFavicon() {
+	saveFavicon(): void {
 		let faviconElement = this.doc.querySelector("link[href][rel=\"shortcut icon\"]");
 		if (!faviconElement) {
 			faviconElement = this.doc.querySelector("link[href][rel=\"icon\"]");
@@ -1158,7 +1199,7 @@ class Processor {
 		this.doc.head.appendChild(faviconElement);
 	}
 
-	saveScrollPosition() {
+	saveScrollPosition(): void {
 		if (this.options.scrollPosition && this.options.scrolling == "no" && (this.options.scrollPosition.x || this.options.scrollPosition.y)) {
 			const scriptElement = this.doc.createElement("script");
 			scriptElement.textContent = "document.currentScript.remove();addEventListener(\"load\",()=>scrollTo(" + this.options.scrollPosition.x + "," + this.options.scrollPosition.y + "))";
@@ -1166,7 +1207,7 @@ class Processor {
 		}
 	}
 
-	replaceCanvasElements() {
+	replaceCanvasElements(): void {
 		if (this.options.canvases) {
 			let discardedCount = 0;
 			this.doc.querySelectorAll("canvas").forEach(canvasElement => {
@@ -1175,7 +1216,7 @@ class Processor {
 					const canvasData = this.options.canvases[Number(attributeValue)];
 					if (canvasData) {
 						if (canvasData.dataURI) {
-							const backgroundStyle = {};
+							const backgroundStyle: any = {};
 							if (canvasData.backgroundColor) {
 								backgroundStyle["background-color"] = canvasData.backgroundColor;
 							}
@@ -1194,7 +1235,7 @@ class Processor {
 		}
 	}
 
-	insertFonts() {
+	insertFonts(): void {
 		if (this.options.fonts && this.options.fonts.length) {
 			let firstStylesheet = this.doc.querySelector("style, link[rel=stylesheet]"), previousStyleElement;
 			this.options.fonts.forEach(fontData => {
@@ -1223,8 +1264,8 @@ class Processor {
 		}
 	}
 
-	removeHiddenElements() {
-		const hiddenElements = this.doc.querySelectorAll("[" + util.HIDDEN_CONTENT_ATTRIBUTE_NAME + "]");
+	removeHiddenElements(): void {
+		const hiddenElements = this.doc.querySelectorAll<HTMLElement>("[" + util.HIDDEN_CONTENT_ATTRIBUTE_NAME + "]");
 		const removedElements = this.doc.querySelectorAll("[" + util.REMOVED_CONTENT_ATTRIBUTE_NAME + "]");
 		this.stats.set("discarded", "hidden elements", removedElements.length);
 		this.stats.set("processed", "hidden elements", removedElements.length);
@@ -1255,7 +1296,7 @@ class Processor {
 		removedElements.forEach(element => element.remove());
 	}
 
-	resolveHrefs() {
+	resolveHrefs(): void {
 		if (this.options.resolveLinks === undefined || this.options.resolveLinks) {
 			this.doc.querySelectorAll("a[href], area[href]").forEach(element => {
 				const href = element.getAttribute("href").trim();
@@ -1282,7 +1323,7 @@ class Processor {
 				}
 			});
 		}
-		this.doc.querySelectorAll("link[href]").forEach(element => {
+		this.doc.querySelectorAll<HTMLLinkElement>("link[href]").forEach(element => {
 			const href = element.getAttribute("href").trim();
 			if (element.rel.includes("stylesheet") && this.options.saveOriginalURLs && !isDataURL(href)) {
 				element.setAttribute("data-sf-original-href", href);
@@ -1307,7 +1348,7 @@ class Processor {
 		});
 	}
 
-	async insertMissingVideoPosters() {
+	async insertMissingVideoPosters(): Promise<void> {
 		await Promise.all(Array.from(this.doc.querySelectorAll("video[src], video > source[src]")).map(async element => {
 			let videoElement;
 			if (element.tagName.toUpperCase() == "VIDEO") {
@@ -1333,7 +1374,7 @@ class Processor {
 						const canvasElement = this.doc.createElement("canvas");
 						const context = canvasElement.getContext("2d");
 						this.options.doc.body.appendChild(temporaryVideoElement);
-						return new Promise(resolve => {
+						return new Promise<void>(resolve => {
 							temporaryVideoElement.currentTime = videoData.currentTime;
 							temporaryVideoElement.oncanplay = () => {
 								canvasElement.width = temporaryVideoElement.videoWidth || videoData.size.videoWidth;
@@ -1361,7 +1402,7 @@ class Processor {
 		}));
 	}
 
-	resolveStyleAttributeURLs() {
+	resolveStyleAttributeURLs(): void {
 		this.doc.querySelectorAll("[style]").forEach(element => {
 			if (this.options.blockStylesheets) {
 				element.removeAttribute("style");
@@ -1374,7 +1415,7 @@ class Processor {
 		});
 	}
 
-	async resolveStylesheetsURLs() {
+	async resolveStylesheetsURLs(): Promise<void> {
 		const styleElementGroups = new Map();
 		this.options.inlineStylesheets = new Map();
 		this.options.inlineStylesheetsRefs = new Map();
@@ -1401,7 +1442,7 @@ class Processor {
 			});
 			indexContent++;
 		});
-		await Promise.all(Array.from(this.doc.querySelectorAll("style, link[rel*=stylesheet]:not([disabled])")).map(async element => {
+		await Promise.all(Array.from(this.doc.querySelectorAll<HTMLStyleElement | HTMLLinkElement>("style, link[rel*=stylesheet]:not([disabled])")).map(async element => {
 			const options = Object.assign({}, this.options, { charset: this.charset });
 			let mediaText;
 			if (element.media) {
@@ -1432,7 +1473,7 @@ class Processor {
 		}
 	}
 
-	async resolveFrameURLs() {
+	async resolveFrameURLs(): Promise<void> {
 		const processorHelper = this.processorHelper;
 		const frameElements = Array.from(this.doc.querySelectorAll("iframe, frame, object[type=\"text/html\"][data]"));
 		await Promise.all(frameElements.map(async frameElement => {
@@ -1460,7 +1501,7 @@ class Processor {
 
 			}
 			if (this.options.saveRawPage && url && testValidURL(url)) {
-				const frameData = {
+				const frameData: any = {
 					adoptedStyleSheets: [],
 					baseURI: url,
 					canvases: [],
@@ -1496,7 +1537,7 @@ class Processor {
 			}
 		});
 
-		async function initializeProcessor(frameData, frameElement, frameWindowId, options) {
+		async function initializeProcessor(frameData: any, frameElement: Element, frameWindowId: string, options: any): Promise<void> {
 			options.insertSingleFileComment = false;
 			options.insertCanonicalLink = false;
 			options.insertMetaNoIndex = false;
@@ -1531,14 +1572,14 @@ class Processor {
 		}
 	}
 
-	insertShadowRootContents() {
+	insertShadowRootContents(): void {
 		const doc = this.doc;
 		const options = this.options;
 		if (options.shadowRoots && options.shadowRoots.length) {
 			processElement(this.doc);
 		}
 
-		function processElement(element) {
+		function processElement(element: ParentNode): void {
 			const shadowRootElements = Array.from(element.querySelectorAll("[" + util.SHADOW_ROOT_ATTRIBUTE_NAME + "]"));
 			shadowRootElements.forEach(element => {
 				const attributeValue = element.getAttribute(util.SHADOW_ROOT_ATTRIBUTE_NAME);
@@ -1587,7 +1628,7 @@ class Processor {
 								slotElement.removeAttribute(util.SLOT_ATTRIBUTE_NAME);
 								if (splitSlots.has(indexSlot)) {
 									splitSlots.get(indexSlot).forEach(position => {
-										const splitSlotElement = slotElement.cloneNode(false);
+										const splitSlotElement = slotElement.cloneNode(false) as Element;
 										splitSlotElement.setAttribute("name", SLOT_NAME_PREFIX + indexSlot + SLOT_NAME_SEPARATOR + position);
 										slotElement.before(splitSlotElement);
 									});
@@ -1609,23 +1650,23 @@ class Processor {
 		}
 	}
 
-	removeUnusedStyles() {
+	removeUnusedStyles(): void {
 		const stats = util.minifyCSSRules(this.doc, this.stylesheets);
 		this.stats.set("processed", "CSS rules", stats.processed);
 		this.stats.set("discarded", "CSS rules", stats.discarded);
 	}
 
-	removeUnusedFonts() {
+	removeUnusedFonts(): void {
 		util.removeUnusedFonts(this.doc, this.stylesheets, this.styles, this.options);
 	}
 
-	removeAlternativeMedias() {
+	removeAlternativeMedias(): void {
 		const stats = util.minifyMedias(this.stylesheets, { keepPrintStyleSheets: this.options.keepPrintStyleSheets });
 		this.stats.set("processed", "medias", stats.processed);
 		this.stats.set("discarded", "medias", stats.discarded);
 	}
 
-	async processStylesheets() {
+	async processStylesheets(): Promise<void> {
 		await Promise.all([...this.stylesheets].map(async ([, stylesheetInfo]) => {
 			if (stylesheetInfo.stylesheet) {
 				await this.processorHelper.processStylesheet(stylesheetInfo.stylesheet.children, this.baseURI, this.options, this.resources, this.batchRequest);
@@ -1633,17 +1674,17 @@ class Processor {
 		}));
 	}
 
-	async processStyleAttributes() {
+	async processStyleAttributes(): Promise<any[]> {
 		return Promise.all([...this.styles].map(([, stylesheet]) =>
 			this.processorHelper.processStyle(stylesheet, this.options, this.resources, this.batchRequest)
 		));
 	}
 
-	async processPageResources() {
+	async processPageResources(): Promise<void> {
 		await this.processorHelper.processPageResources(this.doc, this.baseURI, this.options, this.resources, this.styles, this.batchRequest);
 	}
 
-	async processScripts() {
+	async processScripts(): Promise<void> {
 		await Promise.all(Array.from(this.doc.querySelectorAll("script[src]")).map(async element => {
 			let resourceURL;
 			let scriptSrc;
@@ -1674,7 +1715,7 @@ class Processor {
 		}));
 	}
 
-	async processWorklets() {
+	async processWorklets(): Promise<void> {
 		if (this.options.worklets.length) {
 			const scriptElement = this.doc.createElement("script");
 			scriptElement.textContent = "if (CSS && CSS.paintWorklet && CSS.paintWorklet.addModule) {\n";
@@ -1686,23 +1727,23 @@ class Processor {
 		}
 	}
 
-	removeAlternativeImages() {
+	removeAlternativeImages(): void {
 		util.removeAlternativeImages(this.doc);
 	}
 
-	groupDuplicateFonts() {
+	groupDuplicateFonts(): void {
 		this.processorHelper.groupDuplicateFonts(this.stylesheets, this.resources.fonts, this.options);
 	}
 
-	groupDuplicateImages() {
+	groupDuplicateImages(): void {
 		this.processorHelper.groupDuplicateImages(this.doc, this.stylesheets, this.styles, this.resources.images);
 	}
 
-	async removeAlternativeFonts() {
+	async removeAlternativeFonts(): Promise<void> {
 		await this.processorHelper.removeAlternativeFonts(this.doc, this.stylesheets, this.resources.fonts, this.options.fontTests);
 	}
 
-	async processFrames() {
+	async processFrames(): Promise<void> {
 		if (this.options.frames) {
 			const frameElements = Array.from(this.doc.querySelectorAll("iframe, frame, object[type=\"text/html\"][data]"));
 			const capturedFrames = await Promise.all(frameElements.map(async frameElement => {
@@ -1737,13 +1778,13 @@ class Processor {
 		}
 	}
 
-	replaceStylesheets() {
+	replaceStylesheets(): void {
 		this.processorHelper.replaceStylesheets(this.doc, this.stylesheets, this.options, this.resources);
 		delete this.options.inlineStylesheetsRefs;
 		delete this.options.inlineStylesheets;
 	}
 
-	replaceStyleAttributes() {
+	replaceStyleAttributes(): void {
 		this.doc.querySelectorAll("[style]").forEach(element => {
 			const declarationList = this.styles.get(element);
 			if (declarationList) {
@@ -1755,7 +1796,7 @@ class Processor {
 		});
 	}
 
-	insertVariables() {
+	insertVariables(): void {
 		const { cssVariables } = this.resources;
 		if (cssVariables.size) {
 			const styleElement = this.doc.createElement("style");
@@ -1782,7 +1823,7 @@ class Processor {
 		}
 	}
 
-	compressHTML() {
+	compressHTML(): void {
 		let size;
 		if (this.options.displayStats) {
 			size = util.getContentSize(this.doc.documentElement.outerHTML);
@@ -1793,7 +1834,7 @@ class Processor {
 		}
 	}
 
-	cleanupPage() {
+	cleanupPage(): void {
 		this.doc.querySelectorAll("base").forEach(element => element.remove());
 		const metaCharset = this.doc.head.querySelector("meta[charset]");
 		if (metaCharset) {
@@ -1804,7 +1845,7 @@ class Processor {
 		}
 	}
 
-	resetZoomLevel() {
+	resetZoomLevel(): void {
 		const transform = this.doc.documentElement.style.getPropertyValue("-sf-transform");
 		const transformPriority = this.doc.documentElement.style.getPropertyPriority("-sf-transform");
 		const transformOrigin = this.doc.documentElement.style.getPropertyValue("-sf-transform-origin");
@@ -1819,7 +1860,7 @@ class Processor {
 		this.doc.documentElement.style.removeProperty("-sf-min-height");
 	}
 
-	async readMAFFMetaData() {
+	async readMAFFMetaData(): Promise<void> {
 		const maffMetaData = await this.maffMetaDataPromise;
 		if (maffMetaData && maffMetaData.content) {
 			const NAMESPACE_RDF = "http://www.w3.org/1999/02/22-rdf-syntax-ns#";
@@ -1844,12 +1885,12 @@ class Processor {
 		}
 	}
 
-	async setDocInfo() {
+	async setDocInfo(): Promise<void> {
 		const titleElement = this.doc.querySelector("title");
-		const descriptionElement = this.doc.querySelector("meta[name=description]");
-		const authorElement = this.doc.querySelector("meta[name=author]");
-		const creatorElement = this.doc.querySelector("meta[name=creator]");
-		const publisherElement = this.doc.querySelector("meta[name=publisher]");
+		const descriptionElement = this.doc.querySelector<HTMLMetaElement>("meta[name=description]");
+		const authorElement = this.doc.querySelector<HTMLMetaElement>("meta[name=author]");
+		const creatorElement = this.doc.querySelector<HTMLMetaElement>("meta[name=creator]");
+		const publisherElement = this.doc.querySelector<HTMLMetaElement>("meta[name=publisher]");
 		const headingElement = this.doc.querySelector("h1");
 		this.options.title = titleElement ? titleElement.textContent.trim() : "";
 		this.options.info = {
@@ -1877,7 +1918,7 @@ const NOT_EMPTY_URL = /^(https?:\/\/|file:\/\/|blob:).+/;
 const SINGLE_FILE_VARIABLE_NAME_PREFIX = "--sf-img-";
 const PARAGRAPH_TAG_NAME = "P";
 
-function normalizeURL(url) {
+function normalizeURL(url: string): string {
 	if (!url || url.startsWith(DATA_URI_PREFIX)) {
 		return url;
 	} else {
@@ -1885,7 +1926,7 @@ function normalizeURL(url) {
 	}
 }
 
-function removeElement(element) {
+function removeElement(element: Element): void {
 	if (testSiblingPositionKept(element)) {
 		element.replaceWith(createPlaceholderElement(element));
 	} else {
@@ -1893,11 +1934,11 @@ function removeElement(element) {
 	}
 }
 
-function testSiblingPositionKept(element) {
+function testSiblingPositionKept(element: Element): boolean {
 	return Boolean(element.parentElement) && element.parentElement != element.ownerDocument.head;
 }
 
-function createPlaceholderElement(element) {
+function createPlaceholderElement(element: Element): Element {
 	const placeholderElement = element.ownerDocument.createElementNS(element.namespaceURI, element.localName);
 	if (element.localName == "input") {
 		placeholderElement.setAttribute("type", "hidden");
@@ -1905,7 +1946,7 @@ function createPlaceholderElement(element) {
 	return placeholderElement;
 }
 
-function isScriptURI(value) {
+function isScriptURI(value: string): boolean {
 	try {
 		return new URL(value).protocol == JAVASCRIPT_URI_PROTOCOL;
 	} catch {
@@ -1913,7 +1954,7 @@ function isScriptURI(value) {
 	}
 }
 
-function getOnEventAttributeNames(doc) {
+function getOnEventAttributeNames(doc: Document): string[] {
 	const elements = [doc.body || doc.createElement("div"), doc.createElementNS(SVG_NAMESPACE_URI, "animate")];
 	const attributeNames = [];
 	elements.forEach(element => {
@@ -1926,15 +1967,15 @@ function getOnEventAttributeNames(doc) {
 	return attributeNames;
 }
 
-function isDataURL(url) {
+function isDataURL(url: string): boolean {
 	return url && (url.startsWith(DATA_URI_PREFIX) || url.startsWith(BLOB_URI_PREFIX));
 }
 
-function testIgnoredPath(resourceURL) {
+function testIgnoredPath(resourceURL: string): boolean {
 	return resourceURL && (resourceURL.startsWith(DATA_URI_PREFIX) || resourceURL == ABOUT_BLANK_URI);
 }
 
-function collapseRecreatedElements(doc) {
+function collapseRecreatedElements(doc: Document): number {
 	const elements = Array.from(doc.querySelectorAll(`[${util.NESTING_RECREATED_ATTRIBUTE_NAME}]`)).reverse();
 	elements.forEach(element => {
 		const id = element.getAttribute(util.NESTING_TRACK_ID_ATTRIBUTE_NAME);
@@ -1948,7 +1989,7 @@ function collapseRecreatedElements(doc) {
 	return elements.length;
 }
 
-function nameAssignedElements(hostElement) {
+function nameAssignedElements(hostElement: Element): Map<string, number[]> {
 	const assignedElements = new Map();
 	Array.from(hostElement.children).forEach(childElement => {
 		const assignedSlot = childElement.getAttribute(util.ASSIGNED_SLOT_ATTRIBUTE_NAME);
@@ -1976,8 +2017,8 @@ function nameAssignedElements(hostElement) {
 	return splitSlots;
 }
 
-function getManifestOptions(options) {
-	const manifestOptions = {};
+function getManifestOptions(options: any): any {
+	const manifestOptions: any = {};
 	Object.keys(options).sort().forEach(name => {
 		const value = options[name];
 		const primitive = typeof value == "boolean" || typeof value == "number";
@@ -1988,11 +2029,11 @@ function getManifestOptions(options) {
 	return manifestOptions;
 }
 
-function removeInsertedParagraphs(doc) {
+function removeInsertedParagraphs(doc: ParentNode): void {
 	getInsertedParagraphs(doc).forEach((_, paragraph) => paragraph.remove());
 }
 
-function getClosedParagraphs(doc, content) {
+function getClosedParagraphs(doc: Document, content: string): Set<Element> {
 	const parsedDoc = util.parseDocContent(content);
 	const roots = [];
 	addRoots(parsedDoc);
@@ -2001,17 +2042,17 @@ function getClosedParagraphs(doc, content) {
 	return new Set(Array.from(doc.querySelectorAll(`[${util.NESTING_TRACK_ID_ATTRIBUTE_NAME}]`)).filter(element =>
 		element.tagName == PARAGRAPH_TAG_NAME && trackIds.has(element.getAttribute(util.NESTING_TRACK_ID_ATTRIBUTE_NAME))));
 
-	function addRoots(root) {
+	function addRoots(root: ParentNode): void {
 		roots.push(root);
 		root.querySelectorAll("template").forEach(templateElement => addRoots(templateElement.content));
 	}
 }
 
-function getInsertedParagraphs(doc) {
+function getInsertedParagraphs(doc: ParentNode): Map<Element, string> {
 	const trackedElements = new Map();
 	doc.querySelectorAll(`[${util.NESTING_TRACK_ID_ATTRIBUTE_NAME}]`).forEach(element =>
 		trackedElements.set(element.getAttribute(util.NESTING_TRACK_ID_ATTRIBUTE_NAME), element));
-	const displacedElements = new Set();
+	const displacedElements = new Set<Element>();
 	trackedElements.forEach((element, trackId) => {
 		const parentTrackId = getParentTrackId(trackId);
 		const expectedParent = trackedElements.get(parentTrackId);
@@ -2022,7 +2063,7 @@ function getInsertedParagraphs(doc) {
 	});
 	const insertedParagraphs = new Map();
 	displacedElements.forEach(element => {
-		let sibling = element.nextSibling;
+		let sibling: any = element.nextSibling;
 		while (sibling && (sibling.nodeType != 1 || displacedElements.has(sibling))) {
 			sibling = sibling.nextSibling;
 		}
@@ -2034,7 +2075,7 @@ function getInsertedParagraphs(doc) {
 	return insertedParagraphs;
 }
 
-function getExpectedParagraphTrackId(trackedElements, trackId) {
+function getExpectedParagraphTrackId(trackedElements: Map<string, Element>, trackId: string): string {
 	let element = trackedElements.get(trackId);
 	while (element) {
 		if (element.tagName == PARAGRAPH_TAG_NAME) {
@@ -2045,23 +2086,23 @@ function getExpectedParagraphTrackId(trackedElements, trackId) {
 	}
 }
 
-function getParentTrackId(trackId) {
+function getParentTrackId(trackId: string): string {
 	return trackId.split(".").slice(0, -1).join(".");
 }
 
-function testValidPath(resourceURL) {
+function testValidPath(resourceURL: string): boolean {
 	return resourceURL && !resourceURL.match(EMPTY_URL);
 }
 
-function testValidURL(resourceURL) {
+function testValidURL(resourceURL: string): RegExpMatchArray {
 	return testValidPath(resourceURL) && (resourceURL.match(HTTP_URI_PREFIX) || resourceURL.match(FILE_URI_PREFIX) || resourceURL.startsWith(BLOB_URI_PREFIX)) && resourceURL.match(NOT_EMPTY_URL);
 }
 
-function log(...args) {
+function log(...args: any[]): void {
 	console.log("S-File <core>   ", ...args); // eslint-disable-line no-console
 }
 
-function warn(...args) {
+function warn(...args: any[]): void {
 	console.warn("S-File <core>   ", ...args); // eslint-disable-line no-console
 }
 
@@ -2100,23 +2141,26 @@ const STATS_DEFAULT_VALUES = {
 };
 
 class Stats {
-	constructor(options) {
+	declare options: any;
+	declare data: Record<string, Record<string, number>>;
+
+	constructor(options: any) {
 		this.options = options;
 		if (options.displayStats) {
 			this.data = JSON.parse(JSON.stringify(STATS_DEFAULT_VALUES));
 		}
 	}
-	set(type, subType, value) {
+	set(type: string, subType: string, value: number): void {
 		if (this.options.displayStats) {
 			this.data[type][subType] = value;
 		}
 	}
-	add(type, subType, value) {
+	add(type: string, subType: string, value: number): void {
 		if (this.options.displayStats) {
 			this.data[type][subType] += value;
 		}
 	}
-	addAll(pageData) {
+	addAll(pageData: any): void {
 		if (this.options.displayStats) {
 			Object.keys(this.data.discarded).forEach(key => this.add("discarded", key, pageData.stats.discarded[key] || 0));
 			Object.keys(this.data.processed).forEach(key => this.add("processed", key, pageData.stats.processed[key] || 0));
