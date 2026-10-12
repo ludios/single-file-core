@@ -773,7 +773,8 @@ function processSelectors(ruleData: cssTree.Rule, processingContext: ProcessingC
 		const nestedSelector = getNestedSelector(selector, ancestorsSelectors, Boolean(scopeStack && scopeStack.length), docContext);
 		registerSelector(selector, nestedSelector, ruleData, processingContext, docContext);
 		const relativeToScope = startsWithCombinator && !(ancestorsSelectors && ancestorsSelectors.length) && Boolean(scopeStack && scopeStack.length);
-		const matchedElements = matchElements(selector, nestedSelector, scopeStack, docContext, relativeToScope);
+		const selectorText = getMatchedSelectorText(selector, nestedSelector, scopeStack, relativeToScope, docContext);
+		const matchedElements = matchElements(selector, selectorText, scopeStack, docContext);
 		if (hasNestedUnqueryablePseudoClass) {
 			registerIndeterminateRevertLayer(ruleData, docContext);
 		}
@@ -783,11 +784,23 @@ function processSelectors(ruleData: cssTree.Rule, processingContext: ProcessingC
 			} else {
 				updateMatchingSelectors(matchedElements, selector, docContext);
 			}
-		} else if (!hasNestedUnqueryablePseudoClass) {
+		} else if (!hasNestedUnqueryablePseudoClass && !anchorsNestedRules(ruleData, selectorText, scopeStack)) {
 			removedSelectors.push(selector);
 		}
 	}
 	return removedSelectors;
+}
+
+// Whether a selector of a scoped rule that matches nothing in scope is still needed by the rules
+// nested in it, where & stands for it: only the subject of a nested rule has to be in scope, so
+// `:scope .c { & + .a {} }` applies to the sibling of a limit element that `:scope .c` matches. The
+// selector is kept when it matches anything under a root of the scope, in scope or not.
+function anchorsNestedRules(ruleData: cssTree.Rule, selectorText: string, scopeStack: ScopeContext[]): boolean {
+	if (!(scopeStack && scopeStack.length) || !hasNestedRules(ruleData)) {
+		return false;
+	}
+	const { rootElements } = scopeStack[scopeStack.length - 1];
+	return Array.from(rootElements).some(root => matchSelectorWithinRoot(root, selectorText).length > 0);
 }
 
 // The unmatched selectors a rule can lose: none when they are all of them and the rule holds a
@@ -1192,13 +1205,17 @@ function getConditionalStackForSelector(selector: SelectorItem | undefined, docC
 	return conditionalStack;
 }
 
-function matchElements(selector: SelectorItem, nestedSelector: SelectorRef | null, scopeStack: ScopeContext[], docContext: DocContext, relativeToScope: boolean): Element[] {
-	let selectorText = sanitizeSelector(nestedSelector === null ? selector : nestedSelector, docContext);
+// The text a selector is matched by: the nested form when the rule is nested, anchored at the scope
+// root inside @scope, where a selector starting with a combinator is relative to the root.
+function getMatchedSelectorText(selector: SelectorItem, nestedSelector: SelectorRef | null, scopeStack: ScopeContext[], relativeToScope: boolean, docContext: DocContext): string {
+	const selectorText = sanitizeSelector(nestedSelector === null ? selector : nestedSelector, docContext);
 	if (relativeToScope) {
-		selectorText = SCOPE_PSEUDO_CLASS + selectorText;
-	} else if (scopeStack && scopeStack.length) {
-		selectorText = getScopedSelectorText(selectorText, docContext);
+		return SCOPE_PSEUDO_CLASS + selectorText;
 	}
+	return scopeStack && scopeStack.length ? getScopedSelectorText(selectorText, docContext) : selectorText;
+}
+
+function matchElements(selector: SelectorItem, selectorText: string, scopeStack: ScopeContext[], docContext: DocContext): Element[] {
 	const cacheKey = createScopeCacheKey(selectorText, scopeStack);
 	if (scopeStack && scopeStack.length) {
 		docContext.scopeProximityKeys.set(selector, cacheKey);

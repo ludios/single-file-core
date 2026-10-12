@@ -202,6 +202,7 @@ const scope: Case[] = [
 	{ name: "SC-to-scope-empty to (.a) never matches the root", html: page("@scope (.a) to (.a){span{color:green}}span{color:red}", NESTED) },
 	{ name: "SC-to-scope-empty to (:scope) matches nothing", html: page("span{color:green}@scope (.a) to (:scope){span{color:red}}", NESTED) },
 	{ name: "SC-any-limit", html: page("span{color:green}@scope (.a) to (.b, .c){span{color:red}}", NESTED) },
+	{ name: "SC-limit-as-amp & in a nested rule may be a limit element", html: page("@scope (.b) to (.c){:scope .c{& + .a{color:green}}}.a{color:red}", "<div class=\"b\"><div class=\"c\"></div><p id=\"t\" class=\"a\">t</p></div>") },
 	{ name: "SC-sibling-never the subject must be inside the scope", html: page("p{color:green}@scope (.a){:scope + p{color:red}}", "<div class=\"a\"></div>" + T) },
 	{ name: "SC-relative-child", html: page("@scope (.a){> span{color:green}}span{color:red}", "<div class=\"a\"><span id=\"t\">t</span><div><span id=\"u\">u</span></div></div>") },
 	{ name: "SC-implicit-root the parent of the style element", html: "<!DOCTYPE html><html><head></head><body><div><style>@scope{p{color:green}}</style><p id=\"t\">t</p></div><p id=\"u\">u</p></body></html>" },

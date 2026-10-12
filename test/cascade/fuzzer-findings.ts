@@ -8,7 +8,6 @@
 import { runCases, page, withAllPasses } from "./common.ts";
 import type { Case } from "./common.ts";
 
-const SCOPED_LIMIT = "in a @scope with a limit, a rule nested in a scoped rule, `:scope .c{& + .a{}}`, is removed when & is a limit element, which Chrome lets it be since only the subject has to be in scope";
 const INVISIBLE_EMPTY_BOX = "an element with opacity: 0 or visibility: hidden and a box of no size counts as hidden and is removed, although its box still takes room: an inline-block holds its line and its margins, and a block lets through the margins of its children";
 const HIDDEN_DESCENDANT = "a hidden element is saved as an empty shell, so a :has() that matched one of its descendants, on the element itself or on an ancestor, no longer matches";
 
@@ -29,7 +28,7 @@ const cases: Case[] = [
 	{ name: "prelude-less @scope nested in a rule matching the parent", html: "<!DOCTYPE html><html><head></head><body><style>body{@scope{&{color:red}}}</style>t</body></html>" },
 	{ name: "prelude-less @scope at the top of a body stylesheet", html: "<!DOCTYPE html><html><head></head><body><div><style>@scope{&{color:red}p{color:blue}}</style><p>t</p></div><p>u</p></body></html>" },
 	{ name: "ancestor outside the scope root before & in a nested rule", html: page("@scope (.a, .b){b{.c &{> .b{color:rgb(1, 2, 3)}}}}", "<h2 class=\"c d\"><span class=\"d b\"><b><em class=\"b\"></em></b></span></h2>") },
-	{ name: "limit element as & in a nested rule", html: page("@scope (.b) to (.c){:scope .c{& + .a{all:unset !important}}}", "<li class=\"b d\"><div class=\"b c\"></div><section class=\"a\"></section></li>"), known: SCOPED_LIMIT },
+	{ name: "limit element as & in a nested rule", html: page("@scope (.b) to (.c){:scope .c{& + .a{all:unset !important}}}", "<li class=\"b d\"><div class=\"b c\"></div><section class=\"a\"></section></li>") },
 	{ name: "rule nested in a scope-relative rule", html: page("@scope (.a){> .b{&:not(.d){border:1px solid red}}}", "<span class=\"a\"><em class=\"b a\">t</em></span>") },
 	{ name: "@scope with a limit nested in a style rule", html: page(".c:is(.b){@scope (.b) to (.c){&:not(.d){border-left-color:rgb(1, 2, 3)}}}", "<em class=\"b c\"><em class=\"b\">t</em></em>") },
 	{ name: "@scope nested in a rule inside another @scope", html: page("@scope (#i0){.a{@scope (.a) to (:scope > *){&:first-child{background-color:blue}}}}", "<div id=\"i0\"><a class=\"a\"></a></div>") },
