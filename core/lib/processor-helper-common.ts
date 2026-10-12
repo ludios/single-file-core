@@ -881,7 +881,7 @@ function getUrlFunctions(declarationList: CssNode): Url[] {
 // Whether a @namespace rule names a namespace, as `@namespace x url(…)` and `@namespace "…"` do and
 // a bare `@namespace x;`, which the browser drops, does not.
 function hasNamespaceName(node: Atrule): boolean {
-	return Boolean(node.prelude && node.prelude.type == "AtrulePrelude" && node.prelude.children.some(child => child.type == "Url" || child.type == "String"));
+	return node.prelude != null && node.prelude.type == "AtrulePrelude" && node.prelude.children.some(child => child.type == "Url" || child.type == "String");
 }
 
 // Whether the browser accepts a top-level rule, as far as can be told: a style rule whose every

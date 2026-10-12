@@ -86,6 +86,10 @@ for (const [extension, formatOptions] of FORMATS) {
 }
 
 // a template that does not end with the extension of the chosen format falls back to the regex
+// the [Nch] suffix of a template variable counts characters, [N] bytes
+check("a character length suffix counts characters", await format("{page-title}[3ch].html", "bytes", 192, { title: "ééééé" }), "ééé.html");
+check("a length suffix without a unit counts bytes", await format("{page-title}[4].html", "bytes", 192, { title: "ééééé" }), "éé.html");
+
 check("a custom extension is kept", (await format(LONG_TITLE + ".htm", "bytes", 192, { compressContent: true })).endsWith("….htm"), true);
 
 if (failed) {

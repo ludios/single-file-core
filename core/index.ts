@@ -140,14 +140,16 @@ const REPLACE_DATA_STAGE = 1;
 const REPLACE_DOCS_STAGE = 2;
 const POST_PROCESS_STAGE = 3;
 const FINALIZE_STAGE = 4;
-// The names of the Processor methods a stage can run.
+// The names of the Processor's zero-argument methods, which a stage's tasks run, and of those among
+// them that return nothing to await, which the sequential tasks have to be.
 type ProcessorAction = { [K in keyof Processor]: Processor[K] extends () => unknown ? K : never }[keyof Processor];
+type SyncProcessorAction = { [K in ProcessorAction]: Processor[K] extends () => Promise<unknown> ? never : K }[ProcessorAction];
 // A Processor method a stage runs, when the named option is on, or off for a name starting with "!".
-interface Task {
+interface Task<TAction extends ProcessorAction = ProcessorAction> {
 	option?: string;
-	action: ProcessorAction;
+	action: TAction;
 }
-const STAGES: { sequential: Task[], parallel?: Task[] }[] = [{
+const STAGES: { sequential: Task<SyncProcessorAction>[], parallel?: Task[] }[] = [{
 	sequential: [
 		{ action: "preProcessPage" },
 		{ option: "loadDeferredContentKeepZoomLevel", action: "resetZoomLevel" },
@@ -393,6 +395,8 @@ class Runner {
 		return parallelTasksPromise;
 	}
 
+	executeTask(task: Task<SyncProcessorAction>): ReturnType<Processor[SyncProcessorAction]>;
+	executeTask(task: Task): ReturnType<Processor[ProcessorAction]>;
 	executeTask(task: Task): ReturnType<Processor[ProcessorAction]> {
 		if (!task.option || (task.option.startsWith("!") ? !this.options[task.option.substring(1)] : this.options[task.option])) {
 			return this.processor[task.action]();
@@ -2023,8 +2027,8 @@ function normalizeURL(url: string): string {
 // of the tree, into its last stylesheet element when that is a plain style element, so that no element
 // is added where :last-child or :nth-child() would see one; else as a style element right after the
 // last stylesheet, or in the fallback parent when the tree has none.
-function appendAdoptedStylesheets(doc: Document, root: Document | Element, adoptedStyleSheets: string[], fallbackParent: Element, workStyleElement?: Element): void {
-	const text = adoptedStyleSheets.join("\n");
+function appendAdoptedStylesheets(doc: Document, root: Document | Element, adoptedStyleSheets: unknown[], fallbackParent: Element, workStyleElement?: Element): void {
+	const text = adoptedStyleSheets.map(String).join("\n");
 	// not into a sheet a later stage takes out: the capture's working one, one the live page did not
 	// apply, or Dark Reader's
 	const stylesheetElements = Array.from(root.querySelectorAll("style:not([" + util.DISABLED_STYLESHEET_ATTRIBUTE_NAME + "]), link[rel*=stylesheet]:not([disabled])"))
@@ -2136,7 +2140,7 @@ function nameAssignedElements(hostElement: Element): Map<string, number[]> {
 
 // the adopted stylesheets of a document or of a shadow root without those of Dark Reader. An entry
 // is what the page gave replace() or replaceSync(), so not always a string
-function removeDarkReaderStylesheets(stylesheets: string[]): string[] {
+function removeDarkReaderStylesheets<T>(stylesheets: T[]): T[] {
 	return stylesheets && stylesheets.filter(cssText => typeof cssText != "string" || !cssText.startsWith(util.DARK_READER_STYLESHEET_MARKER));
 }
 

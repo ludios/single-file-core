@@ -212,7 +212,8 @@ export interface ShadowRootInfo {
 	clonable?: boolean;
 	serializable?: boolean;
 	slotAssignment?: SlotAssignmentMode;
-	adoptedStyleSheets?: string[];
+	// what the page gave each sheet's replace() or replaceSync(), so not always a string
+	adoptedStyleSheets?: unknown[];
 }
 
 // FontFace API source and descriptors, keyed by CSS property name.

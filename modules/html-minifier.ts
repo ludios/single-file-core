@@ -213,7 +213,7 @@ function removeRedundantAttributes(node: Node): void {
 }
 
 function compressJSONLD(node: Node): void {
-	if (isElement(node) && getTagName(node) == "SCRIPT" && (node as HTMLScriptElement).type == "application/ld+json" && node.textContent.trim()) {
+	if (isElement(node) && getTagName(node) == "SCRIPT" && node.getAttribute("type") == "application/ld+json" && node.textContent.trim()) {
 		try {
 			node.textContent = JSON.stringify(JSON.parse(node.textContent));
 			// eslint-disable-next-line no-unused-vars

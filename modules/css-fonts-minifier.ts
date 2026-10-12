@@ -891,28 +891,13 @@ function getDeclarationUnescapedValue(declarations: cssTree.List<cssTree.CssNode
 	return "";
 }
 
+// Whether a face's unicode-range covers a character the page holds. A token the parser rejects
+// counts as covering everything, as the browser treats a descriptor it cannot parse.
 function testUnicodeRange(docCharCodes: number[], unicodeRange: string): boolean {
 	if (unicodeRange) {
-		const unicodeRanges = unicodeRange.split(REGEXP_COMMA);
-		const result = unicodeRanges.filter(rangeValue => {
-			const range = rangeValue.split(REGEXP_DASH);
-			let start: number, end: number;
-			if (range.length == 2) {
-				start = transformRange(range[0]);
-				end = transformRange(range[1]);
-			} else if (range.length == 1) {
-				if (range[0].includes("?")) {
-					start = transformRange(range[0].replace(REGEXP_QUESTION_MARK, "0"));
-					end = transformRange(range[0].replace(REGEXP_QUESTION_MARK, "F"));
-				} else if (range[0]) {
-					start = end = transformRange(range[0]);
-				}
-			}
-			if (!start || docCharCodes.find(charCode => charCode >= start && charCode <= end)) {
-				return true;
-			}
-		});
-		return Boolean(!unicodeRanges.length || result.length);
+		const ranges = parseUnicodeRanges(unicodeRange);
+		return ranges.length < unicodeRange.split(REGEXP_COMMA).length ||
+			ranges.some(([min, max]) => docCharCodes.some(charCode => charCode >= min && charCode <= max));
 	}
 	return true;
 }

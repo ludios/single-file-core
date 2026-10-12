@@ -1,4 +1,5 @@
 // Model-output: Claude Opus 5.5
+// Model-output: Claude Fable 5.1
 /*
  * Copyright 2010-2020 Gildas Lormeau
  * contact : gildas.lormeau <at> gmail.com
@@ -39,7 +40,7 @@ const helper = {
 	getDoctypeString(doc: Document): string {
 		return util.getDoctypeString(doc);
 	},
-	appendInfobar(doc: Document, options: CaptureOptions, useShadowRoot?: boolean): void {
+	appendInfobar(doc: Document, options: infobar.InfobarOptions, useShadowRoot?: boolean): void {
 		return infobar.appendInfobar(doc, options, useShadowRoot);
 	},
 	extractInfobarData(doc: Document): infobar.InfobarData {

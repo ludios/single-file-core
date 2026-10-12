@@ -93,8 +93,7 @@ function serializeTextNode(textNode: Text): string {
 	const parentElement = textNode.parentElement;
 	const parentTagName = parentElement && getTagName(parentElement);
 	if (!parentTagName || TEXT_NODE_TAGS.includes(parentTagName)) {
-		const scriptType = parentTagName == "SCRIPT" && parentElement.getAttribute("type");
-		if ((parentTagName == "SCRIPT" && (!scriptType || scriptType == "text/javascript")) || parentTagName == "STYLE") {
+		if (parentTagName == "STYLE" || (parentTagName == "SCRIPT" && [null, "", "text/javascript"].includes(parentElement.getAttribute("type")))) {
 			return textNode.textContent.replace(/<\//gi, "<\\/");
 		}
 		return textNode.textContent;

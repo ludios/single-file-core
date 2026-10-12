@@ -327,6 +327,24 @@ check("a subset keeping one character of its own is kept",
 	runRanges(DISJOINT_RANGE_FACES, "́ѐ"),
 	["subset u+0300-0301", "subset u+0400-0500"]);
 
+// a range from U+0000 is read like any other: the latin subset of a page drawing only Cyrillic goes
+const ZERO_RANGE_FACES = `
+	@font-face{font-family:"Subset";font-style:normal;font-weight:400;src:url(latin.woff2);unicode-range:U+0000-00FF}
+	@font-face{font-family:"Subset";font-style:normal;font-weight:400;src:url(cyrillic.woff2);unicode-range:U+0400-04FF}`;
+
+check("a subset starting at U+0000 is dropped when the page draws none of it",
+	runRanges(ZERO_RANGE_FACES, "я"),
+	["subset u+0400-04ff"]);
+
+// a token the parser rejects makes the whole descriptor one the browser drops, and a face without a
+// range covers everything, so the face stays
+const INVALID_RANGE_FACES = `
+	@font-face{font-family:"Subset";font-style:normal;font-weight:400;src:url(latin.woff2);unicode-range:U+0041-005A,U+1-2-3}`;
+
+check("a face whose unicode-range holds a token that does not parse is kept",
+	runRanges(INVALID_RANGE_FACES, "я"),
+	["subset u+0041-005a,u+1-2-3"]);
+
 // the same overlap across different styles is not an overlap at all: the later face cannot draw
 // upright text, so it takes nothing away from the earlier one
 check("a later subset of another style does not cover the earlier one",

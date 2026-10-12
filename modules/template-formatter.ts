@@ -17236,14 +17236,14 @@ async function getValue(valueGetter: () => any, dontReplaceSlash: boolean, repla
 // may have, in bytes or, with the unit, in characters.
 interface LengthData {
 	length: number;
-	unit?: string;
+	unit: "ch" | null;
 }
 
 function extractMaxLength(lengthData: LengthData): { maxLength?: number, maxCharLength?: number } {
 	if (lengthData) {
 		const { unit, length } = lengthData;
 		let maxLength, maxCharLength;
-		if (unit == "char") {
+		if (unit == "ch") {
 			maxCharLength = length;
 		} else {
 			maxLength = length;
