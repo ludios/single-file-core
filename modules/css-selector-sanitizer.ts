@@ -26,6 +26,7 @@
 
 import * as cssTree from "./../vendor/css-tree.js";
 import type { CssNodeProbe } from "../core/types.ts";
+import type { DocContext, SelectorRef } from "./css-rules-minifier.ts";
 import { decodeName } from "./css-identifier.ts";
 
 const TREE_STRUCTURAL_PSEUDO_CLASSES = [
@@ -65,7 +66,7 @@ export {
 	sanitizeSelector,
 };
 
-function sanitizeSelector(selector: cssTree.ListItem<cssTree.Selector | cssTree.Raw>, docContext: any): string {
+function sanitizeSelector(selector: SelectorRef, docContext: DocContext): string {
 	if (!docContext.normalizedSelectorText) {
 		docContext.normalizedSelectorText = new WeakMap();
 	}

@@ -25,8 +25,12 @@ export interface ImportKey {
 	importDeclaresLayer: boolean;
 }
 
-// A stylesheet map key: a style/link element, an element wrapper, or an `@import` reference.
-export type StylesheetKey = Element | { element: Element } | ImportKey;
+// Stylesheet map keys: style/link elements, element wrappers or @import references.
+// Absent fields let callers distinguish variants by urlNode, element and nodeType.
+export type StylesheetKey =
+	| (Element & { element?: undefined; urlNode?: undefined })
+	| { element: Element; urlNode?: undefined; nodeType?: undefined }
+	| (ImportKey & { element?: undefined; nodeType?: undefined });
 
 export type Stylesheets = Map<StylesheetKey, StylesheetInfo>;
 

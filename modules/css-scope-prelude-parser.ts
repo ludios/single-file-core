@@ -1,5 +1,6 @@
 // Model-output: Claude Opus 5.5
 // Model-output: Claude Fable 5.1
+// Model-output: ChatGPT 6 Astra
 /*
  * Copyright 2010-2025 Gildas Lormeau
  * contact : gildas.lormeau <at> gmail.com
@@ -23,14 +24,31 @@
  *   Source.
  */
 import * as cssTree from "../vendor/css-tree.js";
+import type { CssNodeProbe } from "../core/types.ts";
 
 const CANONICAL_PSEUDO_ELEMENT_NAMES = new Set(["after", "before", "first-letter", "first-line", "placeholder", "selection", "part", "marker"]);
 
 export {
 	parsePrelude
 };
+export type {
+	ScopePrelude,
+	ScopePreludeSelector
+};
 
-function parsePrelude(prelude: any): { include: { data: any, text: string }[], exclude: { data: any, text: string }[] } {
+// A parsed @scope selector and its generated text.
+interface ScopePreludeSelector {
+	data: cssTree.CssNode;
+	text: string;
+}
+
+// Root and boundary selectors from `@scope (include) to (exclude)`.
+interface ScopePrelude {
+	include: ScopePreludeSelector[];
+	exclude: ScopePreludeSelector[];
+}
+
+function parsePrelude(prelude: cssTree.CssNode | null): ScopePrelude {
 	if (!prelude) {
 		return { include: [], exclude: [] };
 	}
@@ -44,7 +62,7 @@ function parsePrelude(prelude: any): { include: { data: any, text: string }[], e
 	const exclude = extractSelectorList(scopeNode.limit);
 
 	// Validate: pseudo-elements are not allowed in scope start/end selectors
-	function containsPseudoElement(selectorAst: any): boolean {
+	function containsPseudoElement(selectorAst: cssTree.CssNode): boolean {
 		let found = false;
 		cssTree.walk(selectorAst, {
 			visit: "PseudoElementSelector",
@@ -80,7 +98,7 @@ function parsePrelude(prelude: any): { include: { data: any, text: string }[], e
 	return { include, exclude };
 }
 
-function findScopeNode(prelude: any): any {
+function findScopeNode(prelude: CssNodeProbe | null): cssTree.Scope | null {
 	if (!prelude || !prelude.children) {
 		return null;
 	}
@@ -92,11 +110,11 @@ function findScopeNode(prelude: any): any {
 	return null;
 }
 
-function extractSelectorList(selectorList: any): { data: any, text: string }[] {
+function extractSelectorList(selectorList: cssTree.SelectorList | cssTree.Raw | null): ScopePreludeSelector[] {
 	if (!selectorList || !selectorList.children) {
 		return [];
 	}
-	const selectors = [];
+	const selectors: ScopePreludeSelector[] = [];
 	for (let node = selectorList.children.head; node; node = node.next) {
 		const selector = node.data;
 		selectors.push({ data: selector, text: cssTree.generate(selector) });
