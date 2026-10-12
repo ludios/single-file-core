@@ -4,8 +4,10 @@
 	"description": "SingleFile Core",
 	"author": "Gildas Lormeau",
 	"license": "AGPL-3.0-or-later",
+	"type": "module",
 	"files": [
 		"*.ts",
+		"strip-types.js",
 		"core/",
 		"modules/",
 		"processors/",

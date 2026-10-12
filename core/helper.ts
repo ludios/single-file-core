@@ -620,8 +620,8 @@ function removeNestingMarkers(doc: Document): void {
 	}
 }
 
-// written into saved pages with its whitespace collapsed: a type annotation leaves nothing behind
-// there only when a space follows it
+// written into saved pages, so its types have to be ones strip-types.js removes without a trace: no
+// casts, which need parentheses
 function fixInvalidNesting(document, NESTING_TRACK_ID_ATTRIBUTE_NAME, preventCleanup = false, options: any = {}) {
 	const START_MARKER = NESTING_TRACK_ID_ATTRIBUTE_NAME + "-start ";
 	const END_MARKER = NESTING_TRACK_ID_ATTRIBUTE_NAME + "-end ";

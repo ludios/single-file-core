@@ -22,7 +22,7 @@
  *   Source.
  */
 
-import { stripTypeScriptTypes } from "node:module";
+import { stripTypes } from "../../strip-types.js";
 
 // `createArchive` builds the script of a self-extracting archive by serializing functions with
 // toString() and pasting the text into the generated page. That page has no module scope, so
@@ -78,10 +78,15 @@ check("getContent binds its globals locally",
 // line breaks and the tabs, and getFixInvalidNestingSource in core/util.ts collapses every run of
 // whitespace. A statement that only a line break ended then runs into the next one, and a line
 // comment swallows the rest of the function. The suites that build pages can't see it, since Deno
-// re-prints TypeScript with every semicolon before running it: compact the shipped text the same
-// way, with its types stripped, and parse it.
-const inline = (text: string): string => text.replace(/^[ \t]*\/\/.*$/gm, "").replace(/\n|\t/g, "");
-const collapse = (text: string): string => text.replace(/\s+/g, " ");
+// re-prints TypeScript with every semicolon before running it: strip the types the way the bundles
+// do, compact the text with the very replacements the code uses, and parse it.
+const INLINE_REPLACEMENTS = ".replace(/^[ \\t]*\\/\\/.*$/gm, \"\").replace(/\\n|\\t/g, \"\")";
+const COLLAPSE_REPLACEMENTS = ".replace(/\\s+/g, \" \")";
+const util = await Deno.readTextFile(new URL("../../core/util.ts", import.meta.url));
+check("inlineFunction compacts with " + INLINE_REPLACEMENTS, compression.includes("bootstrapFunction.toString()" + INLINE_REPLACEMENTS));
+check("getFixInvalidNestingSource compacts with " + COLLAPSE_REPLACEMENTS, util.includes("helper.fixInvalidNesting.toString()" + COLLAPSE_REPLACEMENTS));
+const inline = new Function("text", "return text" + INLINE_REPLACEMENTS) as (text: string) => string;
+const collapse = new Function("text", "return text" + COLLAPSE_REPLACEMENTS) as (text: string) => string;
 const SERIALIZED = [
 	{ path: "../../processors/compression/compression-display.js", name: "display", compact: inline },
 	{ path: "../../processors/compression/compression-extract.js", name: "extract", compact: inline },
@@ -90,7 +95,7 @@ const SERIALIZED = [
 	{ path: "../../core/helper.ts", name: "fixInvalidNesting", compact: collapse }
 ];
 for (const { path, name, compact } of SERIALIZED) {
-	const source = stripTypeScriptTypes(await Deno.readTextFile(new URL(path, import.meta.url)));
+	const source = stripTypes(await Deno.readTextFile(new URL(path, import.meta.url)));
 	const start = source.search(new RegExp("^(?:async )?function " + name + "\\(", "m"));
 	const end = start + source.slice(start).search(/\n\}(?:\n|$)/) + 2;
 	let error: Error;
@@ -99,7 +104,8 @@ for (const { path, name, compact } of SERIALIZED) {
 	} catch (caught) {
 		error = caught;
 	}
-	check(name + " still parses once compacted the way it is pasted", start != -1 && end > start + 2 && !error, error && error.message);
+	const found = start != -1 && end > start + 2;
+	check(name + " still parses once compacted the way it is pasted", found && !error, found ? error && error.message : "function not found");
 }
 
 console.log(failures ? `\n${failures} check(s) FAILED` : "\nall checks passed");

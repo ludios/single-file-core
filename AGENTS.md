@@ -95,11 +95,11 @@ When there are multiple good ways to implement something, especially involving s
 
 # TypeScript
 
-The code outside vendor/ and the build directories is TypeScript, checked weakly (`strict` is off) and limited to erasable syntax, because nothing compiles it: Deno runs the suites from the .ts files, and ../SingleFile bundles them after stripping the types in place. So:
+The code outside vendor/ and the build directories is TypeScript, checked weakly (`strict` is off) and limited to erasable syntax, because nothing compiles it: Deno runs the suites from the .ts files, and ../SingleFile bundles them after removing the types with strip-types.js. So:
 
 - A field is declared with `declare name: Type;`: a plain `name: Type;` survives stripping as a class field and changes the runtime.
 - A type-only import is `import type { ... }`.
-- Functions whose source text is written into saved pages get no types, since the text would carry them: `getContent` in processors/compression/compression.ts, `fixInvalidNesting` in core/helper.ts, and the three infobar functions in core/infobar.ts. compression-display, compression-extract and compression-router are JavaScript for that reason. test/sfz-harness/inlined-functions.ts checks that the archive functions still parse once compacted the way they are pasted.
+- The source text of some functions is written into saved pages: `getContent` in processors/compression/compression.ts, `fixInvalidNesting` in core/helper.ts, the three infobar functions in core/infobar.ts, and the functions of compression-display, compression-extract and compression-router. strip-types.js removes their annotations without a trace, but not the parentheses a cast needs, so they take no casts. test/sfz-harness/inlined-functions.ts checks that the archive functions still parse once compacted the way they are pasted.
 
 # After making changes
 
