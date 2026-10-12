@@ -60,7 +60,7 @@ function getSpecificity(selector: string): string {
 	return a + "-" + b + "-" + c;
 }
 
-function check(label: string, actual: any, expected: any): void {
+function check<T>(label: string, actual: T, expected: T): void {
 	const pass = actual == expected;
 	console.log((pass ? "PASS " : "FAIL ") + label + ": " + actual);
 	if (!pass) {

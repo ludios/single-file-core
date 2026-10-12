@@ -59,7 +59,7 @@ async function captureFaces(descriptors: string[], drawnStretch: string, { remov
 	return Array.from(content.matchAll(/@font-face\s*\{[^}]*\}/g)).map(match => match[0]);
 }
 
-function check(label: string, actual: any, expected: any): void {
+function check<T>(label: string, actual: T, expected: T): void {
 	const pass = JSON.stringify(actual) == JSON.stringify(expected);
 	console.log((pass ? "PASS " : "FAIL ") + label + ": " + JSON.stringify(actual));
 	if (!pass) {

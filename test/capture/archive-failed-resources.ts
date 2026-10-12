@@ -87,7 +87,7 @@ function fontSource(content: string, resources: any): string {
 	return match ? match[2] : null;
 }
 
-function check(label: string, actual: any, expected: any): void {
+function check<T>(label: string, actual: T, expected: T): void {
 	const pass = JSON.stringify(actual) == JSON.stringify(expected);
 	console.log((pass ? "PASS " : "FAIL ") + label + ": " + JSON.stringify(actual));
 	if (!pass) {

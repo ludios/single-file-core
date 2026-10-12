@@ -82,7 +82,7 @@ if (failed) {
 	console.log("\nall checks passed");
 }
 
-function check(label: string, actual: any, expected: any): void {
+function check<T>(label: string, actual: T, expected: T): void {
 	const pass = actual === expected;
 	console.log((pass ? "PASS " : "FAIL ") + label + ": " + JSON.stringify(actual));
 	if (!pass) {

@@ -79,7 +79,7 @@ function getTree(code: string): string {
 	return JSON.stringify(tree, (key, value) => key == "start" || key == "end" ? undefined : typeof value == "bigint" ? String(value) : value);
 }
 
-function check(label: string, actual: any, expected: any): void {
+function check<T>(label: string, actual: T, expected: T): void {
 	const ok = actual === expected;
 	if (!ok) {
 		failures++;

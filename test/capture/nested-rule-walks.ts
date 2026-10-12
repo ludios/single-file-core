@@ -178,7 +178,7 @@ function testImageEmbedded(content: string): boolean {
 	return !content.includes(IMAGE_URL) && content.includes("data:image/png");
 }
 
-function check(label: string, actual: any, expected: any): void {
+function check<T>(label: string, actual: T, expected: T): void {
 	const pass = JSON.stringify(actual) == JSON.stringify(expected);
 	console.log((pass ? "PASS " : "FAIL ") + label + ": " + JSON.stringify(actual));
 	if (!pass) {

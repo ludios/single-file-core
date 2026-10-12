@@ -105,7 +105,7 @@ function stored(entries: any[]): number {
 	return entries.filter(entry => entry.content && entry.content.length).length;
 }
 
-function check(label: string, actual: any, expected: any): void {
+function check<T>(label: string, actual: T, expected: T): void {
 	const pass = JSON.stringify(actual) == JSON.stringify(expected);
 	console.log((pass ? "PASS " : "FAIL ") + label + ": " + JSON.stringify(actual));
 	if (!pass) {

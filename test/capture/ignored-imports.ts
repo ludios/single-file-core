@@ -44,7 +44,7 @@ if (failed) {
 }
 console.log("OK");
 
-function check(label: string, actual: any, expected: any): void {
+function check<T>(label: string, actual: T, expected: T): void {
 	const ok = JSON.stringify(actual) == JSON.stringify(expected);
 	console.log((ok ? "PASS " : "FAIL ") + label + ": " + JSON.stringify(actual));
 	failed ||= !ok;

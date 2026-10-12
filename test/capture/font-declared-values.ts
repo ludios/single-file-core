@@ -74,7 +74,7 @@ function countKeptFacesInDocument(style: string): number {
 	return Array.from(cssTree.generate(stylesheet).matchAll(/@font-face\s*\{/g)).length;
 }
 
-function check(label: string, actual: any, expected: any): void {
+function check<T>(label: string, actual: T, expected: T): void {
 	const pass = JSON.stringify(actual) == JSON.stringify(expected);
 	console.log((pass ? "PASS " : "FAIL ") + label + ": " + JSON.stringify(actual));
 	if (!pass) {

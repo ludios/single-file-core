@@ -106,7 +106,7 @@ function decodedLength(dataURI: string): number {
 	return atob(dataURI.slice(dataURI.indexOf(",") + 1)).length;
 }
 
-function check(label: string, actual: any, expected: any): void {
+function check<T>(label: string, actual: T, expected: T): void {
 	const ok = actual === expected;
 	console.log(`${ok ? "PASS" : "FAIL"} ${label}: ${JSON.stringify(actual)}${ok ? "" : " (expected " + JSON.stringify(expected) + ")"}`);
 	failed ||= !ok;

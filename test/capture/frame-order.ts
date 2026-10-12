@@ -98,7 +98,7 @@ function frameReferences(content: string): string[] {
 	return (content.match(/frames\/\d+\/index\.html/g) || []);
 }
 
-function check(label: string, actual: any, expected: any): void {
+function check<T>(label: string, actual: T, expected: T): void {
 	const pass = JSON.stringify(actual) == JSON.stringify(expected);
 	console.log((pass ? "PASS " : "FAIL ") + label + ": " + JSON.stringify(actual));
 	if (!pass) {
