@@ -126,6 +126,8 @@ async function onMessage(event: MessageEvent): Promise<void> {
 			if (!TOP_WINDOW) {
 				globalThis.stop();
 				if (message.options.loadDeferredContent) {
+					// not awaited, and the frame is serialized below before its deferred content starts
+					// loading: waiting for it could outlast the time the parent waits for the answer
 					void lazy.process(message.options);
 				}
 				await initRequestAsync(message);
