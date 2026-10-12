@@ -12,10 +12,13 @@ const SHADOW_ROOT = helper.SHADOW_ROOT_ATTRIBUTE_NAME;
 // after each stylesheet, filled through the CSSOM, which the capture records by index), a meta
 // element naming its instance, data-darkreader-* attributes on the root and on elements with inline
 // styles, --darkreader-* custom properties in their style attributes, in filter mode an SVG filter,
-// and an adopted stylesheet of its own after each one of the page, opening with a rule naming it.
-// A frame gets all of it again from its own Dark Reader. The lock meta is what a site writes to
-// opt out of the theme, so it is the site's own, as is an element the page names "darkreader".
+// and an adopted stylesheet of its own after each one of the page, opening with a rule naming it,
+// as does the one it adopts for a PDF. The one thing it edits in place, the content of the
+// theme-color meta, it keeps in a data-darkreader-original-* attribute. A frame gets all of it again
+// from its own Dark Reader. The lock meta is what a site writes to opt out of the theme, so it is
+// the site's own, as is an element the page names "darkreader".
 const DARK_READER_ADOPTED = "#__darkreader__adoptedOverride { }\np { color: #ff6a6a; }\n";
+const DARK_READER_PDF_ADOPTED = "#__darkreader__pdf { }\n[type=\"application/pdf\"] { filter: invert(1) contrast(0.9); }\n";
 const PAGE_ADOPTED = "p { font-weight: bold; }\n";
 const DARK_READER_SHADOW_ADOPTED = "#__darkreader__adoptedOverride { }\nb { color: #8ab4f8; }\n";
 const PAGE_SHADOW_ADOPTED = "b { font-style: italic; }\n";
@@ -25,6 +28,7 @@ stylesheets[3] = "div { background-color: #181a1b; }";
 const page = `<!DOCTYPE html><html data-darkreader-mode="dynamic" data-darkreader-scheme="dark"><head>
 <meta name="darkreader" content="7a1f">
 <meta name="darkreader-lock">
+<meta name="theme-color" content="#181a1b" data-darkreader-original-content="#ffffff">
 <style class="darkreader darkreader--fallback" media="screen">html, body { background-color: #181a1b !important; }</style>
 <style>p { color: red; }</style>
 <style class="darkreader darkreader--sync" media="screen" ${STYLESHEET}="2"></style>
@@ -43,7 +47,7 @@ const options = {
 	url: PAGE_URL,
 	content: page,
 	stylesheets,
-	adoptedStyleSheets: [DARK_READER_ADOPTED, PAGE_ADOPTED],
+	adoptedStyleSheets: [DARK_READER_ADOPTED, PAGE_ADOPTED, DARK_READER_PDF_ADOPTED],
 	shadowRoots: [{ mode: "open", content: "<b>shadow</b>", adoptedStyleSheets: [DARK_READER_SHADOW_ADOPTED, undefined, PAGE_SHADOW_ADOPTED] }],
 	frames: [{ ...frameData("0.1", FRAME_URL, framePage), adoptedStyleSheets: [DARK_READER_ADOPTED] }]
 };
@@ -63,6 +67,8 @@ let failed = false;
 	check("the page's stylesheet stays", /p\s*{\s*color:\s*red;?\s*}/.test(content), true);
 	check("the page's adopted stylesheet stays", /font-weight:\s*bold/.test(content), true);
 	check("the theme's adopted stylesheet goes", content.includes("#ff6a6a"), false);
+	check("the theme's PDF stylesheet goes", content.includes("invert(1)"), false);
+	check("the content the theme edited in place is put back", content.includes("<meta name=\"theme-color\" content=\"#ffffff\">"), true);
 	check("the page's shadow adopted stylesheet stays", /font-style:\s*italic/.test(content), true);
 	check("the theme's shadow adopted stylesheet goes", content.includes("#8ab4f8"), false);
 	check("the theme's stylesheet of the page's stylesheet goes", content.includes("#181a1b"), false);
@@ -79,6 +85,7 @@ let failed = false;
 	check("off: the theme's inline declarations stay", content.includes("--darkreader-inline-color"), true);
 	check("off: the theme's adopted stylesheets stay", content.includes("#__darkreader__adoptedOverride"), true);
 	check("off: the frame's theme stays", content.includes("#181a1b"), true);
+	check("off: the content the theme edited stays edited", content.includes("content=\"#181a1b\" data-darkreader-original-content=\"#ffffff\""), true);
 }
 
 // The live page is measured with the theme's stylesheets switched off, so that what is read from
