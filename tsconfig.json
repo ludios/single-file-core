@@ -1,7 +1,7 @@
 // Model-output: Claude Opus 5.5
 {
 	"$schema": "https://json.schemastore.org/tsconfig",
-	"include": ["*.ts", "core", "modules", "processors", "test/run.ts", "test/capture", "test/sfz-harness"],
+	"include": ["*.ts", "core", "modules", "processors", "test/run.ts", "test/node-module.d.ts", "test/capture", "test/sfz-harness"],
 	"compilerOptions": {
 		"module": "preserve",
 		"moduleDetection": "force",

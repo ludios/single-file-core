@@ -3,4 +3,5 @@
 !/test/fixtures/
 !/test/sfz-harness/
 !/test/capture/
-!/test/run.js
+!/test/run.ts
+!/test/node-module.d.ts

@@ -21,6 +21,8 @@
  *   Source.
  */
 
+import { stripTypeScriptTypes } from "node:module";
+
 // A face a page script creates with `new FontFace(family, source, descriptors)` is saved by
 // insertFonts as an @font-face rule written from what the page-world hook reports. The hook used to
 // report the family argument as the script passed it, and insertFonts writes it unquoted, so
@@ -52,7 +54,7 @@ let failures = 0, base64Encodings = 0;
 
 installStubs();
 const NativeFontFace = globalThis.FontFace;
-new Function(await Deno.readTextFile(HOOK_PATH))();
+new Function(stripTypeScriptTypes(await Deno.readTextFile(HOOK_PATH)))();
 const { getFontsData, getWorkletsData } = await import(HOOKS_FRAMES_PATH);
 
 check("the hook replaces FontFace", globalThis.FontFace !== NativeFontFace);

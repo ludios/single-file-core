@@ -21,6 +21,8 @@
  *   Source.
  */
 
+import { stripTypeScriptTypes } from "node:module";
+
 // A shadow root's constructed stylesheets cannot be read from the extension's own
 // world, so the page-world hook reads them and answers a request event. It used to
 // resolve the root with `event.target.shadowRoot`, which is null for a CLOSED root,
@@ -46,7 +48,7 @@ let failures = 0;
 const documentListeners = new Map();
 installStubs();
 const originalAttachShadow = globalThis.Element.prototype.attachShadow;
-new Function(await Deno.readTextFile(HOOK_PATH))();
+new Function(stripTypeScriptTypes(await Deno.readTextFile(HOOK_PATH)))();
 const listener = documentListeners.get(REQUEST_EVENT);
 
 check("the hook registers a listener for the request event", Boolean(listener));

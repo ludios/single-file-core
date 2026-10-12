@@ -21,6 +21,8 @@
  *   Source.
  */
 
+import { stripTypeScriptTypes } from "node:module";
+
 // The page-world hook answers the extension through listeners on the document, and opening a
 // document removes every listener of the document and of the window: document.open() always does it,
 // and write() or writeln() do it when the document is not being parsed. A self-extracting page
@@ -40,7 +42,7 @@ let failures = 0, mutationObservers = 0, addedListeners = 0;
 
 const StubDocument = installStubs();
 const { open, write, writeln } = StubDocument.prototype;
-new Function(await Deno.readTextFile(HOOK_PATH))();
+new Function(stripTypeScriptTypes(await Deno.readTextFile(HOOK_PATH)))();
 const document = globalThis.document;
 
 check("the hook creates no MutationObserver", mutationObservers === 0);
