@@ -52,11 +52,9 @@ const SCRIPT_SHADOW = "a closed shadow root attached by a script, as a custom el
 const NAMESPACE_LOST = "an element a script created in another namespace with the name of an HTML element is reparsed as that HTML element";
 const SELECTOR_NAMESPACE = "a default @namespace restricts the compounds inside :not() as well, which querySelectorAll ignores, so the rule is removed as unmatched";
 const CANVAS = "a canvas is saved with its image as a background, which is not a cascade difference";
-const GROUPED_IMAGE = "a repeated image is saved as a background drawn through a custom property, which is not a cascade difference";
 const STYLE_QUERY = "a container style() query over attr() or a custom property is evaluated afresh in the saved page; not triaged";
 const LAYOUT_UNTRIAGED = "the layout of the saved page differs; not triaged";
 const KNOWN_FAILURES: Record<string, string> = {
-	"css/css-cascade/presentational-hints-rollback.html": GROUPED_IMAGE,
 	"css/css-cascade/revert-val-008.html": LAYOUT_UNTRIAGED + " (h1 margins)",
 	"css/css-cascade/revert-val-009.html": LAYOUT_UNTRIAGED + " (h1 margins)",
 	"css/css-cascade/revert-val-010.html": LAYOUT_UNTRIAGED + " (h1 margins)",

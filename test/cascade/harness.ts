@@ -29,7 +29,7 @@ const DEFAULT_OPTIONS = {
 	removeAlternativeFonts: true,
 	removeAlternativeMedias: true,
 	removeAlternativeImages: true,
-	groupDuplicateImages: true,
+	groupDuplicateImages: false,
 	maxSizeDuplicateImages: 512 * 1024,
 	saveRawPage: false,
 	blockScripts: true,
