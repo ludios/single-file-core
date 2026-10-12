@@ -351,6 +351,7 @@ const stylesheets: Case[] = [
 	{ name: "SS-body-style-order a body style comes after head styles", html: "<!DOCTYPE html><html><head><style>p{color:red}</style></head><body>" + T + "<style>p{color:green}</style></body></html>" },
 	{ name: "SS-import-position imported rules come at the import's position", html: page("@import url(a.css);p{color:green}", T), files: { "a.css": "p{color:red}" } },
 	{ name: "SS-import-after-comments a kept comment and <!-- leave an import at the top", html: page("/*! c */<!--@import url(a.css);-->", T), files: { "a.css": "p{color:green}" } },
+	{ name: "SS-namespace-after-comments a kept comment and <!-- leave a namespace at the top", html: page("/*! c */<!--@namespace h url(http://www.w3.org/1999/xhtml);-->p{color:red}h|p{color:green}", T) },
 	{ name: "SS-repeat-link the second occurrence is later", html: "<!DOCTYPE html><html><head><link rel=\"stylesheet\" href=\"a.css\"><style>p{color:red}</style><link rel=\"stylesheet\" href=\"a.css\"></head><body>" + T + "</body></html>", files: { "a.css": "p{color:green}" } },
 	{ name: "SS-repeat-import-layer layer order from the first occurrence", html: page("@import url(a.css);@import url(b.css);@import url(a.css);", T), files: { "a.css": "@layer a{p{color:red}}", "b.css": "@layer b{p{color:green}}" } },
 	{ name: "SS-insertrule a rule inserted by script", html: "<!DOCTYPE html><html><head><style id=\"s\">p{color:red}</style></head><body>" + T + "<script>document.getElementById(\"s\").sheet.insertRule(\"p{color:green}\", 1)</script></body></html>" },

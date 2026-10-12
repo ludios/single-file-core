@@ -445,44 +445,34 @@ abstract class ProcessorHelperCommon {
 		});
 	}
 
-	// Removes the @import rules the browser ignores. An @import applies at the top level of a sheet
-	// only, preceded by nothing but @charset, other imports and, before the first import, @layer
-	// statements (css-cascade-5). A rule the browser drops, such as an unknown at-rule, still ends
-	// the imports here.
-	removeIgnoredImports(stylesheet: any): void {
-		const honoredImports = new Set();
-		for (let item = stylesheet.children.head; item; item = item.next) {
+	// Removes the @import and @namespace rules the browser ignores, which inlining or saving would
+	// bring into effect. Both apply at the top level of a sheet only, in the order @charset, @layer
+	// statements, @import, @namespace (css-cascade-5, css-namespaces-3): a @layer statement after
+	// an import or a namespace, and any other rule, ends the run, while comments count for nothing.
+	// A rule the browser drops, such as an unknown at-rule, ends the run here too.
+	removeIgnoredPreludeRules(stylesheet: any): void {
+		const honoredRules = new Set();
+		let importAllowed = true, namespaceAllowed = true, layerStatementAllowed = true;
+		for (let item = stylesheet.children.head; item && namespaceAllowed; item = item.next) {
 			const node = item.data;
 			const name = node.type == "Atrule" && decodeName(node.name);
-			if (name == "import") {
-				honoredImports.add(node);
-			} else if (!(SKIPPED_TOP_LEVEL_NODE_TYPES.has(node.type) || name == "charset" || (name == "layer" && !node.block && !honoredImports.size))) {
-				break;
+			if (name == "import" && importAllowed) {
+				honoredRules.add(node);
+				layerStatementAllowed = false;
+			} else if (name == "namespace") {
+				honoredRules.add(node);
+				importAllowed = layerStatementAllowed = false;
+			} else if (!(SKIPPED_TOP_LEVEL_NODE_TYPES.has(node.type) || name == "charset" || (name == "layer" && !node.block && layerStatementAllowed))) {
+				importAllowed = namespaceAllowed = false;
 			}
 		}
 		cssTree.walk(stylesheet, {
 			visit: "Atrule",
 			enter: (node, item, list) => {
-				if (decodeName(node.name) == "import" && !honoredImports.has(node)) {
+				const name = decodeName(node.name);
+				if ((name == "import" || name == "namespace") && !honoredRules.has(node)) {
 					list.remove(item);
 				}
-			}
-		});
-	}
-
-	// Removes from a parsed stylesheet the @namespace rules the browser ignores: those after a rule
-	// other than @charset, @import, @namespace, or a @layer statement that precedes every @import
-	// and @namespace. Removing that rule, as the passes may, would bring them into effect.
-	removeIgnoredNamespaceRules(stylesheet: any): void {
-		let importOrNamespaceFound = false, namespaceAllowed = true;
-		stylesheet.children.forEach((ruleData, item, list) => {
-			const name = ruleData.type == "Atrule" && decodeName(ruleData.name);
-			if (name == "namespace" && !namespaceAllowed) {
-				list.remove(item);
-			} else if (name == "import" || name == "namespace") {
-				importOrNamespaceFound = true;
-			} else if (name != "charset" && (name != "layer" || ruleData.block || importOrNamespaceFound)) {
-				namespaceAllowed = false;
 			}
 		});
 	}
