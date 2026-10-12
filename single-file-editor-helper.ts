@@ -27,8 +27,8 @@ import { formatFilename } from "./modules/template-formatter.ts";
 import * as infobar from "./core/infobar.ts";
 import { getInstance } from "./core/util.ts";
 import * as zip from "./vendor/zip/zip.js";
-import { extract } from "./processors/compression/compression-extract.ts";
-import { display } from "./processors/compression/compression-display.ts";
+import { extract } from "./processors/compression/compression-extract.js";
+import { display } from "./processors/compression/compression-display.js";
 
 const util = getInstance();
 const helper = {

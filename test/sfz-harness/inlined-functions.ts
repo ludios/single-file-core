@@ -37,9 +37,9 @@
 // function declares that function and nothing else, so there is no module scope to close over.
 
 const MODULES = [
-	{ path: "../../processors/compression/compression-display.ts", functions: ["display"] },
-	{ path: "../../processors/compression/compression-extract.ts", functions: ["extract"] },
-	{ path: "../../processors/compression/compression-router.ts", functions: ["router"] }
+	{ path: "../../processors/compression/compression-display.js", functions: ["display"] },
+	{ path: "../../processors/compression/compression-extract.js", functions: ["extract"] },
+	{ path: "../../processors/compression/compression-router.js", functions: ["router"] }
 ];
 const TOP_LEVEL_DECLARATION = /^(?:export\s+)?(?:async\s+)?(?:function|const|let|var|class)\s+([A-Za-z_$][\w$]*)/;
 
