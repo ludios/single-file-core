@@ -114,16 +114,22 @@ let failed = false;
 }
 
 // the marker holds the position of the style among the styles of the live page, and the saved page
-// can hold more: it is parsed with scripting off, so a <style> in <noscript>, which the live page
-// holds as text, is an element there. The rules were looked up by the position in the saved page, so
-// the first changed style was given the rules of the second, and the second kept its old text.
+// can hold the styles elsewhere: it is the serialized page parsed again, and a script can build a
+// tree the parser does not rebuild. A <div> put in a <table> is moved out before the table, styles
+// and all, and a <style> put in a <title> or a <script> becomes text. The case below is the
+// <script>, the only one happy-dom parses as browsers do. The rules were looked up by the position
+// in the saved page, so the style left was given the rules of the one that became text.
 {
-	const head = "<noscript><style>.n{--m:noscript}</style></noscript>" +
-		"<style " + helper.STYLESHEET_ATTRIBUTE_NAME + "=0>.x{--m:first-text}</style>" +
-		"<style " + helper.STYLESHEET_ATTRIBUTE_NAME + "=1>.x{--n:second-text}</style>";
-	const content = await capture({}, { url: PAGE_URL, content: html("<p class=x>text</p>", head), stylesheets: [".x{--m:first-rules}", ".x{--n:second-rules}"] });
-	const styles = Array.from(content.matchAll(/<style>(.*?)<\/style>/g), match => match[1]);
-	check("each changed style gets its own rules after a <style> in <noscript>", styles.join(" "), ".x{--m:first-rules} .x{--n:second-rules}");
+	const head = "<script><style " + helper.STYLESHEET_ATTRIBUTE_NAME + "=0>.x{--m:script-text}</style></script>" +
+		"<style " + helper.STYLESHEET_ATTRIBUTE_NAME + "=1>.x{--m:text}</style>";
+	const content = await capture({}, { url: PAGE_URL, content: html("<p class=x>text</p>", head), stylesheets: [".x{--m:script-rules}", ".x{--m:rules}"] });
+	check("a changed style gets its own rules when one before it does not survive the parser", savedStyles(content), ".x{--m:rules}");
+}
+// a style whose rules the page deleted through the CSSOM keeps none of its text
+{
+	const head = "<style " + helper.STYLESHEET_ATTRIBUTE_NAME + "=0>.x{--m:text}</style>";
+	const content = await capture({}, { url: PAGE_URL, content: html("<p class=x>text</p>", head), stylesheets: [""] });
+	check("a style the page emptied is saved empty", savedStyles(content), "");
 }
 
 if (failed) {
@@ -131,6 +137,10 @@ if (failed) {
 	Deno.exit(1);
 }
 console.log("OK");
+
+function savedStyles(content: string): string {
+	return Array.from(content.matchAll(/<style>(.*?)<\/style>/g), match => match[1]).join(" ");
+}
 
 function page(sheetURL = SHEET_URL): string {
 	return html("<p class=x>text</p>", "<link rel=stylesheet href=\"" + sheetURL + "\" " + LINK_ATTRIBUTE + "=0>");

@@ -855,7 +855,7 @@ class Processor {
 				const attributeValue = styleElement.getAttribute(util.STYLESHEET_ATTRIBUTE_NAME);
 				if (attributeValue) {
 					const stylesheetContent = this.options.stylesheets[Number(attributeValue)];
-					if (stylesheetContent) {
+					if (stylesheetContent != null) {
 						styleElement.textContent = stylesheetContent;
 					}
 				}
