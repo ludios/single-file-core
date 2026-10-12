@@ -8,7 +8,11 @@
 // declaration the pass thinks beaten is the one the browser uses, or a rule the pass thinks dead is
 // the one that applies.
 import { runCases, page } from "./common.ts";
+import { DEFAULT_OPTIONS } from "./harness.ts";
 import type { Case } from "./common.ts";
+
+// for the cases about the HTML minifier, which the extension no longer runs by default
+const MINIFIED = { ...DEFAULT_OPTIONS, compressHTML: true };
 
 const T = "<p id=\"t\" class=\"c\">t</p>";
 
@@ -407,13 +411,13 @@ const domChanges: Case[] = [
 	{ name: "DM-structural-removed noscript counted by :nth-child", html: page("p:nth-child(2){color:green}p{color:red}", "<noscript></noscript>" + T) },
 	{ name: "DM-structural-removed a zero-size invisible sibling", html: page("p + p{color:green}p{color:red}", "<p style=\"visibility: hidden; height: 0; width: 0; margin: 0; padding: 0\"></p>" + T) },
 	{ name: "DM-structural-removed an opacity 0 sibling with a box", html: page("p + p{color:green}p{color:red}", "<p style=\"opacity: 0\">u</p>" + T) },
-	{ name: "DM-whitespace-empty whitespace is not :empty in Chrome", html: page("p{color:green}p:empty{color:red}", "<p id=\"t\"> </p>") },
-	{ name: "DM-whitespace-empty a comment is :empty", html: page("p{color:red}p:empty{color:green}", "<p id=\"t\"><!-- c --></p>") },
-	{ name: "DM-whitespace-pre whitespace in pre", html: page("pre{color:green}", "<pre id=\"t\">\n a  b\n</pre>") },
-	{ name: "DM-whitespace-break-spaces", html: page("p{white-space:break-spaces}", "<p id=\"t\">a   b   </p>") },
-	{ name: "DM-whitespace-pre-wrap-inline", html: page("span{white-space:pre-wrap}", "<p>a <span id=\"t\">  b  </span> c</p>") },
-	{ name: "DM-empty-attribute [class] on an empty class", html: page("p{color:red}p[class]{color:green}", "<p id=\"t\" class=\"\">t</p>") },
-	{ name: "DM-empty-attribute [hidden] on an empty hidden", html: page("p{color:red}p[hidden]{color:green;display:block}", "<p id=\"t\" hidden=\"\">t</p>") },
+	{ name: "DM-whitespace-empty whitespace is not :empty in Chrome", html: page("p{color:green}p:empty{color:red}", "<p id=\"t\"> </p>"), options: MINIFIED },
+	{ name: "DM-whitespace-empty a comment is :empty", html: page("p{color:red}p:empty{color:green}", "<p id=\"t\"><!-- c --></p>"), options: MINIFIED },
+	{ name: "DM-whitespace-pre whitespace in pre", html: page("pre{color:green}", "<pre id=\"t\">\n a  b\n</pre>"), options: MINIFIED },
+	{ name: "DM-whitespace-break-spaces", html: page("p{white-space:break-spaces}", "<p id=\"t\">a   b   </p>"), options: MINIFIED },
+	{ name: "DM-whitespace-pre-wrap-inline", html: page("span{white-space:pre-wrap}", "<p>a <span id=\"t\">  b  </span> c</p>"), options: MINIFIED },
+	{ name: "DM-empty-attribute [class] on an empty class", html: page("p{color:red}p[class]{color:green}", "<p id=\"t\" class=\"\">t</p>"), options: MINIFIED },
+	{ name: "DM-empty-attribute [hidden] on an empty hidden", html: page("p{color:red}p[hidden]{color:green;display:block}", "<p id=\"t\" hidden=\"\">t</p>"), options: MINIFIED },
 	{ name: "DM-url-attributes [src$=.png] after embedding", html: page("img{outline:2px solid red}img[src$=\".svg\"]{outline:2px solid green}", "<img id=\"t\" src=\"s.svg\">"), files: { "s.svg": "<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10'></svg>" }, known: "the embedded data: URI no longer ends in .svg; a URL attribute selector cannot survive embedding" },
 	{ name: "DM-url-attributes a[href^=/] after saving", html: page("a{color:red}a[href^=\"/\"]{color:green}", "<a id=\"t\" href=\"/x\">t</a>"), known: "the capture makes every URL absolute so that links keep working, and an attribute selector on the relative form stops matching" },
 	{ name: "DM-lang meta content-language", html: page("p{color:red}p:lang(de){color:green}", T, "<meta http-equiv=\"content-language\" content=\"de\">") },

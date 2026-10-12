@@ -4,7 +4,11 @@
 // the generator moves on. A case is known while the fix is pending; its KNOWN_BUGS switch in
 // generator.ts says whether the random pages still avoid the construct.
 import { runCases, page } from "./common.ts";
+import { DEFAULT_OPTIONS } from "./harness.ts";
 import type { Case } from "./common.ts";
+
+// for the cases about the HTML minifier, which the extension no longer runs by default
+const MINIFIED = { ...DEFAULT_OPTIONS, compressHTML: true };
 
 const SCOPED_LIMIT = "in a @scope with a limit, a rule nested in a scoped rule, `:scope .c{& + .a{}}`, is removed when & is a limit element, which Chrome lets it be since only the subject has to be in scope";
 const INVISIBLE_EMPTY_BOX = "an element with opacity: 0 or visibility: hidden and a box of no size counts as hidden and is removed, although its box still takes room: an inline-block holds its line and its margins, and a block lets through the margins of its children";
@@ -17,12 +21,12 @@ const cases: Case[] = [
 	{ name: "import after a layer statement is honored", html: page("@layer a;@import url(f.css);", "<p>t</p>"), files: { "f.css": "p{color:red}" } },
 	{ name: "import after a charset is honored", html: page("@charset \"utf-8\";@import url(f.css);", "<p>t</p>"), files: { "f.css": "p{color:red}" } },
 	{ name: "import inside a style rule is ignored", html: page("p{@import url(f.css);color:blue}", "<p>t</p>"), files: { "f.css": "p{color:red}" } },
-	{ name: "hidden until-found stays until-found", html: page("a{color:red}", "<a hidden=\"until-found\">t</a><p>u</p>") },
-	{ name: "hidden UNTIL-FOUND on a block stays until-found", html: page("div{color:red}", "<div hidden=\"UNTIL-FOUND\">t</div><p>u</p>") },
+	{ name: "hidden until-found stays until-found", html: page("a{color:red}", "<a hidden=\"until-found\">t</a><p>u</p>"), options: MINIFIED },
+	{ name: "hidden UNTIL-FOUND on a block stays until-found", html: page("div{color:red}", "<div hidden=\"UNTIL-FOUND\">t</div><p>u</p>"), options: MINIFIED },
 	{ name: "escaped letter in a color keyword", html: page(":root{border:bl\\ue}", "") },
 	{ name: "escaped hex digit in a color keyword", html: page("p{color:r\\65 d}", "<p>t</p>") },
 	{ name: "class added to a hidden element", html: page("* [class]:where(:not(.a)) + .c#i0{font-size:20px}", "<a hidden=\"\"></a><span class=\"c a d\" id=\"i0\"></span>"), known: "the capture adds class=\"sf-hidden\" to a hidden element, so a [class] selector starts matching it" },
-	{ name: "empty class matched by [class]", html: page("[class]{color:red}", "<p class=\"\">t</p>") },
+	{ name: "empty class matched by [class]", html: page("[class]{color:red}", "<p class=\"\">t</p>"), options: MINIFIED },
 	{ name: "prelude-less @scope nested in a rule matching nothing", html: "<!DOCTYPE html><html><head></head><body><style>.none{@scope{&:not(.d){border-left-color:red !important}}}</style>t</body></html>" },
 	{ name: "prelude-less @scope nested in a rule matching the parent", html: "<!DOCTYPE html><html><head></head><body><style>body{@scope{&{color:red}}}</style>t</body></html>" },
 	{ name: "prelude-less @scope at the top of a body stylesheet", html: "<!DOCTYPE html><html><head></head><body><div><style>@scope{&{color:red}p{color:blue}}</style><p>t</p></div><p>u</p></body></html>" },

@@ -1,4 +1,5 @@
 // Model-output: Claude Opus 5.5
+// Model-output: Claude Fable 5.1
 /*
  * Copyright 2010-2022 Gildas Lormeau
  * contact : gildas.lormeau <at> gmail.com
@@ -105,7 +106,21 @@ function serializeTextNode(textNode: Text): string {
 }
 
 function serializeCommentNode(commentNode: Comment): string {
-	return "<!--" + commentNode.textContent + "-->";
+	return "<!--" + escapeCommentData(commentNode.textContent) + "-->";
+}
+
+// A comment the parser produced never holds "-->", but a script can create one that does, or one
+// starting with ">" or "->" or ending with "<!-", and written out as is it would end early and let
+// the rest of its text in as markup. The archive extractor escapes its own comments the same way.
+function escapeCommentData(value: string): string {
+	let data = value.replace(/--(!?)>/g, "--$1 >");
+	if (data.startsWith(">") || data.startsWith("->")) {
+		data = " " + data;
+	}
+	if (data.endsWith("<!-")) {
+		data += " ";
+	}
+	return data;
 }
 
 function serializeElement(element: Element, compressHTML: boolean, omittedEndTagElements: Set<Element>): string {

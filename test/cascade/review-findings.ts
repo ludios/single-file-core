@@ -10,6 +10,9 @@ import { runCases, page } from "./common.ts";
 import { DEFAULT_OPTIONS } from "./harness.ts";
 import type { Case } from "./common.ts";
 
+// the cases about the HTML minifier run it, which the extension no longer does by default
+const minified = (testCase: Case): Case => ({ ...testCase, options: { ...(testCase.options || DEFAULT_OPTIONS), compressHTML: true } });
+
 const NESTED = "<div class=\"outer\"><div class=\"mid\"><div class=\"inner\"><p>t</p></div></div></div>";
 
 // the findings still open, each listed in ai-code-reviews/global-todo.md
@@ -158,6 +161,6 @@ const emptyAttributes: Case[] = [
 	{ name: "F21 empty attribute in :has", html: page("div:has([class]){color:red}", "<div><p class=\"\">t</p></div>") },
 	{ name: "F21 empty for attribute", html: page("label[for]{color:red}", "<label for=\"\">t</label>") },
 	{ name: "F21 empty name attribute", html: page("input[name]{color:red}", "<input name=\"\" value=\"t\">") }
-];
+].map(minified);
 
 await runCases([...scope, ...layers, ...revertLayer, ...invalid, ...imports, ...emptyAttributes]);

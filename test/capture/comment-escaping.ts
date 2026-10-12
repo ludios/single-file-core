@@ -1,0 +1,42 @@
+// Model-output: Claude Fable 5.1
+import "./dom.ts";
+
+// A comment the parser produced never holds "-->", but a script can create one that does, or one
+// starting with ">" or "->" or ending with "<!-". The serializer used to write it out as is, so the
+// comment ended early and the rest of its text came back as markup when the saved page was opened,
+// where the CSP allows inline scripts. Comments are kept by default now, so the data is escaped the
+// way the archive extractor escapes its own, and what was one comment is one comment again.
+const { process } = await import("../../modules/html-serializer.ts");
+
+const CASES: [string, string][] = [
+	["--><script>alert(1)</script>", "<!---- ><script>alert(1)</script>-->"],
+	["--!><b>b</b>", "<!----! ><b>b</b>-->"],
+	["><i>i</i>", "<!-- ><i>i</i>-->"],
+	["->x", "<!-- ->x-->"],
+	["x<!-", "<!--x<!- -->"]
+];
+const doc = new globalThis.DOMParser().parseFromString("<!DOCTYPE html><html><head></head><body></body></html>", "text/html");
+CASES.forEach(([data]) => doc.body.append(doc.createComment(data)));
+const content = process(doc, false);
+const reparsed = new globalThis.DOMParser().parseFromString(content, "text/html");
+
+let failed = false;
+
+CASES.forEach(([data, serialized]) => check("escaped: " + JSON.stringify(data), content.includes(serialized), true));
+check("reparsed, the body holds no element", reparsed.body.children.length, 0);
+check("and as many comments as were written", Array.from(reparsed.body.childNodes).filter(node => node.nodeType == 8).length, CASES.length);
+
+if (failed) {
+	console.log("FAILED");
+	Deno.exit(1);
+}
+console.log("OK");
+
+function check(label: string, actual: any, expected: any): void {
+	const pass = JSON.stringify(actual) == JSON.stringify(expected);
+	console.log((pass ? "PASS " : "FAIL ") + label + ": " + JSON.stringify(actual));
+	if (!pass) {
+		console.log("     expected: " + JSON.stringify(expected));
+		failed = true;
+	}
+}
