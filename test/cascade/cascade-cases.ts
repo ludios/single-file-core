@@ -212,7 +212,7 @@ const scope: Case[] = [
 	{ name: "SC-inline-beats-scoped", html: page("@scope (.a){span{color:red}}", "<div class=\"a\"><span id=\"t\" style=\"color: green\">t</span></div>") },
 	{ name: "SC-has-root", html: page("span{color:green}@scope (.a:has(.c)){span{color:red}}", "<div class=\"a\"><span id=\"t\">t</span></div>") },
 	{ name: "SC-state-root", html: page("@scope (.a:hover){span{color:red}}span{color:green}", "<div class=\"a\"><span id=\"t\">t</span></div>") },
-	{ name: "SC-nested-in-rule", html: page(".a{@scope (.b){span{color:green}}}span{color:red}", NESTED), known: "the rules of a @scope nested in a style rule are removed" },
+	{ name: "SC-nested-in-rule", html: page(".a{@scope (.b){span{color:green}}}span{color:red}", NESTED) },
 	{ name: "SC-nested-in-rule prelude relative to &", html: page(".a{@scope (.b){span{color:red}}}span{color:green}", "<div class=\"b\"><span id=\"t\">t</span></div>") },
 	{ name: "SC-import-scope-unsupported Chrome ignores @import scope()", html: page("@import url(a.css) scope((.s));.x{color:red}", "<div class=\"s\"><p id=\"t\" class=\"x\">t</p></div>"), files: { "a.css": ".x{color:green}" } }
 ];

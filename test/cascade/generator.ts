@@ -1,6 +1,5 @@
 // Model-output: Claude Opus 5.5
 // Model-output: Claude Fable 5.1
-// Model-output: Claude Opus 5.5
 // Random pages for the round trip, built so that many rules compete on the same elements through
 // everything the cascade sorts by: origin and importance, layers named and anonymous, nested and
 // ordered by statement, scopes with limits and their proximity, specificity through :is/:where/
@@ -108,12 +107,12 @@ const KNOWN_BUGS = {
 	// hidden="until-found" was saved as hidden
 	hiddenUntilFound: true,
 	// a @scope without a prelude nested in a style rule is scoped to the stylesheet's parent by
-	// Chrome, and the pass scopes it to the parent rule's elements
-	nestedImplicitScope: false,
-	// the rules of a @scope nested in a style rule are removed
-	nestedScope: false,
-	// a rule nested in a scope-relative rule, one starting with a combinator, is removed
-	scopeRelativeNesting: false,
+	// Chrome whatever the rule matches, and the pass removed its rules
+	nestedImplicitScope: true,
+	// the rules of a @scope nested in a style rule were removed
+	nestedScope: true,
+	// a rule nested in a scope-relative rule, one starting with a combinator, was removed
+	scopeRelativeNesting: true,
 	// a selector whose subject is a bare pseudo-element, `.a ~ ::before`, used to be removed
 	barePseudoElement: true,
 	// a :last-child, :nth-last-child or :only-child rule on the body's last element was pruned as

@@ -80,6 +80,7 @@ const IS_PSEUDO_CLASS_SUFFIX = ")";
 const NO_ELEMENT_SELECTOR = ":not(*)";
 const SCOPE_PSEUDO_CLASS = ":scope";
 const SCOPE_PSEUDO_CLASS_NAME = "scope";
+const SCOPE_ROOT_SELECTOR = ":where(:scope)";
 const DESCENDANT_COMBINATOR = " ";
 const NAMESPACE_SEPARATOR = "|";
 const SELECTOR_SUPPORTS_PREFIX = "selector(";
@@ -92,6 +93,7 @@ const CONTEXT_KEY_SEPARATOR = "|";
 const REVERT_RULE_KEYWORD = "revert-rule";
 const REVERT_LAYER_KEYWORDS = ["revert-layer", REVERT_RULE_KEYWORD];
 const REVERT_LAYER_TEST = /(^|[^-\w])revert-(layer|rule)([^-\w]|$)/i;
+const SCOPE_AT_RULE_TEST = /@scope\b/i;
 const NAMESPACE_AT_RULE_NAME = "namespace";
 const URL_TYPE = "Url";
 const STRING_TYPE = "String";
@@ -581,6 +583,8 @@ function minifyScopeRule(ruleData: cssTree.Atrule, cssRule: cssTree.ListItem<css
 	}
 	const newProcessingContext = {
 		...processingContext,
+		// & in the body stands for the scope root, not for a rule around the @scope
+		ancestorsSelectors: [],
 		scopeStack: [...(processingContext.scopeStack || []), scopeContext],
 		hasUnqueryableSelector: processingContext.hasUnqueryableSelector || scopeContext.hasUnqueryableSelector,
 		hasNestedUnqueryablePseudoClass: processingContext.hasNestedUnqueryablePseudoClass || scopeContext.hasNestedUnqueryablePseudoClass
@@ -593,20 +597,26 @@ function minifyScopeRule(ruleData: cssTree.Atrule, cssRule: cssTree.ListItem<css
 	}
 }
 
+// A @scope nested in a style rule has its roots among the elements its prelude matches relative to
+// the rule's, as a nested rule would. Chrome 155 has two quirks there, which are not modelled:
+// without a prelude, it scopes the rules to the stylesheet's parent element, and inside another
+// @scope, it reads the prelude relative to that scope's root, both whatever the rule matches. Such a
+// @scope is kept with all its rules, which are not ranked.
 function buildScopeContext(parsedPrelude: ScopePrelude, processingContext: ProcessingContext, docContext: DocContext): ScopeContext {
 	const scopeStack = processingContext.scopeStack || [];
 	const includeSelectors = parsedPrelude && parsedPrelude.include ? parsedPrelude.include : [];
 	const excludeSelectors = parsedPrelude && parsedPrelude.exclude ? parsedPrelude.exclude : [];
 	const includeAnalysis = analyzeScopeSelectors(includeSelectors, processingContext.hasDefaultNamespace);
 	const excludeAnalysis = analyzeScopeSelectors(excludeSelectors, processingContext.hasDefaultNamespace);
+	const unmodelled = processingContext.ancestorsSelectors.length > 0 && (!includeSelectors.length || scopeStack.length > 0);
 	let rootElements = [];
-	if (includeSelectors.length) {
-		rootElements = collectScopeRootElements(includeSelectors, scopeStack, docContext);
-		if (!rootElements.length && includeAnalysis.hasNestedUnqueryablePseudoClass) {
-			rootElements = scopeStack.length ? Array.from(scopeStack[scopeStack.length - 1].rootElements) : getDefaultScopeRoots(docContext);
-		}
-	} else {
+	if (!includeSelectors.length) {
 		rootElements = getImplicitScopeRoots(processingContext.ownerElement, docContext);
+	} else if (!unmodelled) {
+		rootElements = collectScopeRootElements(includeSelectors, processingContext, docContext);
+	}
+	if (!rootElements.length && (unmodelled || includeAnalysis.hasNestedUnqueryablePseudoClass || processingContext.hasNestedUnqueryablePseudoClass)) {
+		rootElements = scopeStack.length ? Array.from(scopeStack[scopeStack.length - 1].rootElements) : getDefaultScopeRoots(docContext);
 	}
 	const uniqueRoots = Array.from(new Set(rootElements.filter(Boolean)));
 	if (!uniqueRoots.length) {
@@ -617,8 +627,8 @@ function buildScopeContext(parsedPrelude: ScopePrelude, processingContext: Proce
 		id: docContext.scopeIdCounter++,
 		rootElements: new Set(uniqueRoots),
 		stopElements: boundaryElements,
-		hasUnqueryableSelector: includeAnalysis.hasUnqueryableSelector || excludeAnalysis.hasUnqueryableSelector,
-		hasNestedUnqueryablePseudoClass: includeAnalysis.hasNestedUnqueryablePseudoClass
+		hasUnqueryableSelector: unmodelled || includeAnalysis.hasUnqueryableSelector || excludeAnalysis.hasUnqueryableSelector,
+		hasNestedUnqueryablePseudoClass: unmodelled || includeAnalysis.hasNestedUnqueryablePseudoClass
 	};
 }
 
@@ -632,10 +642,12 @@ function analyzeScopeSelectors(selectors: ScopePreludeSelector[], defaultNamespa
 	return analysis;
 }
 
-function collectScopeRootElements(includeSelectors: ScopePreludeSelector[], scopeStack: ScopeContext[], docContext: DocContext): Element[] {
+function collectScopeRootElements(includeSelectors: ScopePreludeSelector[], processingContext: ProcessingContext, docContext: DocContext): Element[] {
+	const { ancestorsSelectors, scopeStack } = processingContext;
 	const roots: Set<Element> = new Set();
 	includeSelectors.forEach(selectorInfo => {
-		const selectorText = sanitizeSelector(selectorInfo, docContext);
+		const nestedSelector = getNestedSelector(selectorInfo, ancestorsSelectors, Boolean(scopeStack.length), docContext);
+		const selectorText = sanitizeSelector(nestedSelector === null ? selectorInfo : nestedSelector, docContext);
 		const matchedNodes = scopeStack.length
 			? matchElementsInScope(getScopedSelectorText(selectorText, docContext), scopeStack)
 			: querySelectorAll(docContext.doc, selectorText);
@@ -752,7 +764,7 @@ function processSelectors(ruleData: cssTree.Rule, processingContext: ProcessingC
 		if (hasNestedUnqueryablePseudoClass) {
 			ruleData.hasNestedUnqueryablePseudoClass = true;
 		}
-		const nestedSelector = getNestedSelector(selector, ancestorsSelectors, docContext);
+		const nestedSelector = getNestedSelector(selector, ancestorsSelectors, Boolean(scopeStack && scopeStack.length), docContext);
 		registerSelector(selector, nestedSelector, ruleData, processingContext, docContext);
 		const relativeToScope = startsWithCombinator && !(ancestorsSelectors && ancestorsSelectors.length) && Boolean(scopeStack && scopeStack.length);
 		const matchedElements = matchElements(selector, nestedSelector, scopeStack, docContext, relativeToScope);
@@ -772,7 +784,12 @@ function processSelectors(ruleData: cssTree.Rule, processingContext: ProcessingC
 	return removedSelectors;
 }
 
+// The unmatched selectors a rule can lose: none when they are all of them and the rule holds a
+// @scope, whose rules Chrome may apply whatever the rule matches (see buildScopeContext).
 function getRemovableSelectors(ruleData: cssTree.Rule, removedSelectors: SelectorItem[], docContext: DocContext): SelectorItem[] {
+	if (removedSelectors.length === ruleData.prelude.children.size && holdsScope(ruleData)) {
+		return [];
+	}
 	if (!removedSelectors.length || removedSelectors.length === ruleData.prelude.children.size || !hasNestedRules(ruleData)) {
 		return removedSelectors;
 	}
@@ -787,6 +804,12 @@ function getRemovableSelectors(ruleData: cssTree.Rule, removedSelectors: Selecto
 		}
 	}
 	return removedSelectors.filter(selector => compareSpecificities(docContext.selectorData.get(selector).specificity, keptSpecificity) <= 0);
+}
+
+// Whether a @scope is nested in the rule at any depth, including in the raw text of the rules
+// css-tree leaves unparsed until the pass reaches them.
+function holdsScope(ruleData: cssTree.Rule): boolean {
+	return Boolean(cssTree.find(ruleData.block, node => (node.type === AT_RULE_TYPE && decodeName(node.name) === SCOPE_NAME) || (node.type === RAW_TYPE && SCOPE_AT_RULE_TEST.test(node.value))));
 }
 
 function hasNestedRules(ruleData: cssTree.Rule): boolean {
@@ -1360,28 +1383,44 @@ function isPathBlocked(ancestors: Element[], stopElements: Set<Element>): boolea
 	return Boolean(stopElements) && ancestors.some(ancestor => stopElements.has(ancestor));
 }
 
-function getNestedSelector(selector: SelectorItem, ancestorsSelectors: (cssTree.SelectorList | cssTree.Raw)[], docContext: DocContext): SelectorRef | null {
+// `scoped` says whether the outermost of `ancestorsSelectors` is a rule inside @scope.
+function getNestedSelector(selector: SelectorRef, ancestorsSelectors: (cssTree.SelectorList | cssTree.Raw)[], scoped: boolean, docContext: DocContext): SelectorRef | null {
 	if (!ancestorsSelectors || !ancestorsSelectors.length) {
 		return null;
 	}
-	const nestedSelectorText = nestSelectorText(getSelectorText(selector.data, docContext), getNestingParentText(ancestorsSelectors, docContext), docContext);
+	const nestedSelectorText = nestSelectorText(getSelectorText(selector.data, docContext), getNestingParentText(ancestorsSelectors, scoped, docContext), docContext);
 	return { data: parseCss(nestedSelectorText, SELECTOR_LIST_CONTEXT) };
 }
 
-function getNestingParentText(ancestorsSelectors: (cssTree.SelectorList | cssTree.Raw)[], docContext: DocContext): string {
+function getNestingParentText(ancestorsSelectors: (cssTree.SelectorList | cssTree.Raw)[], scoped: boolean, docContext: DocContext): string {
 	const prelude = ancestorsSelectors[ancestorsSelectors.length - 1];
 	if (!docContext.nestingParentTexts.has(prelude)) {
-		const grandParentText = ancestorsSelectors.length > 1 ? getNestingParentText(ancestorsSelectors.slice(0, -1), docContext) : null;
+		const grandParentText = ancestorsSelectors.length > 1 ? getNestingParentText(ancestorsSelectors.slice(0, -1), scoped, docContext) : null;
 		const selectorTexts = [];
 		for (let parentSelector = prelude.children.head; parentSelector; parentSelector = parentSelector.next) {
 			if (!hasPseudoElement(parentSelector.data)) {
 				const parentText = getSelectorText(parentSelector.data, docContext);
-				selectorTexts.push(grandParentText === null ? parentText : nestSelectorText(parentText, grandParentText, docContext));
+				if (grandParentText !== null) {
+					selectorTexts.push(nestSelectorText(parentText, grandParentText, docContext));
+				} else {
+					selectorTexts.push(scoped ? anchorToScopeRoot(parentSelector.data, parentText) : parentText);
+				}
 			}
 		}
 		docContext.nestingParentTexts.set(prelude, selectorTexts.length ? IS_PSEUDO_CLASS_PREFIX + selectorTexts.join(PRELUDE_SEPARATOR) + IS_PSEUDO_CLASS_SUFFIX : NO_ELEMENT_SELECTOR);
 	}
 	return docContext.nestingParentTexts.get(prelude);
+}
+
+// The text of a selector of a rule directly inside @scope, anchored at the scope root as the browser
+// reads it: `> .b` as `:where(:scope)> .b`, and `.b` as `:where(:scope) .b` unless it names :scope
+// or &, which then stand for the root themselves.
+function anchorToScopeRoot(selector: CssNodeProbe, selectorText: string): string {
+	if (selector.children.head.data.type === COMBINATOR_NAME) {
+		return SCOPE_ROOT_SELECTOR + selectorText;
+	}
+	const namesRoot = cssTree.find(selector, node => node.type === NESTING_SELECTOR_TYPE || (node.type === PSEUDO_CLASS_SELECTOR_TYPE && decodeName(node.name) === SCOPE_PSEUDO_CLASS_NAME));
+	return namesRoot ? selectorText : SCOPE_ROOT_SELECTOR + DESCENDANT_COMBINATOR + selectorText;
 }
 
 function hasPseudoElement(selector: cssTree.CssNode): boolean {

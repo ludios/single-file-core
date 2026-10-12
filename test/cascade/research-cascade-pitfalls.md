@@ -497,7 +497,11 @@ Proximity is compared after specificity and before order; unscoped rules have in
   delete the scoped rule because it does not match at capture. [WPT scope-hover.html, scope-focus.html] [C155 static half]
 - **SC-nested-in-rule** `.a { @scope (.b) { span { color: green } } } span { color: red }` on
   `.a > .b > span#t` → green; the same markup without `.a` above `.b` → the scoped rule does not apply
-  (the prelude is relative to `&`). [WPT scope-nesting.html] [C155]
+  (the prelude is relative to `&`). [WPT scope-nesting.html] [C155] In two cases Chrome 155 ignores the
+  rule and applies the scoped rules whatever it matches: without a prelude, `.none { @scope { p { … } } }`
+  is rooted at the stylesheet's parent element; inside another `@scope`, the prelude is relative to that
+  scope's root, so `@scope (.x) { .none { @scope (.b) { … } } }` roots at every `.b` in `.x`, and
+  `(:scope .b)` there matches nothing. [C155]
 - **SC-import-scope-unsupported** `@import url(x.css) scope((.s))` (and the bare `scope` keyword) is in the
   cascade-6 draft ([csswg#7348](https://github.com/w3c/csswg-drafts/issues/7348)) but Chrome 155 ignores the
   whole `@import`: `@import url("data:text/css,.x{color:green}") scope((.s)); .x { color: red }` → red
