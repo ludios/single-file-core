@@ -67,7 +67,7 @@ interface TOCGroup {
 
 export { createPagesArchive };
 
-async function createPagesArchive(pages: any[], options: any): Promise<Uint8Array> {
+async function createPagesArchive(pages: any[], options: any): Promise<Uint8Array<ArrayBuffer>> {
 	if (browser && browser.runtime && browser.runtime.getURL) {
 		configure({ workerURI: "/lib/single-file-z-worker.js", workerStartupTimeout: 2000 });
 	} else {
