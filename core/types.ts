@@ -107,7 +107,7 @@ export interface ManifestTiming {
 	status?: number;
 }
 
-// The document navigation's timing, with how it was reached.
+// Document navigation details from the Navigation Timing API.
 export interface ManifestNavigation extends ManifestTiming {
 	type: NavigationTimingType;
 	redirectCount: number;
@@ -120,7 +120,7 @@ export interface ManifestEnvironment {
 	media: { prefersColorScheme: "dark" | "light"; prefersReducedMotion: "reduce" | "no-preference" };
 }
 
-// What preProcessDoc reads from the live document for the manifest.
+// Live document metadata for the capture manifest.
 export interface ManifestData {
 	url: string;
 	timings: Record<string, ManifestTiming>;
@@ -130,7 +130,7 @@ export interface ManifestData {
 	environment?: ManifestEnvironment;
 }
 
-// A resource fetch recorded in the manifest, keyed by its final outcome.
+// A resource fetch and its outcome, recorded in the manifest.
 export interface ManifestEntry {
 	url: string;
 	role: string;
@@ -158,7 +158,7 @@ export interface ManifestFrame {
 	navigation?: ManifestNavigation;
 }
 
-// The capture manifest; a frame's holds only its frames, the top document's the rest.
+// Capture metadata; frame manifests contain only the frames list.
 export interface Manifest {
 	subject?: { url: string; finalUrl: string; title: string };
 	time?: { captureStarted: string; captureEnded: string; loaded?: string };
@@ -168,22 +168,21 @@ export interface Manifest {
 	output?: { filename: string; mimeType: string; size: number; sha256: string };
 }
 
-// A canvas as a PNG data URI; blank when it shows only its background image; neither when tainted.
+// Canvas PNG data, or a blank flag for a background image alone; neither if tainted.
 export interface CanvasInfo {
 	backgroundColor?: string;
 	dataURI?: string;
 	blank?: boolean;
 }
 
-// An image's source as displayed and its rendered size, with the size declared on the <source>
-// that was picked, when one was.
+// Displayed image source and size, including dimensions from the selected <source>, if any.
 export interface ImageInfo {
 	currentSrc: string;
 	sourceSize?: { width: string; height: string };
 	size?: { pxWidth: number; pxHeight: number };
 }
 
-// A video's source and the moment it shows, for a poster drawn from it.
+// Video state used to generate a poster of the current frame.
 export interface VideoInfo {
 	positionParent: string;
 	src: string;
@@ -191,8 +190,7 @@ export interface VideoInfo {
 	currentTime: number;
 }
 
-// A shadow root's markup and the options to declare it with, filled in once its tree is walked,
-// so that the roots inside it are numbered after it.
+// Shadow root markup and options for restoring it, filled in after its subtree is walked.
 export interface ShadowRootInfo {
 	content?: string;
 	mode?: ShadowRootMode;
@@ -203,7 +201,7 @@ export interface ShadowRootInfo {
 	adoptedStyleSheets?: string[];
 }
 
-// A font the page built with the FontFace API: its descriptors by CSS name, and its src.
+// FontFace API source and descriptors, keyed by CSS property name.
 export type FontFaceData = Record<string, string>;
 
 // A paint worklet module the page added.
@@ -212,8 +210,7 @@ export interface WorkletData {
 	options: unknown;
 }
 
-// What preProcessDoc records about a live document, indexed by the attributes it marks the
-// elements with.
+// Live document state for capture; element data is indexed by marker attributes.
 export interface DocData {
 	canvases: CanvasInfo[];
 	fonts: FontFaceData[];
@@ -234,9 +231,7 @@ export interface DocData {
 	manifestData?: ManifestData;
 }
 
-// A frame as the frame tree reports it: its serialized document with what preProcessDoc recorded,
-// or `processed` alone when the document was out of reach. The Processor adds the Runner that
-// captures it.
+// Serialized frame content and document state, or only windowId and processed if inaccessible.
 export interface FrameData extends Partial<Omit<DocData, "linkStylesheets" | "referrer" | "markedElements" | "invalidElements">> {
 	windowId: string;
 	processed?: boolean;
@@ -250,8 +245,7 @@ export interface FrameData extends Partial<Omit<DocData, "linkStylesheets" | "re
 	frameElement?: Element;
 }
 
-// What a capture produces: the serialized page, how to save it, and what the options asked to
-// record about it.
+// Captured page content and metadata for saving it.
 export interface PageData extends AdditionalPageData {
 	title: string;
 	filename: string;
@@ -264,7 +258,7 @@ export interface PageData extends AdditionalPageData {
 	links?: string[];
 }
 
-// A capture compressed by getPageData: the page data with the archive's bytes for content.
+// Page data with compressed archive bytes as content.
 export interface CompressedPageData extends Omit<PageData, "content"> {
 	content: number[];
 }

@@ -1,6 +1,7 @@
 // Model-output: Claude Opus 5.5
 // Model-output: Claude Fable 5.1
 // Model-output: Claude Mythos 5.1
+// Model-output: ChatGPT 6 Astra
 /*
  * Copyright 2010-2022 Gildas Lormeau
  * contact : gildas.lormeau <at> gmail.com
@@ -72,9 +73,9 @@ const JSON = globalThis.JSON;
 const DOMParser = globalThis.DOMParser;
 
 type FrameElement = Element & { contentDocument: Document, contentWindow: Window & typeof globalThis, scrolling?: string };
-// The frames of a walk, deepest first, with the session to clean up afterwards
+// Frames in deepest-first order, with a session ID for cleanup
 type FrameTree = FrameData[] & { sessionId?: string };
-// A walk this window started, or one it was asked to take part in by another window
+// This window's state for a frame tree traversal
 interface Session {
 	frames?: FrameData[];
 	requestTimeouts: Record<string, ReturnType<typeof globalThis.setTimeout>>;
@@ -83,7 +84,7 @@ interface Session {
 	requestedFrameId?: string;
 	frameFallbacks?: Record<string, () => FrameData | undefined>;
 }
-// A message between the windows of a walk; the method says which fields it carries
+// Messages between windows during traversal; method determines the payload
 interface FrameTreeMessage {
 	method?: string;
 	sessionId: string;
@@ -95,7 +96,7 @@ interface FrameTreeMessage {
 	requestedFrameId?: string;
 }
 
-// the global of a content script is the window it runs in, which the DOM declarations do not say of globalThis
+// In a content script, globalThis is the window; its declared type omits window members
 const currentWindow = globalThis as Window & typeof globalThis;
 
 let sessions: Map<string, Session> = globalThis.sessions;
