@@ -47,6 +47,16 @@
 				"no-console": "off"
 			}
 		},
+		{ "files": ["test/cascade/**"], "globals": { "WebSocket": "readonly", "structuredClone": "readonly" } },
+		{
+			"files": ["test/cascade/probe.ts"],
+			"globals": { "getComputedStyle": "readonly", "document": "readonly" },
+			"rules": {
+				// The probe is injected into the page as the text of one function, so everything it
+				// uses is defined inside that function.
+				"unicorn/consistent-function-scoping": "off"
+			}
+		},
 		{ "files": ["core/infobar.ts"], "globals": { "getComputedStyle": "readonly", "XPathResult": "readonly", "Node": "readonly" } },
 		{ "files": ["modules/template-formatter.ts"], "globals": { "btoa": "readonly", "atob": "readonly", "TextEncoder": "readonly", "TextDecoder": "readonly" } },
 		{ "files": ["processors/compression/compression-display.*"], "globals": { "setTimeout": "readonly" } },

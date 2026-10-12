@@ -1,0 +1,5235 @@
+{
+	"generatedBy": "Model-output: Claude Opus 5.5 (a script kept outside the repository extracted the cases from the files listed in 'sources')",
+	"description": "Selector specificity assertions collected verbatim from independently maintained test suites, for checking modules/css-specificity.ts. A case's 'source' is the first source, in the order of 'sources', that asserts it; 'sources' lists every source when several agree. Selectors on which sources disagree are in 'disputed' with every value. 'notes' record what a source says about a case; a 'derived:' note marks a value obtained from an equality with a plain reference selector. 'excluded' lists assertions left out and why, 'wptFiles' the WPT tests that encode specificity only through competing rules, 'skipped' the sources not used, and 'chrome' how the per-case 'chrome' field was obtained.",
+	"sources": [
+		{
+			"id": "bramus",
+			"name": "@bramus/specificity",
+			"url": "https://github.com/bramus/specificity",
+			"license": "MIT",
+			"commit": "fb7646605b67558539b243f9e311d414911a4e18",
+			"files": [
+				"test/index.js",
+				"test/types.js"
+			],
+			"notes": "Calculator built on CSSTree. Includes robustness tests of invalid input ('& do not crash'), which say what the library returns rather than what a spec requires.",
+			"fetched": "2026-10-12",
+			"assertions": 95
+		},
+		{
+			"id": "keeganstreet",
+			"name": "specificity (Keegan Street)",
+			"url": "https://github.com/keeganstreet/specificity",
+			"license": "MIT",
+			"commit": "cb7ebda2143e05a7a53b3b9970c8d65b4a34ab6b",
+			"files": [
+				"src/calculate.test.ts"
+			],
+			"notes": "HEAD (v1, the 2023 rewrite with Selectors 4 support) asserts {A, B, C} objects, so no conversion is needed. The four-part strings '0,a,b,c' (inline style first) belong to v0.x's test/test.js; all 42 cases of v0.4.1 are in v1 with the same values once the first part is dropped (checked by the build script), so v0 is not listed as a separate source.",
+			"fetched": "2026-10-12",
+			"assertions": 55
+		},
+		{
+			"id": "csstools",
+			"name": "@csstools/selector-specificity",
+			"url": "https://github.com/csstools/postcss-plugins/tree/main/packages/selector-specificity",
+			"license": "MIT-0",
+			"commit": "f2f2e342d1451a2d23f717a5e82a8289c0796103",
+			"files": [
+				"packages/selector-specificity/test/test.mjs",
+				"packages/selector-specificity/test/tests-from-bramus-specificity.mjs",
+				"packages/selector-specificity/test/tests-from-keeganstreet-specificity.mjs"
+			],
+			"notes": "Calculator built on postcss-selector-parser. The tests-from-* files are csstools' own adaptations of the bramus and keeganstreet suites, run against csstools; many test.mjs cases are invalid input on purpose.",
+			"fetched": "2026-10-12",
+			"assertions": 256
+		},
+		{
+			"id": "wpt",
+			"name": "web-platform-tests",
+			"url": "https://github.com/web-platform-tests/wpt",
+			"license": "BSD-3-Clause",
+			"commit": "fea973d923cafb504cdca781c77fb782553d1459",
+			"files": [
+				"css/selectors/nth-child-specificity-{2,3,4}.html",
+				"css/selectors/nth-last-child-specificity-{2,3,4}.html",
+				"css/CSS2/cascade/specificity-00{1..9}.xht",
+				"css/CSS2/cascade/specificity-013.xht",
+				"css/CSS2/cascade/sort-by-order-001.xht",
+				"css/css-pseudo/highlight-cascade/cascade-highlight-001.html",
+				"css/css-nesting/top-level-parent-pseudo-specificity.html"
+			],
+			"notes": "Only values written next to a selector in a test's comments are used; tests that encode specificity only through competing rules are listed under wptFiles.",
+			"conversion": "CSS 2.1 tests annotate 'specificity = 0,a,b,c' (inline style first); the first part, which is always 0, was dropped.",
+			"fetched": "2026-10-12",
+			"assertions": 55
+		},
+		{
+			"id": "mdn",
+			"name": "MDN Web Docs, Specificity guide",
+			"url": "https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Cascade/Specificity",
+			"license": "CC0-1.0 (code examples) / CC-BY-SA-2.5 (prose)",
+			"commit": "mdn/content 8a86bbb9816f718762fa855d78b92e5525c0d520",
+			"files": [
+				"files/en-us/web/css/guides/cascade/specificity/index.md"
+			],
+			"conversion": "MDN writes weights as a-b-c.",
+			"fetched": "2026-10-12",
+			"assertions": 50
+		},
+		{
+			"id": "stylo",
+			"name": "Stylo selectors crate (Servo/Firefox)",
+			"url": "https://github.com/servo/stylo/blob/main/selectors/parser.rs",
+			"license": "MPL-2.0",
+			"commit": "c81cd9c79643f1bf1cb02bdc096ef46ab7a9fffa",
+			"files": [
+				"selectors/parser.rs"
+			],
+			"notes": "Unit tests compare the parsed Selector, whose specificity(a, b, c) argument is extracted here (the top-level selector's, not those nested in :not()).",
+			"fetched": "2026-10-12",
+			"assertions": 35
+		},
+		{
+			"id": "lightningcss",
+			"name": "Lightning CSS fork of the selectors crate",
+			"url": "https://github.com/parcel-bundler/lightningcss/blob/master/selectors/parser.rs",
+			"license": "MPL-2.0",
+			"commit": "ab14f90df45b1a94c6c10a3d9ca16b39d09f67e0",
+			"files": [
+				"selectors/parser.rs"
+			],
+			"notes": "An older copy of the Servo tests; it overlaps with stylo.",
+			"fetched": "2026-10-12",
+			"assertions": 26
+		},
+		{
+			"id": "chromium",
+			"name": "Blink css_selector_test.cc",
+			"url": "https://chromium.googlesource.com/chromium/src/+/main/third_party/blink/renderer/core/css/css_selector_test.cc",
+			"license": "BSD-3-Clause",
+			"commit": "04b2aabbdc72adfd718d500613f2aacf74fb8a2c (last change to the file, per the GitHub mirror chromium/chromium)",
+			"files": [
+				"third_party/blink/renderer/core/css/css_selector_test.cc"
+			],
+			"conversion": "The tests assert Specificity(X) == Specificity(Y) for a plain reference Y; Y was counted by hand (ids, classes, types and pseudo-elements only) or resolved through another assertion of the file. Cases carry a 'derived:' note.",
+			"fetched": "2026-10-12",
+			"assertions": 36
+		},
+		{
+			"id": "webkit",
+			"name": "WebKit Web Inspector selector-specificity test",
+			"url": "https://github.com/WebKit/WebKit/blob/main/LayoutTests/inspector/css/selector-specificity-expected.txt",
+			"license": "BSD-2-Clause (WebKit project; the file has no header)",
+			"commit": "9fe9d65eb2773bdbafc76e373ed210217c33e972 (last change to the file; main was 0c5333c36c6de9b0c9af7ee2028eac34718d3a9e)",
+			"files": [
+				"LayoutTests/inspector/css/selector-specificity-expected.txt"
+			],
+			"fetched": "2026-10-12",
+			"assertions": 11
+		},
+		{
+			"id": "gecko",
+			"name": "Firefox DevTools css-logic specificity test",
+			"url": "https://github.com/mozilla-firefox/firefox/blob/main/devtools/server/tests/chrome/test_css-logic-specificity.html",
+			"license": "MPL-2.0",
+			"commit": "19db3bf02015ce95a67727a16b66b9f8023e2363 (last change to the file)",
+			"files": [
+				"devtools/server/tests/chrome/test_css-logic-specificity.html"
+			],
+			"conversion": "Values are Gecko's packed integers a << 20 | b << 10 | c (CSSStyleRule.selectorSpecificityAt), unpacked here.",
+			"fetched": "2026-10-12",
+			"assertions": 16
+		},
+		{
+			"id": "cascadia",
+			"name": "cascadia (Go)",
+			"url": "https://github.com/andybalholm/cascadia",
+			"license": "BSD-2-Clause",
+			"commit": "d561140466569a34aaf4c86630d9794cef276c57",
+			"files": [
+				"specificity_test.go"
+			],
+			"fetched": "2026-10-12",
+			"assertions": 13
+		},
+		{
+			"id": "cssselect",
+			"name": "cssselect (Python, Scrapy)",
+			"url": "https://github.com/scrapy/cssselect",
+			"license": "BSD-3-Clause",
+			"commit": "805705c5a204721d3c486250377a756bd6fa54a5",
+			"files": [
+				"tests/test_cssselect.py"
+			],
+			"fetched": "2026-10-12",
+			"assertions": 40
+		},
+		{
+			"id": "symfony",
+			"name": "Symfony CssSelector (PHP)",
+			"url": "https://github.com/symfony/css-selector",
+			"license": "MIT",
+			"commit": "08e2905152a39cf3fd1745d83f8c483e258887d9",
+			"files": [
+				"Tests/Parser/ParserTest.php"
+			],
+			"conversion": "Values are integers a*100 + b*10 + c (Specificity::getValue); every count in these tests is below 10, so the digits are the counts.",
+			"fetched": "2026-10-12",
+			"assertions": 40
+		},
+		{
+			"id": "php-css-parser",
+			"name": "PHP-CSS-Parser (sabberworm)",
+			"url": "https://github.com/MyIntervals/PHP-CSS-Parser",
+			"license": "MIT",
+			"commit": "802ffda067416d653638f88621fb1544320edb64",
+			"files": [
+				"tests/Unit/Property/Selector/SpecificityCalculatorTest.php",
+				"tests/Unit/Property/SelectorTest.php"
+			],
+			"conversion": "Values are integers a*100 + b*10 + c; every count is below 10.",
+			"fetched": "2026-10-12",
+			"assertions": 22
+		},
+		{
+			"id": "ruby-css_parser",
+			"name": "css_parser (Ruby, premailer)",
+			"url": "https://github.com/premailer/css_parser",
+			"license": "MIT",
+			"commit": "3fdd4d9475a3b51b1892b971455ff63a51e88760",
+			"files": [
+				"test/test_css_parser_misc.rb"
+			],
+			"conversion": "Values are integers a*100 + b*10 + c; every count is below 10.",
+			"fetched": "2026-10-12",
+			"assertions": 10
+		},
+		{
+			"id": "htmlunit-cssparser",
+			"name": "HtmlUnit CSS parser (Java)",
+			"url": "https://github.com/HtmlUnit/htmlunit-cssparser",
+			"license": "Apache-2.0",
+			"commit": "a930447f36f53a0590bf51ed13049c7fc9f8b3a1",
+			"files": [
+				"src/test/java/org/htmlunit/cssparser/parser/selector/SelectorSpecificityTest.java"
+			],
+			"conversion": "Values are four-part strings 'inline,a,b,c'; the first part, which is always 0, was dropped.",
+			"fetched": "2026-10-12",
+			"assertions": 95
+		},
+		{
+			"id": "parsel",
+			"name": "parsel (Lea Verou)",
+			"url": "https://github.com/LeaVerou/parsel",
+			"license": "MIT",
+			"commit": "645f725342f6d79eadc26cd414874cca0acca384",
+			"files": [
+				"test.json"
+			],
+			"notes": "Expected values are snapshots of parsel's own output (update-test.js rewrites them), not independent assertions.",
+			"fetched": "2026-10-12",
+			"assertions": 14
+		},
+		{
+			"id": "csskit",
+			"name": "csskit (Rust)",
+			"url": "https://github.com/csskit/csskit",
+			"license": "MIT",
+			"commit": "689708f7b32d84d730f1c6dd5f505a78609bbbf1",
+			"files": [
+				"crates/css_ast/src/selector/mod.rs"
+			],
+			"fetched": "2026-10-12",
+			"assertions": 23
+		},
+		{
+			"id": "biome",
+			"name": "Biome CSS semantic model",
+			"url": "https://github.com/biomejs/biome/tree/main/crates/biome_css_semantic",
+			"license": "MIT OR Apache-2.0",
+			"commit": "4c3bda9f6a4fd20c9bc17e95fcbf5e3fbf19a055",
+			"files": [
+				"crates/biome_css_semantic/src/tests/specificity.rs"
+			],
+			"notes": "Tests of nested rules and SCSS are left out because their specificity depends on the parent rules.",
+			"fetched": "2026-10-12",
+			"assertions": 23
+		}
+	],
+	"cases": [
+		{
+			"selector": "*",
+			"specificity": "0,0,0",
+			"source": "bramus",
+			"sources": [
+				"bramus",
+				"keeganstreet",
+				"csstools",
+				"wpt",
+				"stylo",
+				"lightningcss",
+				"webkit",
+				"gecko",
+				"cascadia",
+				"cssselect",
+				"symfony",
+				"ruby-css_parser",
+				"htmlunit-cssparser",
+				"csskit"
+			],
+			"notes": {
+				"wpt": "annotated (CSS 2.1 four-part notation) in css/CSS2/cascade/specificity-007.xht"
+			},
+			"chrome": "0,0,0"
+		},
+		{
+			"selector": "li",
+			"specificity": "0,0,1",
+			"source": "bramus",
+			"sources": [
+				"bramus",
+				"keeganstreet",
+				"csstools",
+				"ruby-css_parser",
+				"htmlunit-cssparser"
+			],
+			"chrome": "0,0,1"
+		},
+		{
+			"selector": "ul li",
+			"specificity": "0,0,2",
+			"source": "bramus",
+			"sources": [
+				"bramus",
+				"keeganstreet",
+				"csstools",
+				"cascadia",
+				"ruby-css_parser",
+				"htmlunit-cssparser"
+			],
+			"chrome": "0,0,2"
+		},
+		{
+			"selector": "UL OL+LI ",
+			"specificity": "0,0,3",
+			"source": "bramus",
+			"sources": [
+				"bramus",
+				"csstools"
+			],
+			"chrome": "0,0,3"
+		},
+		{
+			"selector": "H1 + *[REL=up]",
+			"specificity": "0,1,1",
+			"source": "bramus",
+			"sources": [
+				"bramus",
+				"csstools"
+			],
+			"chrome": "0,1,1"
+		},
+		{
+			"selector": "UL OL LI.red",
+			"specificity": "0,1,3",
+			"source": "bramus",
+			"sources": [
+				"bramus",
+				"csstools",
+				"gecko",
+				"cascadia"
+			],
+			"chrome": "0,1,3"
+		},
+		{
+			"selector": "LI.red.level",
+			"specificity": "0,2,1",
+			"source": "bramus",
+			"sources": [
+				"bramus",
+				"csstools",
+				"gecko",
+				"cascadia"
+			],
+			"chrome": "0,2,1"
+		},
+		{
+			"selector": "#x34y",
+			"specificity": "1,0,0",
+			"source": "bramus",
+			"sources": [
+				"bramus",
+				"keeganstreet",
+				"csstools",
+				"gecko",
+				"cascadia",
+				"ruby-css_parser",
+				"htmlunit-cssparser"
+			],
+			"chrome": "1,0,0"
+		},
+		{
+			"selector": "#s12:not(FOO)",
+			"specificity": "1,0,1",
+			"source": "bramus",
+			"sources": [
+				"bramus",
+				"csstools",
+				"gecko",
+				"cascadia"
+			],
+			"chrome": "1,0,1"
+		},
+		{
+			"selector": ".foo :is(.bar, #baz)",
+			"specificity": "1,1,0",
+			"source": "bramus",
+			"sources": [
+				"bramus",
+				"csstools"
+			],
+			"chrome": "1,1,0"
+		},
+		{
+			"selector": "header h1#sitetitle > .logo",
+			"specificity": "1,1,2",
+			"source": "bramus",
+			"sources": [
+				"bramus",
+				"csstools"
+			],
+			"chrome": "1,1,2"
+		},
+		{
+			"selector": "ul > li:is(.highlighted, .active)",
+			"specificity": "0,1,2",
+			"source": "bramus",
+			"sources": [
+				"bramus",
+				"csstools"
+			],
+			"chrome": "0,1,2"
+		},
+		{
+			"selector": "header:where(#top) nav li:nth-child(2n + 1)",
+			"specificity": "0,1,3",
+			"source": "bramus",
+			"sources": [
+				"bramus",
+				"csstools"
+			],
+			"chrome": "0,1,3"
+		},
+		{
+			"selector": "header:has(#top) nav li:nth-child(2n + 1)",
+			"specificity": "1,1,3",
+			"source": "bramus",
+			"sources": [
+				"bramus",
+				"csstools"
+			],
+			"chrome": "1,1,3"
+		},
+		{
+			"selector": "header:has(#top) nav li:nth-child(2n + 1 of .foo)",
+			"specificity": "1,2,3",
+			"source": "bramus",
+			"sources": [
+				"bramus",
+				"csstools"
+			],
+			"chrome": "1,2,3"
+		},
+		{
+			"selector": "header:has(#top) nav li:nth-child(2n + 1 of .foo, #bar)",
+			"specificity": "2,1,3",
+			"source": "bramus",
+			"sources": [
+				"bramus",
+				"csstools"
+			],
+			"chrome": "2,1,3"
+		},
+		{
+			"selector": "::after",
+			"specificity": "0,0,1",
+			"source": "bramus",
+			"sources": [
+				"bramus",
+				"csstools"
+			],
+			"chrome": "0,0,1"
+		},
+		{
+			"selector": "::cue",
+			"specificity": "0,0,1",
+			"source": "bramus",
+			"sources": [
+				"bramus",
+				"csstools"
+			],
+			"chrome": "0,0,1"
+		},
+		{
+			"selector": "::before",
+			"specificity": "0,0,1",
+			"source": "bramus",
+			"sources": [
+				"bramus",
+				"csstools",
+				"mdn",
+				"stylo",
+				"lightningcss",
+				"php-css-parser",
+				"csskit",
+				"biome"
+			],
+			"notes": {
+				"mdn": "example of its weight category in the 'Selector weight categories' list"
+			},
+			"chrome": "0,0,1"
+		},
+		{
+			"selector": "::first-line",
+			"specificity": "0,0,1",
+			"source": "bramus",
+			"sources": [
+				"bramus",
+				"csstools"
+			],
+			"chrome": "0,0,1"
+		},
+		{
+			"selector": "::first-letter",
+			"specificity": "0,0,1",
+			"source": "bramus",
+			"sources": [
+				"bramus",
+				"csstools"
+			],
+			"chrome": "0,0,1"
+		},
+		{
+			"selector": "::part(my-ident)",
+			"specificity": "0,0,1",
+			"source": "bramus",
+			"chrome": "0,0,1"
+		},
+		{
+			"selector": "::part(first-ident second-ident)",
+			"specificity": "0,0,1",
+			"source": "bramus",
+			"chrome": "0,0,1"
+		},
+		{
+			"selector": "::highlight(my-ident)",
+			"specificity": "0,0,1",
+			"source": "bramus",
+			"sources": [
+				"bramus",
+				"csstools"
+			],
+			"chrome": "0,0,1"
+		},
+		{
+			"selector": "::highlight(*)",
+			"specificity": "0,0,0",
+			"source": "bramus",
+			"sources": [
+				"bramus",
+				"csstools"
+			],
+			"chrome": null
+		},
+		{
+			"selector": "::slotted",
+			"specificity": "0,0,1",
+			"source": "bramus",
+			"sources": [
+				"bramus",
+				"csstools"
+			],
+			"chrome": null
+		},
+		{
+			"selector": "::slotted()",
+			"specificity": "0,0,1",
+			"source": "bramus",
+			"sources": [
+				"bramus",
+				"csstools"
+			],
+			"notes": {
+				"bramus": "robustness test of invalid input (test title: '::slotted() & do not crash')"
+			},
+			"chrome": null
+		},
+		{
+			"selector": "::slotted(div#foo)",
+			"specificity": "1,0,2",
+			"source": "bramus",
+			"sources": [
+				"bramus",
+				"csstools"
+			],
+			"chrome": "1,0,2"
+		},
+		{
+			"selector": "::slotted(#foo.bar)",
+			"specificity": "1,1,1",
+			"source": "bramus",
+			"sources": [
+				"bramus",
+				"csstools"
+			],
+			"chrome": "1,1,1"
+		},
+		{
+			"selector": "::view-transition",
+			"specificity": "0,0,1",
+			"source": "bramus",
+			"sources": [
+				"bramus",
+				"csstools"
+			],
+			"chrome": "0,0,1"
+		},
+		{
+			"selector": "::view-transition-group(test)",
+			"specificity": "0,0,1",
+			"source": "bramus",
+			"chrome": "0,0,1"
+		},
+		{
+			"selector": "::view-transition-image-pair(test)",
+			"specificity": "0,0,1",
+			"source": "bramus",
+			"chrome": "0,0,1"
+		},
+		{
+			"selector": "::view-transition-old(test)",
+			"specificity": "0,0,1",
+			"source": "bramus",
+			"chrome": "0,0,1"
+		},
+		{
+			"selector": "::view-transition-new(test)",
+			"specificity": "0,0,1",
+			"source": "bramus",
+			"chrome": "0,0,1"
+		},
+		{
+			"selector": "::view-transition-group(*)",
+			"specificity": "0,0,0",
+			"source": "bramus",
+			"sources": [
+				"bramus",
+				"csstools"
+			],
+			"chrome": "0,0,0"
+		},
+		{
+			"selector": "::view-transition-image-pair(*)",
+			"specificity": "0,0,0",
+			"source": "bramus",
+			"sources": [
+				"bramus",
+				"csstools"
+			],
+			"chrome": "0,0,0"
+		},
+		{
+			"selector": "::view-transition-old(*)",
+			"specificity": "0,0,0",
+			"source": "bramus",
+			"sources": [
+				"bramus",
+				"csstools"
+			],
+			"chrome": "0,0,0"
+		},
+		{
+			"selector": "::view-transition-new(*)",
+			"specificity": "0,0,0",
+			"source": "bramus",
+			"sources": [
+				"bramus",
+				"csstools"
+			],
+			"chrome": "0,0,0"
+		},
+		{
+			"selector": ":before",
+			"specificity": "0,0,1",
+			"source": "bramus",
+			"sources": [
+				"bramus",
+				"csstools",
+				"cssselect",
+				"symfony",
+				"csskit"
+			],
+			"chrome": "0,0,1"
+		},
+		{
+			"selector": ":BEFORE",
+			"specificity": "0,0,1",
+			"source": "bramus",
+			"sources": [
+				"bramus",
+				"csstools"
+			],
+			"chrome": "0,0,1"
+		},
+		{
+			"selector": ":after",
+			"specificity": "0,0,1",
+			"source": "bramus",
+			"sources": [
+				"bramus",
+				"csstools"
+			],
+			"chrome": "0,0,1"
+		},
+		{
+			"selector": ":AFTER",
+			"specificity": "0,0,1",
+			"source": "bramus",
+			"sources": [
+				"bramus",
+				"csstools"
+			],
+			"chrome": "0,0,1"
+		},
+		{
+			"selector": ":first-line",
+			"specificity": "0,0,1",
+			"source": "bramus",
+			"sources": [
+				"bramus",
+				"csstools",
+				"wpt"
+			],
+			"notes": {
+				"wpt": "annotated (CSS 2.1 four-part notation) in css/CSS2/cascade/specificity-005.xht"
+			},
+			"chrome": "0,0,1"
+		},
+		{
+			"selector": ":first-letter",
+			"specificity": "0,0,1",
+			"source": "bramus",
+			"sources": [
+				"bramus",
+				"csstools"
+			],
+			"chrome": "0,0,1"
+		},
+		{
+			"selector": ":hover",
+			"specificity": "0,1,0",
+			"source": "bramus",
+			"sources": [
+				"bramus",
+				"csstools",
+				"mdn",
+				"php-css-parser",
+				"csskit",
+				"biome"
+			],
+			"notes": {
+				"mdn": "example of its weight category in the 'Selector weight categories' list"
+			},
+			"chrome": "0,1,0"
+		},
+		{
+			"selector": ":focus",
+			"specificity": "0,1,0",
+			"source": "bramus",
+			"sources": [
+				"bramus",
+				"csstools"
+			],
+			"chrome": "0,1,0"
+		},
+		{
+			"selector": "p:nth-child(1)",
+			"specificity": "0,1,1",
+			"source": "bramus",
+			"chrome": "0,1,1"
+		},
+		{
+			"selector": "p:nth-child(2n+1)",
+			"specificity": "0,1,1",
+			"source": "bramus",
+			"chrome": "0,1,1"
+		},
+		{
+			"selector": "p:nth-child",
+			"specificity": "0,1,1",
+			"source": "bramus",
+			"notes": {
+				"bramus": "robustness test of invalid input (test title: 'p:nth-child = (0,1,1) & do not crash')"
+			},
+			"chrome": null
+		},
+		{
+			"selector": "p:nth-child()",
+			"specificity": "0,1,1",
+			"source": "bramus",
+			"notes": {
+				"bramus": "robustness test of invalid input (test title: 'p:nth-child() = (0,1,1) & do not crash')"
+			},
+			"chrome": null
+		},
+		{
+			"selector": ":is(#foo, .bar, baz)",
+			"specificity": "1,0,0",
+			"source": "bramus",
+			"sources": [
+				"bramus",
+				"csstools"
+			],
+			"chrome": "1,0,0"
+		},
+		{
+			"selector": ":matches(#foo, .bar, baz)",
+			"specificity": "1,0,0",
+			"source": "bramus",
+			"sources": [
+				"bramus",
+				"csstools"
+			],
+			"chrome": null
+		},
+		{
+			"selector": ":-moz-any(#foo, .bar, baz)",
+			"specificity": "1,0,0",
+			"source": "bramus",
+			"sources": [
+				"bramus",
+				"csstools"
+			],
+			"chrome": null
+		},
+		{
+			"selector": ":has()",
+			"specificity": "0,0,0",
+			"source": "bramus",
+			"sources": [
+				"bramus",
+				"csstools"
+			],
+			"notes": {
+				"bramus": "robustness test of invalid input (test title: ':has() & do not crash')"
+			},
+			"chrome": null
+		},
+		{
+			"selector": ":any(#foo, .bar, baz)",
+			"specificity": "0,1,0",
+			"source": "bramus",
+			"sources": [
+				"bramus",
+				"csstools"
+			],
+			"chrome": null
+		},
+		{
+			"selector": ":-webkit-any(#foo, .bar, baz)",
+			"specificity": "0,1,0",
+			"source": "bramus",
+			"sources": [
+				"bramus",
+				"csstools"
+			],
+			"chrome": "0,1,0"
+		},
+		{
+			"selector": ":is",
+			"specificity": "0,0,0",
+			"source": "bramus",
+			"sources": [
+				"bramus",
+				"csstools"
+			],
+			"chrome": null
+		},
+		{
+			"selector": ":matches",
+			"specificity": "0,0,0",
+			"source": "bramus",
+			"sources": [
+				"bramus",
+				"csstools"
+			],
+			"chrome": null
+		},
+		{
+			"selector": ":where",
+			"specificity": "0,0,0",
+			"source": "bramus",
+			"sources": [
+				"bramus",
+				"csstools"
+			],
+			"chrome": null
+		},
+		{
+			"selector": ":is()",
+			"specificity": "0,0,0",
+			"source": "bramus",
+			"sources": [
+				"bramus",
+				"csstools"
+			],
+			"chrome": "0,0,0"
+		},
+		{
+			"selector": ":matches()",
+			"specificity": "0,0,0",
+			"source": "bramus",
+			"sources": [
+				"bramus",
+				"csstools"
+			],
+			"chrome": null
+		},
+		{
+			"selector": ":where()",
+			"specificity": "0,0,0",
+			"source": "bramus",
+			"sources": [
+				"bramus",
+				"csstools"
+			],
+			"chrome": "0,0,0"
+		},
+		{
+			"selector": ":has(#foo, .bar, baz)",
+			"specificity": "1,0,0",
+			"source": "bramus",
+			"sources": [
+				"bramus",
+				"csstools"
+			],
+			"chrome": "1,0,0"
+		},
+		{
+			"selector": ":not(#foo, .bar, baz)",
+			"specificity": "1,0,0",
+			"source": "bramus",
+			"sources": [
+				"bramus",
+				"csstools"
+			],
+			"chrome": "1,0,0"
+		},
+		{
+			"selector": ":where(#foo, .bar, baz)",
+			"specificity": "0,0,0",
+			"source": "bramus",
+			"sources": [
+				"bramus",
+				"csstools"
+			],
+			"chrome": "0,0,0"
+		},
+		{
+			"selector": ":host",
+			"specificity": "0,1,0",
+			"source": "bramus",
+			"sources": [
+				"bramus",
+				"csstools",
+				"chromium"
+			],
+			"notes": {
+				"chromium": "derived: the source asserts Specificity(':host') == Specificity('.host'); the reference was counted by hand"
+			},
+			"chrome": "0,1,0"
+		},
+		{
+			"selector": ":host()",
+			"specificity": "0,1,0",
+			"source": "bramus",
+			"sources": [
+				"bramus",
+				"csstools"
+			],
+			"notes": {
+				"bramus": "robustness test of invalid input (test title: ':host() = (0,1,0) & do not crash')"
+			},
+			"chrome": null
+		},
+		{
+			"selector": ":host(#foo.bar)",
+			"specificity": "1,2,0",
+			"source": "bramus",
+			"sources": [
+				"bramus",
+				"csstools"
+			],
+			"chrome": "1,2,0"
+		},
+		{
+			"selector": ":host-context()",
+			"specificity": "0,1,0",
+			"source": "bramus",
+			"sources": [
+				"bramus",
+				"csstools"
+			],
+			"notes": {
+				"bramus": "robustness test of invalid input (test title: ':host-context() = (0,1,0) & do not crash')"
+			},
+			"chrome": null
+		},
+		{
+			"selector": ":host-context(#foo.bar)",
+			"specificity": "1,2,0",
+			"source": "bramus",
+			"sources": [
+				"bramus",
+				"csstools"
+			],
+			"chrome": "1,2,0"
+		},
+		{
+			"selector": "ns|*",
+			"specificity": "0,0,0",
+			"source": "bramus",
+			"sources": [
+				"bramus",
+				"csstools"
+			],
+			"chrome": null
+		},
+		{
+			"selector": "ns|a",
+			"specificity": "0,0,1",
+			"source": "bramus",
+			"sources": [
+				"bramus",
+				"csstools"
+			],
+			"chrome": null
+		},
+		{
+			"selector": "foo",
+			"specificity": "0,0,1",
+			"source": "bramus",
+			"notes": {
+				"bramus": "item 1 of the selector list 'foo, .bar', whose specificities the source asserts one by one"
+			},
+			"chrome": "0,0,1"
+		},
+		{
+			"selector": ".bar",
+			"specificity": "0,1,0",
+			"source": "bramus",
+			"sources": [
+				"bramus",
+				"cssselect",
+				"symfony"
+			],
+			"notes": {
+				"bramus": "item 2 of the selector list 'foo, .bar', whose specificities the source asserts one by one"
+			},
+			"chrome": "0,1,0"
+		},
+		{
+			"selector": "&",
+			"specificity": "0,0,0",
+			"source": "bramus",
+			"sources": [
+				"bramus",
+				"wpt"
+			],
+			"notes": {
+				"wpt": "top-level nesting selector; annotated 'Should have zero specificity' in css/css-nesting/top-level-parent-pseudo-specificity.html"
+			},
+			"chrome": "0,0,0"
+		},
+		{
+			"selector": "#foo.bar.baz a b c",
+			"specificity": "1,2,3",
+			"source": "bramus",
+			"chrome": "1,2,3"
+		},
+		{
+			"selector": "ul#nav li.active a",
+			"specificity": "1,1,3",
+			"source": "keeganstreet",
+			"sources": [
+				"keeganstreet",
+				"csstools"
+			],
+			"chrome": "1,1,3"
+		},
+		{
+			"selector": "body.ie7 .col_3 h2 ~ h2",
+			"specificity": "0,2,3",
+			"source": "keeganstreet",
+			"sources": [
+				"keeganstreet",
+				"csstools"
+			],
+			"chrome": "0,2,3"
+		},
+		{
+			"selector": "#footer *:not(nav) li",
+			"specificity": "1,0,2",
+			"source": "keeganstreet",
+			"sources": [
+				"keeganstreet",
+				"csstools"
+			],
+			"chrome": "1,0,2"
+		},
+		{
+			"selector": "ul > li ul li ol li:first-letter",
+			"specificity": "0,0,7",
+			"source": "keeganstreet",
+			"sources": [
+				"keeganstreet",
+				"csstools"
+			],
+			"chrome": "0,0,7"
+		},
+		{
+			"selector": "ul ol+li",
+			"specificity": "0,0,3",
+			"source": "keeganstreet",
+			"sources": [
+				"keeganstreet",
+				"cascadia",
+				"ruby-css_parser",
+				"htmlunit-cssparser"
+			],
+			"chrome": "0,0,3"
+		},
+		{
+			"selector": "h1 + *[rel=up]",
+			"specificity": "0,1,1",
+			"source": "keeganstreet",
+			"sources": [
+				"keeganstreet",
+				"ruby-css_parser",
+				"htmlunit-cssparser"
+			],
+			"chrome": "0,1,1"
+		},
+		{
+			"selector": "ul ol li.red",
+			"specificity": "0,1,3",
+			"source": "keeganstreet",
+			"sources": [
+				"keeganstreet",
+				"ruby-css_parser",
+				"htmlunit-cssparser"
+			],
+			"chrome": "0,1,3"
+		},
+		{
+			"selector": "li.red.level",
+			"specificity": "0,2,1",
+			"source": "keeganstreet",
+			"sources": [
+				"keeganstreet",
+				"ruby-css_parser",
+				"htmlunit-cssparser"
+			],
+			"chrome": "0,2,1"
+		},
+		{
+			"selector": "#s12:not(foo)",
+			"specificity": "1,0,1",
+			"source": "keeganstreet",
+			"chrome": "1,0,1"
+		},
+		{
+			"selector": "body#home div#warning p.message",
+			"specificity": "2,1,3",
+			"source": "keeganstreet",
+			"sources": [
+				"keeganstreet",
+				"csstools",
+				"gecko"
+			],
+			"chrome": "2,1,3"
+		},
+		{
+			"selector": "* body#home>div#warning p.message",
+			"specificity": "2,1,3",
+			"source": "keeganstreet",
+			"sources": [
+				"keeganstreet",
+				"csstools"
+			],
+			"chrome": "2,1,3"
+		},
+		{
+			"selector": "#home #warning p.message",
+			"specificity": "2,1,1",
+			"source": "keeganstreet",
+			"sources": [
+				"keeganstreet",
+				"csstools"
+			],
+			"chrome": "2,1,1"
+		},
+		{
+			"selector": "#warning p.message",
+			"specificity": "1,1,1",
+			"source": "keeganstreet",
+			"sources": [
+				"keeganstreet",
+				"csstools"
+			],
+			"chrome": "1,1,1"
+		},
+		{
+			"selector": "#warning p",
+			"specificity": "1,0,1",
+			"source": "keeganstreet",
+			"sources": [
+				"keeganstreet",
+				"csstools"
+			],
+			"chrome": "1,0,1"
+		},
+		{
+			"selector": "p.message",
+			"specificity": "0,1,1",
+			"source": "keeganstreet",
+			"sources": [
+				"keeganstreet",
+				"csstools"
+			],
+			"chrome": "0,1,1"
+		},
+		{
+			"selector": "p",
+			"specificity": "0,0,1",
+			"source": "keeganstreet",
+			"sources": [
+				"keeganstreet",
+				"csstools",
+				"wpt",
+				"mdn",
+				"htmlunit-cssparser"
+			],
+			"notes": {
+				"wpt": "annotated (CSS 2.1 four-part notation) in css/CSS2/cascade/specificity-013.xht",
+				"mdn": "example of its weight category in the 'Selector weight categories' list"
+			},
+			"chrome": "0,0,1"
+		},
+		{
+			"selector": "li:bEfoRE",
+			"specificity": "0,0,2",
+			"source": "keeganstreet",
+			"sources": [
+				"keeganstreet",
+				"csstools"
+			],
+			"chrome": "0,0,2"
+		},
+		{
+			"selector": "li:first-child+p",
+			"specificity": "0,1,2",
+			"source": "keeganstreet",
+			"sources": [
+				"keeganstreet",
+				"csstools"
+			],
+			"chrome": "0,1,2"
+		},
+		{
+			"selector": "li:nth-child(even)+p",
+			"specificity": "0,1,2",
+			"source": "keeganstreet",
+			"sources": [
+				"keeganstreet",
+				"csstools"
+			],
+			"chrome": "0,1,2"
+		},
+		{
+			"selector": "li:nth-child(2n+1)+p",
+			"specificity": "0,1,2",
+			"source": "keeganstreet",
+			"sources": [
+				"keeganstreet",
+				"csstools"
+			],
+			"chrome": "0,1,2"
+		},
+		{
+			"selector": "li:nth-child( 2n + 1 )+p",
+			"specificity": "0,1,2",
+			"source": "keeganstreet",
+			"sources": [
+				"keeganstreet",
+				"csstools"
+			],
+			"chrome": "0,1,2"
+		},
+		{
+			"selector": "li:nth-child(2n-1)+p",
+			"specificity": "0,1,2",
+			"source": "keeganstreet",
+			"sources": [
+				"keeganstreet",
+				"csstools"
+			],
+			"chrome": "0,1,2"
+		},
+		{
+			"selector": "li:nth-child(2n-1) p",
+			"specificity": "0,1,2",
+			"source": "keeganstreet",
+			"sources": [
+				"keeganstreet",
+				"csstools"
+			],
+			"chrome": "0,1,2"
+		},
+		{
+			"selector": ":lang(nl-be)",
+			"specificity": "0,1,0",
+			"source": "keeganstreet",
+			"sources": [
+				"keeganstreet",
+				"csstools"
+			],
+			"chrome": "0,1,0"
+		},
+		{
+			"selector": ".\\3A -\\)",
+			"specificity": "0,1,0",
+			"source": "keeganstreet",
+			"sources": [
+				"keeganstreet",
+				"csstools"
+			],
+			"chrome": "0,1,0"
+		},
+		{
+			"selector": ".\\3A \\`\\(",
+			"specificity": "0,1,0",
+			"source": "keeganstreet",
+			"sources": [
+				"keeganstreet",
+				"csstools"
+			],
+			"chrome": "0,1,0"
+		},
+		{
+			"selector": ".\\3A .\\`\\(",
+			"specificity": "0,2,0",
+			"source": "keeganstreet",
+			"sources": [
+				"keeganstreet",
+				"csstools"
+			],
+			"chrome": "0,2,0"
+		},
+		{
+			"selector": ".\\31 a2b3c",
+			"specificity": "0,1,0",
+			"source": "keeganstreet",
+			"sources": [
+				"keeganstreet",
+				"csstools"
+			],
+			"chrome": "0,1,0"
+		},
+		{
+			"selector": ".\\000031a2b3c",
+			"specificity": "0,1,0",
+			"source": "keeganstreet",
+			"sources": [
+				"keeganstreet",
+				"csstools"
+			],
+			"chrome": "0,1,0"
+		},
+		{
+			"selector": ".\\000031 a2b3c",
+			"specificity": "0,1,0",
+			"source": "keeganstreet",
+			"chrome": "0,1,0"
+		},
+		{
+			"selector": "#\\#fake-id",
+			"specificity": "1,0,0",
+			"source": "keeganstreet",
+			"sources": [
+				"keeganstreet",
+				"csstools"
+			],
+			"chrome": "1,0,0"
+		},
+		{
+			"selector": ".\\#fake-id",
+			"specificity": "0,1,0",
+			"source": "keeganstreet",
+			"sources": [
+				"keeganstreet",
+				"csstools"
+			],
+			"chrome": "0,1,0"
+		},
+		{
+			"selector": "#\\<p\\>",
+			"specificity": "1,0,0",
+			"source": "keeganstreet",
+			"sources": [
+				"keeganstreet",
+				"csstools"
+			],
+			"chrome": "1,0,0"
+		},
+		{
+			"selector": ".\\#\\.\\#\\.\\#",
+			"specificity": "0,1,0",
+			"source": "keeganstreet",
+			"sources": [
+				"keeganstreet",
+				"csstools"
+			],
+			"chrome": "0,1,0"
+		},
+		{
+			"selector": ".foo\\.bar",
+			"specificity": "0,1,0",
+			"source": "keeganstreet",
+			"sources": [
+				"keeganstreet",
+				"csstools"
+			],
+			"chrome": "0,1,0"
+		},
+		{
+			"selector": ".\\:hover\\:active",
+			"specificity": "0,1,0",
+			"source": "keeganstreet",
+			"sources": [
+				"keeganstreet",
+				"csstools"
+			],
+			"chrome": "0,1,0"
+		},
+		{
+			"selector": ".\\3A hover\\3A active",
+			"specificity": "0,1,0",
+			"source": "keeganstreet",
+			"sources": [
+				"keeganstreet",
+				"csstools"
+			],
+			"chrome": "0,1,0"
+		},
+		{
+			"selector": ".\\000031  p",
+			"specificity": "0,1,1",
+			"source": "keeganstreet",
+			"sources": [
+				"keeganstreet",
+				"csstools"
+			],
+			"chrome": "0,1,1"
+		},
+		{
+			"selector": ".\\3A \\`\\( .another",
+			"specificity": "0,2,0",
+			"source": "keeganstreet",
+			"sources": [
+				"keeganstreet",
+				"csstools"
+			],
+			"chrome": "0,2,0"
+		},
+		{
+			"selector": ".\\--cool",
+			"specificity": "0,1,0",
+			"source": "keeganstreet",
+			"sources": [
+				"keeganstreet",
+				"csstools"
+			],
+			"chrome": "0,1,0"
+		},
+		{
+			"selector": "#home .\\[page\\]",
+			"specificity": "1,1,0",
+			"source": "keeganstreet",
+			"sources": [
+				"keeganstreet",
+				"csstools"
+			],
+			"chrome": "1,1,0"
+		},
+		{
+			"selector": "ul#nav#nav-main li.active a",
+			"specificity": "2,1,3",
+			"source": "keeganstreet",
+			"sources": [
+				"keeganstreet",
+				"csstools"
+			],
+			"chrome": "2,1,3"
+		},
+		{
+			"selector": ".root :global .text",
+			"specificity": "0,2,0",
+			"source": "keeganstreet",
+			"sources": [
+				"keeganstreet",
+				"csstools"
+			],
+			"notes": {
+				"keeganstreet": "CSS Modules :global/:local syntax, not standard CSS; the value follows CSS Modules semantics",
+				"csstools": "CSS Modules :global/:local syntax, not standard CSS; the value follows CSS Modules semantics"
+			},
+			"chrome": null
+		},
+		{
+			"selector": ".localA :global .global-b :local(.local-c) .global-d",
+			"specificity": "0,4,0",
+			"source": "keeganstreet",
+			"sources": [
+				"keeganstreet",
+				"csstools"
+			],
+			"notes": {
+				"keeganstreet": "CSS Modules :global/:local syntax, not standard CSS; the value follows CSS Modules semantics",
+				"csstools": "CSS Modules :global/:local syntax, not standard CSS; the value follows CSS Modules semantics"
+			},
+			"chrome": null
+		},
+		{
+			"selector": ".localA :global .global-b .global-c :local(.localD.localE) .global-d",
+			"specificity": "0,6,0",
+			"source": "keeganstreet",
+			"sources": [
+				"keeganstreet",
+				"csstools"
+			],
+			"notes": {
+				"keeganstreet": "CSS Modules :global/:local syntax, not standard CSS; the value follows CSS Modules semantics",
+				"csstools": "CSS Modules :global/:local syntax, not standard CSS; the value follows CSS Modules semantics"
+			},
+			"chrome": null
+		},
+		{
+			"selector": ".localA :global(.global-b) .local-b",
+			"specificity": "0,3,0",
+			"source": "keeganstreet",
+			"sources": [
+				"keeganstreet",
+				"csstools"
+			],
+			"notes": {
+				"keeganstreet": "CSS Modules :global/:local syntax, not standard CSS; the value follows CSS Modules semantics",
+				"csstools": "CSS Modules :global/:local syntax, not standard CSS; the value follows CSS Modules semantics"
+			},
+			"chrome": null
+		},
+		{
+			"selector": ":local(:nth-child(2n) .test)",
+			"specificity": "0,2,0",
+			"source": "keeganstreet",
+			"sources": [
+				"keeganstreet",
+				"csstools"
+			],
+			"notes": {
+				"keeganstreet": "CSS Modules :global/:local syntax, not standard CSS; the value follows CSS Modules semantics",
+				"csstools": "CSS Modules :global/:local syntax, not standard CSS; the value follows CSS Modules semantics"
+			},
+			"chrome": null
+		},
+		{
+			"selector": ":is(em, #foo)",
+			"specificity": "1,0,0",
+			"source": "keeganstreet",
+			"chrome": "1,0,0"
+		},
+		{
+			"selector": ".qux:where(em, #foo#bar#baz)",
+			"specificity": "0,1,0",
+			"source": "keeganstreet",
+			"chrome": "0,1,0"
+		},
+		{
+			"selector": ":nth-child(even of li, .item)",
+			"specificity": "0,2,0",
+			"source": "keeganstreet",
+			"chrome": "0,2,0"
+		},
+		{
+			"selector": ":not(em, strong#foo)",
+			"specificity": "1,0,1",
+			"source": "keeganstreet",
+			"sources": [
+				"keeganstreet",
+				"cascadia"
+			],
+			"chrome": "1,0,1"
+		},
+		{
+			"selector": ":where(*)",
+			"specificity": "0,0,0",
+			"source": "csstools",
+			"sources": [
+				"csstools",
+				"symfony"
+			],
+			"chrome": "0,0,0"
+		},
+		{
+			"selector": ":is(*)",
+			"specificity": "0,0,0",
+			"source": "csstools",
+			"sources": [
+				"csstools",
+				"symfony"
+			],
+			"chrome": "0,0,0"
+		},
+		{
+			"selector": ":not(*)",
+			"specificity": "0,0,0",
+			"source": "csstools",
+			"sources": [
+				"csstools",
+				"stylo",
+				"lightningcss",
+				"cssselect",
+				"symfony"
+			],
+			"chrome": "0,0,0"
+		},
+		{
+			"selector": ":-moz-any",
+			"specificity": "0,0,0",
+			"source": "csstools",
+			"chrome": null
+		},
+		{
+			"selector": ":-moz-any()",
+			"specificity": "0,0,0",
+			"source": "csstools",
+			"chrome": null
+		},
+		{
+			"selector": ":-moz-any(.a)",
+			"specificity": "0,1,0",
+			"source": "csstools",
+			"chrome": null
+		},
+		{
+			"selector": ":-webkit-any",
+			"specificity": "0,1,0",
+			"source": "csstools",
+			"chrome": null
+		},
+		{
+			"selector": ":-webkit-any()",
+			"specificity": "0,1,0",
+			"source": "csstools",
+			"chrome": null
+		},
+		{
+			"selector": ":-webkit-any(.a)",
+			"specificity": "0,1,0",
+			"source": "csstools",
+			"chrome": "0,1,0"
+		},
+		{
+			"selector": ":any(.a)",
+			"specificity": "0,1,0",
+			"source": "csstools",
+			"chrome": null
+		},
+		{
+			"selector": ":has",
+			"specificity": "0,0,0",
+			"source": "csstools",
+			"chrome": null
+		},
+		{
+			"selector": ":has(.a)",
+			"specificity": "0,1,0",
+			"source": "csstools",
+			"chrome": "0,1,0"
+		},
+		{
+			"selector": ":is(.a)",
+			"specificity": "0,1,0",
+			"source": "csstools",
+			"chrome": "0,1,0"
+		},
+		{
+			"selector": ":matches(.a)",
+			"specificity": "0,1,0",
+			"source": "csstools",
+			"chrome": null
+		},
+		{
+			"selector": ":not",
+			"specificity": "0,0,0",
+			"source": "csstools",
+			"chrome": null
+		},
+		{
+			"selector": ":not()",
+			"specificity": "0,0,0",
+			"source": "csstools",
+			"chrome": null
+		},
+		{
+			"selector": ":not(.a)",
+			"specificity": "0,1,0",
+			"source": "csstools",
+			"chrome": "0,1,0"
+		},
+		{
+			"selector": ":where(.a)",
+			"specificity": "0,0,0",
+			"source": "csstools",
+			"chrome": "0,0,0"
+		},
+		{
+			"selector": ":nth-child",
+			"specificity": "0,1,0",
+			"source": "csstools",
+			"chrome": null
+		},
+		{
+			"selector": ":nth-child()",
+			"specificity": "0,1,0",
+			"source": "csstools",
+			"chrome": null
+		},
+		{
+			"selector": ":nth-child(1n)",
+			"specificity": "0,1,0",
+			"source": "csstools",
+			"chrome": "0,1,0"
+		},
+		{
+			"selector": ":nth-child(.a)",
+			"specificity": "0,1,0",
+			"source": "csstools",
+			"chrome": null
+		},
+		{
+			"selector": ":nth-last-child",
+			"specificity": "0,1,0",
+			"source": "csstools",
+			"chrome": null
+		},
+		{
+			"selector": ":nth-last-child()",
+			"specificity": "0,1,0",
+			"source": "csstools",
+			"chrome": null
+		},
+		{
+			"selector": ":nth-last-child(1n)",
+			"specificity": "0,1,0",
+			"source": "csstools",
+			"chrome": "0,1,0"
+		},
+		{
+			"selector": ":nth-last-child(.a)",
+			"specificity": "0,1,0",
+			"source": "csstools",
+			"chrome": null
+		},
+		{
+			"selector": "#foo:nth-child(2)",
+			"specificity": "1,1,0",
+			"source": "csstools",
+			"chrome": "1,1,0"
+		},
+		{
+			"selector": "#foo:nth-child(even)",
+			"specificity": "1,1,0",
+			"source": "csstools",
+			"chrome": "1,1,0"
+		},
+		{
+			"selector": "#foo:nth-child(-n + 2)",
+			"specificity": "1,1,0",
+			"source": "csstools",
+			"chrome": "1,1,0"
+		},
+		{
+			"selector": "#foo:nth-child(n of.li)",
+			"specificity": "1,2,0",
+			"source": "csstools",
+			"chrome": "1,2,0"
+		},
+		{
+			"selector": "#foo:nth-child(n of.li,.li.li)",
+			"specificity": "1,3,0",
+			"source": "csstools",
+			"chrome": "1,3,0"
+		},
+		{
+			"selector": "#foo:nth-child(n of.li, .li.li)",
+			"specificity": "1,3,0",
+			"source": "csstools",
+			"chrome": "1,3,0"
+		},
+		{
+			"selector": "#foo:nth-child(n of li)",
+			"specificity": "1,1,1",
+			"source": "csstools",
+			"chrome": "1,1,1"
+		},
+		{
+			"selector": "#foo:nth-child(-n+3 of li.important)",
+			"specificity": "1,2,1",
+			"source": "csstools",
+			"chrome": "1,2,1"
+		},
+		{
+			"selector": "#foo:nth-child(-n+3 of li.important, .class1.class2.class3)",
+			"specificity": "1,4,0",
+			"source": "csstools",
+			"chrome": "1,4,0"
+		},
+		{
+			"selector": "#foo:nth-last-child(-n+3 of li, .important)",
+			"specificity": "1,2,0",
+			"source": "csstools",
+			"chrome": "1,2,0"
+		},
+		{
+			"selector": ":nth-child(n of .foo > .bar, .fooz > a.baz)",
+			"specificity": "0,3,1",
+			"source": "csstools",
+			"chrome": "0,3,1"
+		},
+		{
+			"selector": ":nth-of-type",
+			"specificity": "0,1,0",
+			"source": "csstools",
+			"chrome": null
+		},
+		{
+			"selector": ":nth-of-type()",
+			"specificity": "0,1,0",
+			"source": "csstools",
+			"chrome": null
+		},
+		{
+			"selector": ":nth-of-type(1n)",
+			"specificity": "0,1,0",
+			"source": "csstools",
+			"chrome": "0,1,0"
+		},
+		{
+			"selector": ":nth-of-type(.a)",
+			"specificity": "0,1,0",
+			"source": "csstools",
+			"chrome": null
+		},
+		{
+			"selector": ":nth-last-of-type",
+			"specificity": "0,1,0",
+			"source": "csstools",
+			"chrome": null
+		},
+		{
+			"selector": ":nth-last-of-type()",
+			"specificity": "0,1,0",
+			"source": "csstools",
+			"chrome": null
+		},
+		{
+			"selector": ":nth-last-of-type(1n)",
+			"specificity": "0,1,0",
+			"source": "csstools",
+			"chrome": "0,1,0"
+		},
+		{
+			"selector": ":nth-last-of-type(.a)",
+			"specificity": "0,1,0",
+			"source": "csstools",
+			"chrome": null
+		},
+		{
+			"selector": ":local",
+			"specificity": "0,0,0",
+			"source": "csstools",
+			"notes": {
+				"csstools": "CSS Modules :global/:local syntax, not standard CSS; the value follows CSS Modules semantics"
+			},
+			"chrome": null
+		},
+		{
+			"selector": ":local()",
+			"specificity": "0,0,0",
+			"source": "csstools",
+			"notes": {
+				"csstools": "CSS Modules :global/:local syntax, not standard CSS; the value follows CSS Modules semantics"
+			},
+			"chrome": null
+		},
+		{
+			"selector": ":local(.a)",
+			"specificity": "0,1,0",
+			"source": "csstools",
+			"notes": {
+				"csstools": "CSS Modules :global/:local syntax, not standard CSS; the value follows CSS Modules semantics"
+			},
+			"chrome": null
+		},
+		{
+			"selector": ":global",
+			"specificity": "0,0,0",
+			"source": "csstools",
+			"notes": {
+				"csstools": "CSS Modules :global/:local syntax, not standard CSS; the value follows CSS Modules semantics"
+			},
+			"chrome": null
+		},
+		{
+			"selector": ":global()",
+			"specificity": "0,0,0",
+			"source": "csstools",
+			"notes": {
+				"csstools": "CSS Modules :global/:local syntax, not standard CSS; the value follows CSS Modules semantics"
+			},
+			"chrome": null
+		},
+		{
+			"selector": ":global(.a)",
+			"specificity": "0,1,0",
+			"source": "csstools",
+			"notes": {
+				"csstools": "CSS Modules :global/:local syntax, not standard CSS; the value follows CSS Modules semantics"
+			},
+			"chrome": null
+		},
+		{
+			"selector": ":is(a + a, b + b + b)",
+			"specificity": "0,0,3",
+			"source": "csstools",
+			"chrome": "0,0,3"
+		},
+		{
+			"selector": ":is(.a + .a, .b + .b + .b)",
+			"specificity": "0,3,0",
+			"source": "csstools",
+			"chrome": "0,3,0"
+		},
+		{
+			"selector": ":is(#a + #a, #b + #b + #b)",
+			"specificity": "3,0,0",
+			"source": "csstools",
+			"chrome": "3,0,0"
+		},
+		{
+			"selector": ":is(a + a + a, b + b)",
+			"specificity": "0,0,3",
+			"source": "csstools",
+			"chrome": "0,0,3"
+		},
+		{
+			"selector": ":is(.a + .a + .a, .b + .b)",
+			"specificity": "0,3,0",
+			"source": "csstools",
+			"chrome": "0,3,0"
+		},
+		{
+			"selector": ":is(#a + #a + #a, #b + #b)",
+			"specificity": "3,0,0",
+			"source": "csstools",
+			"chrome": "3,0,0"
+		},
+		{
+			"selector": ":is(a + a, b + b + b, :is(a + a, b + b + b))",
+			"specificity": "0,0,3",
+			"source": "csstools",
+			"chrome": "0,0,3"
+		},
+		{
+			"selector": ":is(.a + .a, .b + .b + .b, :is(.a + .a, .b + .b + .b))",
+			"specificity": "0,3,0",
+			"source": "csstools",
+			"chrome": "0,3,0"
+		},
+		{
+			"selector": ":is(#a + #a, #b + #b + #b, :is(#a + #a, #b + #b + #b))",
+			"specificity": "3,0,0",
+			"source": "csstools",
+			"chrome": "3,0,0"
+		},
+		{
+			"selector": ":is(a + a + a, b + b + b)",
+			"specificity": "0,0,3",
+			"source": "csstools",
+			"chrome": "0,0,3"
+		},
+		{
+			"selector": ":is(.a + .a + .a, .b + .b + .b)",
+			"specificity": "0,3,0",
+			"source": "csstools",
+			"chrome": "0,3,0"
+		},
+		{
+			"selector": ":is(#a + #a + #a, #b + #b + #b)",
+			"specificity": "3,0,0",
+			"source": "csstools",
+			"chrome": "3,0,0"
+		},
+		{
+			"selector": ":is(.a + .a + a.a, .b + .b + .b)",
+			"specificity": "0,3,1",
+			"source": "csstools",
+			"chrome": "0,3,1"
+		},
+		{
+			"selector": ":is(#a + #a + a#a, #b + #b + #b)",
+			"specificity": "3,0,1",
+			"source": "csstools",
+			"chrome": "3,0,1"
+		},
+		{
+			"selector": ":is(#a + #a + #a.a, #b + #b + #b)",
+			"specificity": "3,1,0",
+			"source": "csstools",
+			"chrome": "3,1,0"
+		},
+		{
+			"selector": ":is(.a + .a + .a, .b + .b + b.b)",
+			"specificity": "0,3,1",
+			"source": "csstools",
+			"chrome": "0,3,1"
+		},
+		{
+			"selector": ":is(#a + #a + #a, #b + #b + b#b)",
+			"specificity": "3,0,1",
+			"source": "csstools",
+			"chrome": "3,0,1"
+		},
+		{
+			"selector": ":is(#a + #a + #a, #b + #b + #b.b)",
+			"specificity": "3,1,0",
+			"source": "csstools",
+			"chrome": "3,1,0"
+		},
+		{
+			"selector": "::highlight()",
+			"specificity": "0,0,0",
+			"source": "csstools",
+			"chrome": null
+		},
+		{
+			"selector": "::highlight(foo)",
+			"specificity": "0,0,1",
+			"source": "csstools",
+			"chrome": "0,0,1"
+		},
+		{
+			"selector": "::highlight(foo.bar)",
+			"specificity": "0,0,1",
+			"source": "csstools",
+			"chrome": null
+		},
+		{
+			"selector": "::highlight(*, foo)",
+			"specificity": "0,0,1",
+			"source": "csstools",
+			"chrome": null
+		},
+		{
+			"selector": "::view-transition-group(foo)",
+			"specificity": "0,0,1",
+			"source": "csstools",
+			"chrome": "0,0,1"
+		},
+		{
+			"selector": "::view-transition-group()",
+			"specificity": "0,0,0",
+			"source": "csstools",
+			"chrome": null
+		},
+		{
+			"selector": "::view-transition-group(*.foo)",
+			"specificity": "0,0,1",
+			"source": "csstools",
+			"chrome": "0,0,1"
+		},
+		{
+			"selector": "::view-transition-group(foo.foo)",
+			"specificity": "0,0,1",
+			"source": "csstools",
+			"chrome": "0,0,1"
+		},
+		{
+			"selector": "::view-transition-group(.foo.fooz)",
+			"specificity": "0,0,1",
+			"source": "csstools",
+			"chrome": "0,0,1"
+		},
+		{
+			"selector": "::view-transition-group(foo.foo.fooz)",
+			"specificity": "0,0,1",
+			"source": "csstools",
+			"chrome": "0,0,1"
+		},
+		{
+			"selector": "::view-transition-group(*.foo.fooz)",
+			"specificity": "0,0,1",
+			"source": "csstools",
+			"chrome": "0,0,1"
+		},
+		{
+			"selector": "::view-transition-image-pair(foo)",
+			"specificity": "0,0,1",
+			"source": "csstools",
+			"chrome": "0,0,1"
+		},
+		{
+			"selector": "::view-transition-image-pair(*.foo)",
+			"specificity": "0,0,1",
+			"source": "csstools",
+			"chrome": "0,0,1"
+		},
+		{
+			"selector": "::view-transition-image-pair(foo.foo)",
+			"specificity": "0,0,1",
+			"source": "csstools",
+			"chrome": "0,0,1"
+		},
+		{
+			"selector": "::view-transition-image-pair(.foo.fooz)",
+			"specificity": "0,0,1",
+			"source": "csstools",
+			"chrome": "0,0,1"
+		},
+		{
+			"selector": "::view-transition-image-pair(foo.foo.fooz)",
+			"specificity": "0,0,1",
+			"source": "csstools",
+			"chrome": "0,0,1"
+		},
+		{
+			"selector": "::view-transition-image-pair(*.foo.fooz)",
+			"specificity": "0,0,1",
+			"source": "csstools",
+			"chrome": "0,0,1"
+		},
+		{
+			"selector": "::view-transition-old(foo)",
+			"specificity": "0,0,1",
+			"source": "csstools",
+			"chrome": "0,0,1"
+		},
+		{
+			"selector": "::view-transition-old(*.foo)",
+			"specificity": "0,0,1",
+			"source": "csstools",
+			"chrome": "0,0,1"
+		},
+		{
+			"selector": "::view-transition-old(foo.foo)",
+			"specificity": "0,0,1",
+			"source": "csstools",
+			"chrome": "0,0,1"
+		},
+		{
+			"selector": "::view-transition-old(.foo.fooz)",
+			"specificity": "0,0,1",
+			"source": "csstools",
+			"chrome": "0,0,1"
+		},
+		{
+			"selector": "::view-transition-old(foo.foo.fooz)",
+			"specificity": "0,0,1",
+			"source": "csstools",
+			"chrome": "0,0,1"
+		},
+		{
+			"selector": "::view-transition-old(*.foo.fooz)",
+			"specificity": "0,0,1",
+			"source": "csstools",
+			"chrome": "0,0,1"
+		},
+		{
+			"selector": "::view-transition-new(foo)",
+			"specificity": "0,0,1",
+			"source": "csstools",
+			"chrome": "0,0,1"
+		},
+		{
+			"selector": "::view-transition-new()",
+			"specificity": "0,0,0",
+			"source": "csstools",
+			"chrome": null
+		},
+		{
+			"selector": "::view-transition-new(*.foo)",
+			"specificity": "0,0,1",
+			"source": "csstools",
+			"chrome": "0,0,1"
+		},
+		{
+			"selector": "::view-transition-new(foo.foo)",
+			"specificity": "0,0,1",
+			"source": "csstools",
+			"chrome": "0,0,1"
+		},
+		{
+			"selector": "::view-transition-new(.foo.fooz)",
+			"specificity": "0,0,1",
+			"source": "csstools",
+			"chrome": "0,0,1"
+		},
+		{
+			"selector": "::view-transition-new(foo.foo.fooz)",
+			"specificity": "0,0,1",
+			"source": "csstools",
+			"chrome": "0,0,1"
+		},
+		{
+			"selector": "::view-transition-new(*.foo.fooz)",
+			"specificity": "0,0,1",
+			"source": "csstools",
+			"chrome": "0,0,1"
+		},
+		{
+			"selector": ":active-view-transition",
+			"specificity": "0,1,0",
+			"source": "csstools",
+			"chrome": "0,1,0"
+		},
+		{
+			"selector": ":active-view-transition-type(foo)",
+			"specificity": "0,1,0",
+			"source": "csstools",
+			"chrome": "0,1,0"
+		},
+		{
+			"selector": ":active-view-transition-type(.foo)",
+			"specificity": "0,1,0",
+			"source": "csstools",
+			"chrome": null
+		},
+		{
+			"selector": ":active-view-transition-type(.foo.bar)",
+			"specificity": "0,1,0",
+			"source": "csstools",
+			"chrome": null
+		},
+		{
+			"selector": ":active-view-transition-type(.foo .bar)",
+			"specificity": "0,1,0",
+			"source": "csstools",
+			"chrome": null
+		},
+		{
+			"selector": ":active-view-transition-type(foo, bar)",
+			"specificity": "0,1,0",
+			"source": "csstools",
+			"chrome": "0,1,0"
+		},
+		{
+			"selector": ":active-view-transition(*)",
+			"specificity": "0,1,0",
+			"source": "csstools",
+			"notes": {
+				"csstools": "listed by the source under '// Invalid CSS. We should still calculate some specificity.'"
+			},
+			"chrome": null
+		},
+		{
+			"selector": ":active-view-transition(*, bar)",
+			"specificity": "0,1,0",
+			"source": "csstools",
+			"notes": {
+				"csstools": "listed by the source under '// Invalid CSS. We should still calculate some specificity.'"
+			},
+			"chrome": null
+		},
+		{
+			"selector": ":active-view-transition(*, *)",
+			"specificity": "0,1,0",
+			"source": "csstools",
+			"notes": {
+				"csstools": "listed by the source under '// Invalid CSS. We should still calculate some specificity.'"
+			},
+			"chrome": null
+		},
+		{
+			"selector": ":active-view-transition-type(*)",
+			"specificity": "0,1,0",
+			"source": "csstools",
+			"notes": {
+				"csstools": "listed by the source under '// Invalid CSS. We should still calculate some specificity.'"
+			},
+			"chrome": null
+		},
+		{
+			"selector": ":active-view-transition-type(*, bar)",
+			"specificity": "0,1,0",
+			"source": "csstools",
+			"notes": {
+				"csstools": "listed by the source under '// Invalid CSS. We should still calculate some specificity.'"
+			},
+			"chrome": null
+		},
+		{
+			"selector": ":active-view-transition-type(*, *)",
+			"specificity": "0,1,0",
+			"source": "csstools",
+			"notes": {
+				"csstools": "listed by the source under '// Invalid CSS. We should still calculate some specificity.'"
+			},
+			"chrome": null
+		},
+		{
+			"selector": ":lang()",
+			"specificity": "0,1,0",
+			"source": "csstools",
+			"chrome": null
+		},
+		{
+			"selector": ":lang(nl-be, fr-be)",
+			"specificity": "0,1,0",
+			"source": "csstools",
+			"chrome": null
+		},
+		{
+			"selector": ":lang(nl-be fr-be)",
+			"specificity": "0,1,0",
+			"source": "csstools",
+			"chrome": null
+		},
+		{
+			"selector": ":lang(\\*-Latn)",
+			"specificity": "0,1,0",
+			"source": "csstools",
+			"chrome": "0,1,0"
+		},
+		{
+			"selector": ":lang(\"*-Latn\")",
+			"specificity": "0,1,0",
+			"source": "csstools",
+			"chrome": null
+		},
+		{
+			"selector": ":dir()",
+			"specificity": "0,1,0",
+			"source": "csstools",
+			"chrome": null
+		},
+		{
+			"selector": ":dir(rtl)",
+			"specificity": "0,1,0",
+			"source": "csstools",
+			"chrome": "0,1,0"
+		},
+		{
+			"selector": ":dir(rtl, ltr)",
+			"specificity": "0,1,0",
+			"source": "csstools",
+			"chrome": null
+		},
+		{
+			"selector": ":dir(rtl ltr)",
+			"specificity": "0,1,0",
+			"source": "csstools",
+			"chrome": null
+		},
+		{
+			"selector": ":state()",
+			"specificity": "0,1,0",
+			"source": "csstools",
+			"chrome": null
+		},
+		{
+			"selector": ":state(foo)",
+			"specificity": "0,1,0",
+			"source": "csstools",
+			"chrome": "0,1,0"
+		},
+		{
+			"selector": ":state(foo bar)",
+			"specificity": "0,1,0",
+			"source": "csstools",
+			"chrome": null
+		},
+		{
+			"selector": ":state(foo, bar)",
+			"specificity": "0,1,0",
+			"source": "csstools",
+			"chrome": null
+		},
+		{
+			"selector": "header:has(#top) nav li:nth-child(2n + 1 of)",
+			"specificity": "1,1,3",
+			"source": "csstools",
+			"chrome": null
+		},
+		{
+			"selector": "header:has(#top) nav li:nth-child(2n + 1 of of)",
+			"specificity": "1,1,4",
+			"source": "csstools",
+			"chrome": "1,1,4"
+		},
+		{
+			"selector": "header:has(#top) nav li:nth-child(2n + 1 of .foo, #bar, #bar > #baz)",
+			"specificity": "3,1,3",
+			"source": "csstools",
+			"chrome": "3,1,3"
+		},
+		{
+			"selector": "header:has(#top) nav li:nth-child(2n + 1 of #bar > #baz, .foo, #bar)",
+			"specificity": "3,1,3",
+			"source": "csstools",
+			"chrome": "3,1,3"
+		},
+		{
+			"selector": "header:has(#top) nav li:nth-last-child(2n + 1)",
+			"specificity": "1,1,3",
+			"source": "csstools",
+			"chrome": "1,1,3"
+		},
+		{
+			"selector": "header:has(#top) nav li:nth-last-child(2n + 1 of)",
+			"specificity": "1,1,3",
+			"source": "csstools",
+			"chrome": null
+		},
+		{
+			"selector": "header:has(#top) nav li:nth-last-child(2n + 1 of of)",
+			"specificity": "1,1,4",
+			"source": "csstools",
+			"chrome": "1,1,4"
+		},
+		{
+			"selector": "header:has(#top) nav li:nth-last-child(2n + 1 of .foo)",
+			"specificity": "1,2,3",
+			"source": "csstools",
+			"chrome": "1,2,3"
+		},
+		{
+			"selector": "header:has(#top) nav li:nth-last-child(2n + 1 of .foo, #bar)",
+			"specificity": "2,1,3",
+			"source": "csstools",
+			"chrome": "2,1,3"
+		},
+		{
+			"selector": "header:has(#top) nav li:nth-last-child(2n + 1 of .foo, #bar, #bar > #baz)",
+			"specificity": "3,1,3",
+			"source": "csstools",
+			"chrome": "3,1,3"
+		},
+		{
+			"selector": "header:has(#top) nav li:nth-last-child(2n + 1 of #bar > #baz, .foo, #bar)",
+			"specificity": "3,1,3",
+			"source": "csstools",
+			"chrome": "3,1,3"
+		},
+		{
+			"selector": "::BEFORE",
+			"specificity": "0,0,1",
+			"source": "csstools",
+			"chrome": "0,0,1"
+		},
+		{
+			"selector": ":nth-child(even of .foo, #bar, target)",
+			"specificity": "1,1,0",
+			"source": "wpt",
+			"notes": {
+				"wpt": "annotated in css/selectors/nth-child-specificity-2.html"
+			},
+			"chrome": "1,1,0"
+		},
+		{
+			"selector": "target.foo",
+			"specificity": "0,1,1",
+			"source": "wpt",
+			"notes": {
+				"wpt": "annotated in css/selectors/nth-last-child-specificity-4.html"
+			},
+			"chrome": "0,1,1"
+		},
+		{
+			"selector": ".foo.foo",
+			"specificity": "0,2,0",
+			"source": "wpt",
+			"notes": {
+				"wpt": "annotated in css/selectors/nth-last-child-specificity-2.html"
+			},
+			"chrome": "0,2,0"
+		},
+		{
+			"selector": "target#bar",
+			"specificity": "1,0,1",
+			"source": "wpt",
+			"notes": {
+				"wpt": "annotated in css/selectors/nth-last-child-specificity-4.html"
+			},
+			"chrome": "1,0,1"
+		},
+		{
+			"selector": ":nth-child(even of target.foo, .foo#bar, target.foo#bar, target#bar)",
+			"specificity": "1,2,1",
+			"source": "wpt",
+			"notes": {
+				"wpt": "annotated in css/selectors/nth-child-specificity-4.html"
+			},
+			"chrome": "1,2,1"
+		},
+		{
+			"selector": "target.foo.foo",
+			"specificity": "0,2,1",
+			"source": "wpt",
+			"notes": {
+				"wpt": "annotated in css/selectors/nth-last-child-specificity-4.html"
+			},
+			"chrome": "0,2,1"
+		},
+		{
+			"selector": ".foo#bar",
+			"specificity": "1,1,0",
+			"source": "wpt",
+			"notes": {
+				"wpt": "annotated in css/selectors/nth-last-child-specificity-4.html"
+			},
+			"chrome": "1,1,0"
+		},
+		{
+			"selector": ":nth-last-child(even of .foo, #bar, target)",
+			"specificity": "1,1,0",
+			"source": "wpt",
+			"notes": {
+				"wpt": "annotated in css/selectors/nth-last-child-specificity-2.html"
+			},
+			"chrome": "1,1,0"
+		},
+		{
+			"selector": ":nth-last-child(even of target.foo, .foo#bar, target.foo#bar, target#bar)",
+			"specificity": "1,2,1",
+			"source": "wpt",
+			"notes": {
+				"wpt": "annotated in css/selectors/nth-last-child-specificity-4.html"
+			},
+			"chrome": "1,2,1"
+		},
+		{
+			"selector": "[id=id1]",
+			"specificity": "0,1,0",
+			"source": "wpt",
+			"notes": {
+				"wpt": "annotated (CSS 2.1 four-part notation) in css/CSS2/cascade/specificity-004.xht"
+			},
+			"chrome": "0,1,0"
+		},
+		{
+			"selector": "div",
+			"specificity": "0,0,1",
+			"source": "wpt",
+			"sources": [
+				"wpt",
+				"csskit",
+				"biome"
+			],
+			"notes": {
+				"wpt": "annotated (CSS 2.1 four-part notation) in css/CSS2/cascade/specificity-007.xht",
+				"biome": "item of the selector list 'div, .class, #id, a:hover, ul li a#link', whose specificities the source asserts one by one"
+			},
+			"chrome": "0,0,1"
+		},
+		{
+			"selector": "#id1",
+			"specificity": "1,0,0",
+			"source": "wpt",
+			"notes": {
+				"wpt": "annotated (CSS 2.1 four-part notation) in css/CSS2/cascade/specificity-003.xht"
+			},
+			"chrome": "1,0,0"
+		},
+		{
+			"selector": "div:first-child",
+			"specificity": "0,1,1",
+			"source": "wpt",
+			"notes": {
+				"wpt": "annotated (CSS 2.1 four-part notation) in css/CSS2/cascade/specificity-004.xht"
+			},
+			"chrome": "0,1,1"
+		},
+		{
+			"selector": "div:first-line",
+			"specificity": "0,0,2",
+			"source": "wpt",
+			"notes": {
+				"wpt": "annotated (CSS 2.1 four-part notation) in css/CSS2/cascade/specificity-009.xht"
+			},
+			"chrome": "0,0,2"
+		},
+		{
+			"selector": "div:first-child:first-line",
+			"specificity": "0,1,2",
+			"source": "wpt",
+			"notes": {
+				"wpt": "annotated (CSS 2.1 four-part notation) in css/CSS2/cascade/specificity-008.xht"
+			},
+			"chrome": "0,1,2"
+		},
+		{
+			"selector": "html > body > *:first-line",
+			"specificity": "0,0,3",
+			"source": "wpt",
+			"notes": {
+				"wpt": "annotated (CSS 2.1 four-part notation) in css/CSS2/cascade/specificity-009.xht"
+			},
+			"chrome": "0,0,3"
+		},
+		{
+			"selector": "div#parent > div",
+			"specificity": "1,0,2",
+			"source": "wpt",
+			"notes": {
+				"wpt": "annotated (CSS 2.1 four-part notation) in css/CSS2/cascade/sort-by-order-001.xht"
+			},
+			"chrome": "1,0,2"
+		},
+		{
+			"selector": "div > div#child",
+			"specificity": "1,0,2",
+			"source": "wpt",
+			"notes": {
+				"wpt": "annotated (CSS 2.1 four-part notation) in css/CSS2/cascade/sort-by-order-001.xht"
+			},
+			"chrome": "1,0,2"
+		},
+		{
+			"selector": "div > span::selection",
+			"specificity": "0,0,3",
+			"source": "wpt",
+			"notes": {
+				"wpt": "annotated (CSS 2.1 four-part notation) in css/css-pseudo/highlight-cascade/cascade-highlight-001.html"
+			},
+			"chrome": "0,0,3"
+		},
+		{
+			"selector": "span::selection",
+			"specificity": "0,0,2",
+			"source": "wpt",
+			"notes": {
+				"wpt": "annotated (CSS 2.1 four-part notation) in css/css-pseudo/highlight-cascade/cascade-highlight-001.html"
+			},
+			"chrome": "0,0,2"
+		},
+		{
+			"selector": "div *",
+			"specificity": "0,0,1",
+			"source": "wpt",
+			"notes": {
+				"wpt": "annotated (CSS 2.1 four-part notation) in css/CSS2/cascade/specificity-013.xht"
+			},
+			"chrome": "0,0,1"
+		},
+		{
+			"selector": "body div *",
+			"specificity": "0,0,2",
+			"source": "wpt",
+			"notes": {
+				"wpt": "annotated (CSS 2.1 four-part notation) in css/CSS2/cascade/specificity-013.xht"
+			},
+			"chrome": "0,0,2"
+		},
+		{
+			"selector": ":where(&)",
+			"specificity": "0,0,0",
+			"source": "wpt",
+			"notes": {
+				"wpt": "top-level nesting selector; annotated 'Should have zero specificity' in css/css-nesting/top-level-parent-pseudo-specificity.html"
+			},
+			"chrome": "0,0,0"
+		},
+		{
+			"selector": "#example",
+			"specificity": "1,0,0",
+			"source": "mdn",
+			"notes": {
+				"mdn": "example of its weight category in the 'Selector weight categories' list"
+			},
+			"chrome": "1,0,0"
+		},
+		{
+			"selector": ".myClass",
+			"specificity": "0,1,0",
+			"source": "mdn",
+			"notes": {
+				"mdn": "example of its weight category in the 'Selector weight categories' list"
+			},
+			"chrome": "0,1,0"
+		},
+		{
+			"selector": "[type=\"radio\"]",
+			"specificity": "0,1,0",
+			"source": "mdn",
+			"notes": {
+				"mdn": "example of its weight category in the 'Selector weight categories' list"
+			},
+			"chrome": "0,1,0"
+		},
+		{
+			"selector": "[lang|=\"fr\"]",
+			"specificity": "0,1,0",
+			"source": "mdn",
+			"notes": {
+				"mdn": "example of its weight category in the 'Selector weight categories' list"
+			},
+			"chrome": "0,1,0"
+		},
+		{
+			"selector": ":nth-of-type(3n)",
+			"specificity": "0,1,0",
+			"source": "mdn",
+			"notes": {
+				"mdn": "example of its weight category in the 'Selector weight categories' list"
+			},
+			"chrome": "0,1,0"
+		},
+		{
+			"selector": ":required",
+			"specificity": "0,1,0",
+			"source": "mdn",
+			"notes": {
+				"mdn": "example of its weight category in the 'Selector weight categories' list"
+			},
+			"chrome": "0,1,0"
+		},
+		{
+			"selector": "h1",
+			"specificity": "0,0,1",
+			"source": "mdn",
+			"sources": [
+				"mdn",
+				"webkit"
+			],
+			"notes": {
+				"mdn": "example of its weight category in the 'Selector weight categories' list"
+			},
+			"chrome": "0,0,1"
+		},
+		{
+			"selector": "td",
+			"specificity": "0,0,1",
+			"source": "mdn",
+			"notes": {
+				"mdn": "example of its weight category in the 'Selector weight categories' list"
+			},
+			"chrome": "0,0,1"
+		},
+		{
+			"selector": "::placeholder",
+			"specificity": "0,0,1",
+			"source": "mdn",
+			"notes": {
+				"mdn": "example of its weight category in the 'Selector weight categories' list"
+			},
+			"chrome": "0,0,1"
+		},
+		{
+			"selector": "[type=\"password\"]",
+			"specificity": "0,1,0",
+			"source": "mdn",
+			"sources": [
+				"mdn",
+				"htmlunit-cssparser"
+			],
+			"chrome": "0,1,0"
+		},
+		{
+			"selector": "input:focus",
+			"specificity": "0,1,1",
+			"source": "mdn",
+			"sources": [
+				"mdn",
+				"htmlunit-cssparser"
+			],
+			"chrome": "0,1,1"
+		},
+		{
+			"selector": ":root #myApp input:required",
+			"specificity": "1,2,1",
+			"source": "mdn",
+			"sources": [
+				"mdn",
+				"htmlunit-cssparser"
+			],
+			"chrome": "1,2,1"
+		},
+		{
+			"selector": "#myElement",
+			"specificity": "1,0,0",
+			"source": "mdn",
+			"sources": [
+				"mdn",
+				"htmlunit-cssparser"
+			],
+			"chrome": "1,0,0"
+		},
+		{
+			"selector": ".bodyClass .sectionClass .parentClass [id=\"myElement\"]",
+			"specificity": "0,4,0",
+			"source": "mdn",
+			"sources": [
+				"mdn",
+				"htmlunit-cssparser"
+			],
+			"chrome": "0,4,0"
+		},
+		{
+			"selector": "#myApp [id=\"myElement\"]",
+			"specificity": "1,1,0",
+			"source": "mdn",
+			"sources": [
+				"mdn",
+				"htmlunit-cssparser"
+			],
+			"chrome": "1,1,0"
+		},
+		{
+			"selector": ":root input",
+			"specificity": "0,1,1",
+			"source": "mdn",
+			"sources": [
+				"mdn",
+				"htmlunit-cssparser"
+			],
+			"chrome": "0,1,1"
+		},
+		{
+			"selector": "html body main input",
+			"specificity": "0,0,4",
+			"source": "mdn",
+			"sources": [
+				"mdn",
+				"htmlunit-cssparser"
+			],
+			"chrome": "0,0,4"
+		},
+		{
+			"selector": "input.myClass",
+			"specificity": "0,1,1",
+			"source": "mdn",
+			"chrome": "0,1,1"
+		},
+		{
+			"selector": ":is(p)",
+			"specificity": "0,0,1",
+			"source": "mdn",
+			"sources": [
+				"mdn",
+				"htmlunit-cssparser"
+			],
+			"chrome": "0,0,1"
+		},
+		{
+			"selector": "h2:nth-last-of-type(n + 2)",
+			"specificity": "0,1,1",
+			"source": "mdn",
+			"sources": [
+				"mdn",
+				"htmlunit-cssparser"
+			],
+			"chrome": "0,1,1"
+		},
+		{
+			"selector": "h2:has(~ h2)",
+			"specificity": "0,0,2",
+			"source": "mdn",
+			"chrome": "0,0,2"
+		},
+		{
+			"selector": "div.outer p",
+			"specificity": "0,1,2",
+			"source": "mdn",
+			"chrome": "0,1,2"
+		},
+		{
+			"selector": "div:not(.inner) p",
+			"specificity": "0,1,2",
+			"source": "mdn",
+			"sources": [
+				"mdn",
+				"htmlunit-cssparser"
+			],
+			"chrome": "0,1,2"
+		},
+		{
+			"selector": ":is(p, #fakeId)",
+			"specificity": "1,0,0",
+			"source": "mdn",
+			"chrome": "1,0,0"
+		},
+		{
+			"selector": "h1:has(+ h2, > #fakeId)",
+			"specificity": "1,0,1",
+			"source": "mdn",
+			"chrome": "1,0,1"
+		},
+		{
+			"selector": "p:not(#fakeId)",
+			"specificity": "1,0,1",
+			"source": "mdn",
+			"chrome": "1,0,1"
+		},
+		{
+			"selector": "a:not(#fakeId#fakeId#fakeID)",
+			"specificity": "3,0,1",
+			"source": "mdn",
+			"sources": [
+				"mdn",
+				"htmlunit-cssparser"
+			],
+			"chrome": "3,0,1"
+		},
+		{
+			"selector": ":where(#defaultTheme) a",
+			"specificity": "0,0,1",
+			"source": "mdn",
+			"chrome": "0,0,1"
+		},
+		{
+			"selector": "footer a",
+			"specificity": "0,0,2",
+			"source": "mdn",
+			"chrome": "0,0,2"
+		},
+		{
+			"selector": ":scope img",
+			"specificity": "0,1,1",
+			"source": "mdn",
+			"notes": {
+				"mdn": "inside @scope (.article-body); the comment gives the sum"
+			},
+			"chrome": "0,1,1"
+		},
+		{
+			"selector": "#myContent h1",
+			"specificity": "1,0,1",
+			"source": "mdn",
+			"chrome": "1,0,1"
+		},
+		{
+			"selector": "[id=\"myContent\"] h1",
+			"specificity": "0,1,1",
+			"source": "mdn",
+			"chrome": "0,1,1"
+		},
+		{
+			"selector": ":where(#myContent) h1",
+			"specificity": "0,0,1",
+			"source": "mdn",
+			"chrome": "0,0,1"
+		},
+		{
+			"selector": "#myId#myId#myId span",
+			"specificity": "3,0,1",
+			"source": "mdn",
+			"chrome": "3,0,1"
+		},
+		{
+			"selector": ".myClass.myClass.myClass span",
+			"specificity": "0,3,1",
+			"source": "mdn",
+			"chrome": "0,3,1"
+		},
+		{
+			"selector": ":not(#fakeID#fakeId#fakeID) span",
+			"specificity": "3,0,1",
+			"source": "mdn",
+			"chrome": "3,0,1"
+		},
+		{
+			"selector": ":is(#fakeID#fakeId#fakeID, span)",
+			"specificity": "3,0,0",
+			"source": "mdn",
+			"chrome": "3,0,0"
+		},
+		{
+			"selector": "#myElement input.myClass",
+			"specificity": "1,1,1",
+			"source": "mdn",
+			"chrome": "1,1,1"
+		},
+		{
+			"selector": "input[type=\"password\"]:required",
+			"specificity": "0,2,1",
+			"source": "mdn",
+			"chrome": "0,2,1"
+		},
+		{
+			"selector": "[id=\"myElement\"] input.myClass",
+			"specificity": "0,2,1",
+			"source": "mdn",
+			"chrome": "0,2,1"
+		},
+		{
+			"selector": ":is(p, #fakeId) span",
+			"specificity": "1,0,1",
+			"source": "mdn",
+			"notes": {
+				"mdn": "prose: 'This is the equivalent specificity as the `:is(p, #fakeId) span` selector'"
+			},
+			"chrome": "1,0,1"
+		},
+		{
+			"selector": "EeÉ",
+			"specificity": "0,0,1",
+			"source": "stylo",
+			"sources": [
+				"stylo",
+				"lightningcss"
+			],
+			"chrome": "0,0,1"
+		},
+		{
+			"selector": "|e",
+			"specificity": "0,0,1",
+			"source": "stylo",
+			"sources": [
+				"stylo",
+				"lightningcss"
+			],
+			"chrome": "0,0,1"
+		},
+		{
+			"selector": "*|e",
+			"specificity": "0,0,1",
+			"source": "stylo",
+			"notes": {
+				"stylo": "parsed with a namespace-aware parser (default and/or svg namespace declared)"
+			},
+			"chrome": "0,0,1"
+		},
+		{
+			"selector": "|*",
+			"specificity": "0,0,0",
+			"source": "stylo",
+			"sources": [
+				"stylo",
+				"lightningcss"
+			],
+			"chrome": "0,0,0"
+		},
+		{
+			"selector": "*|*",
+			"specificity": "0,0,0",
+			"source": "stylo",
+			"sources": [
+				"stylo",
+				"lightningcss"
+			],
+			"notes": {
+				"stylo": "parsed with a namespace-aware parser (default and/or svg namespace declared)",
+				"lightningcss": "parsed with a namespace-aware parser (default and/or svg namespace declared)"
+			},
+			"chrome": "0,0,0"
+		},
+		{
+			"selector": ".foo:lang(en-US)",
+			"specificity": "0,2,0",
+			"source": "stylo",
+			"sources": [
+				"stylo",
+				"lightningcss"
+			],
+			"chrome": "0,2,0"
+		},
+		{
+			"selector": "#bar",
+			"specificity": "1,0,0",
+			"source": "stylo",
+			"sources": [
+				"stylo",
+				"lightningcss"
+			],
+			"chrome": "1,0,0"
+		},
+		{
+			"selector": "e.foo#bar",
+			"specificity": "1,1,1",
+			"source": "stylo",
+			"sources": [
+				"stylo",
+				"lightningcss"
+			],
+			"chrome": "1,1,1"
+		},
+		{
+			"selector": "e.foo #bar",
+			"specificity": "1,1,1",
+			"source": "stylo",
+			"sources": [
+				"stylo",
+				"lightningcss"
+			],
+			"chrome": "1,1,1"
+		},
+		{
+			"selector": "[Foo]",
+			"specificity": "0,1,0",
+			"source": "stylo",
+			"sources": [
+				"stylo",
+				"lightningcss"
+			],
+			"chrome": "0,1,0"
+		},
+		{
+			"selector": "svg|circle",
+			"specificity": "0,0,1",
+			"source": "stylo",
+			"sources": [
+				"stylo",
+				"lightningcss"
+			],
+			"notes": {
+				"stylo": "parsed with a namespace-aware parser (default and/or svg namespace declared)",
+				"lightningcss": "parsed with a namespace-aware parser (default and/or svg namespace declared)"
+			},
+			"chrome": null
+		},
+		{
+			"selector": "svg|*",
+			"specificity": "0,0,0",
+			"source": "stylo",
+			"sources": [
+				"stylo",
+				"lightningcss"
+			],
+			"notes": {
+				"stylo": "parsed with a namespace-aware parser (default and/or svg namespace declared)",
+				"lightningcss": "parsed with a namespace-aware parser (default and/or svg namespace declared)"
+			},
+			"chrome": null
+		},
+		{
+			"selector": "e",
+			"specificity": "0,0,1",
+			"source": "stylo",
+			"sources": [
+				"stylo",
+				"lightningcss"
+			],
+			"chrome": "0,0,1"
+		},
+		{
+			"selector": ":not(.cl)",
+			"specificity": "0,1,0",
+			"source": "stylo",
+			"sources": [
+				"stylo",
+				"lightningcss"
+			],
+			"chrome": "0,1,0"
+		},
+		{
+			"selector": ":not(e)",
+			"specificity": "0,0,1",
+			"source": "stylo",
+			"sources": [
+				"stylo",
+				"lightningcss"
+			],
+			"chrome": "0,0,1"
+		},
+		{
+			"selector": "[attr|=\"foo\"]",
+			"specificity": "0,1,0",
+			"source": "stylo",
+			"sources": [
+				"stylo",
+				"lightningcss"
+			],
+			"chrome": "0,1,0"
+		},
+		{
+			"selector": "::before:hover",
+			"specificity": "0,1,1",
+			"source": "stylo",
+			"sources": [
+				"stylo",
+				"lightningcss"
+			],
+			"chrome": null
+		},
+		{
+			"selector": "::before:hover:hover",
+			"specificity": "0,2,1",
+			"source": "stylo",
+			"sources": [
+				"stylo",
+				"lightningcss"
+			],
+			"chrome": null
+		},
+		{
+			"selector": "div ::after",
+			"specificity": "0,0,2",
+			"source": "stylo",
+			"sources": [
+				"stylo",
+				"lightningcss"
+			],
+			"chrome": "0,0,2"
+		},
+		{
+			"selector": "#d1 > .ok",
+			"specificity": "1,1,0",
+			"source": "stylo",
+			"chrome": "1,1,0"
+		},
+		{
+			"selector": ":not(|*)",
+			"specificity": "0,0,0",
+			"source": "stylo",
+			"sources": [
+				"stylo",
+				"lightningcss"
+			],
+			"notes": {
+				"stylo": "parsed with a namespace-aware parser (default and/or svg namespace declared)",
+				"lightningcss": "parsed with a namespace-aware parser (default and/or svg namespace declared)"
+			},
+			"chrome": "0,0,0"
+		},
+		{
+			"selector": ":not(*|*)",
+			"specificity": "0,0,0",
+			"source": "stylo",
+			"notes": {
+				"stylo": "parsed with a namespace-aware parser (default and/or svg namespace declared)"
+			},
+			"chrome": "0,0,0"
+		},
+		{
+			"selector": "#foo &.bar",
+			"specificity": "1,1,0",
+			"source": "stylo",
+			"chrome": "1,1,0"
+		},
+		{
+			"selector": ".foo",
+			"specificity": "0,1,0",
+			"source": "stylo",
+			"sources": [
+				"stylo",
+				"csskit"
+			],
+			"notes": {
+				"stylo": "parsed as a selector inside an @scope rule (ParseRelative::ForScope): when it has no :scope, an implicit :scope of zero specificity is prepended"
+			},
+			"chrome": "0,1,0"
+		},
+		{
+			"selector": ":scope .foo",
+			"specificity": "0,2,0",
+			"source": "stylo",
+			"notes": {
+				"stylo": "parsed as a selector inside an @scope rule (ParseRelative::ForScope): when it has no :scope, an implicit :scope of zero specificity is prepended"
+			},
+			"chrome": "0,2,0"
+		},
+		{
+			"selector": ".foo :scope > .bar",
+			"specificity": "0,3,0",
+			"source": "stylo",
+			"notes": {
+				"stylo": "parsed as a selector inside an @scope rule (ParseRelative::ForScope): when it has no :scope, an implicit :scope of zero specificity is prepended"
+			},
+			"chrome": "0,3,0"
+		},
+		{
+			"selector": ".a :is(.b, div.c)",
+			"specificity": "0,2,1",
+			"source": "chromium",
+			"notes": {
+				"chromium": "derived: the source asserts Specificity('.a :is(.b, div.c)') == Specificity('.a div.c'); the reference was counted by hand"
+			},
+			"chrome": "0,2,1"
+		},
+		{
+			"selector": ".a :is(.c#d, .e)",
+			"specificity": "1,2,0",
+			"source": "chromium",
+			"notes": {
+				"chromium": "derived: the source asserts Specificity('.a :is(.c#d, .e)') == Specificity('.a .c#d'); the reference was counted by hand"
+			},
+			"chrome": "1,2,0"
+		},
+		{
+			"selector": ":is(.e+.f, .g>.b, .h)",
+			"specificity": "0,2,0",
+			"source": "chromium",
+			"notes": {
+				"chromium": "derived: the source asserts Specificity(':is(.e+.f, .g>.b, .h)') == Specificity('.e+.f'); the reference was counted by hand"
+			},
+			"chrome": "0,2,0"
+		},
+		{
+			"selector": ".a :is(.e+.f, .g>.b, .h#i)",
+			"specificity": "1,2,0",
+			"source": "chromium",
+			"notes": {
+				"chromium": "derived: the source asserts Specificity('.a :is(.e+.f, .g>.b, .h#i)') == Specificity('.a .h#i'); the reference was counted by hand"
+			},
+			"chrome": "1,2,0"
+		},
+		{
+			"selector": ".a+:is(.b+span.f, :is(.c>.e, .g))",
+			"specificity": "0,3,1",
+			"source": "chromium",
+			"notes": {
+				"chromium": "derived: the source asserts Specificity('.a+:is(.b+span.f, :is(.c>.e, .g))') == Specificity('.a+.b+span.f'); the reference was counted by hand"
+			},
+			"chrome": "0,3,1"
+		},
+		{
+			"selector": "div > :is(div:where(span:where(.b ~ .c)))",
+			"specificity": "0,0,2",
+			"source": "chromium",
+			"notes": {
+				"chromium": "derived: the source asserts Specificity('div > :is(div:where(span:where(.b ~ .c)))') == Specificity('div > div'); the reference was counted by hand"
+			},
+			"chrome": "0,0,2"
+		},
+		{
+			"selector": ":is(.c + .c + .c, .b + .c:not(span), .b + .c + .e)",
+			"specificity": "0,3,0",
+			"source": "chromium",
+			"notes": {
+				"chromium": "derived: the source asserts Specificity(':is(.c + .c + .c, .b + .c:not(span), .b + .c + .e)') == Specificity('.c + .c + .c'); the reference was counted by hand"
+			},
+			"chrome": "0,3,0"
+		},
+		{
+			"selector": ".a :where(.b, div.c)",
+			"specificity": "0,1,0",
+			"source": "chromium",
+			"notes": {
+				"chromium": "derived: the source asserts Specificity('.a :where(.b, div.c)') == Specificity('.a'); the reference was counted by hand"
+			},
+			"chrome": "0,1,0"
+		},
+		{
+			"selector": ".a :where(.c#d, .e)",
+			"specificity": "0,1,0",
+			"source": "chromium",
+			"notes": {
+				"chromium": "derived: the source asserts Specificity('.a :where(.c#d, .e)') == Specificity('.a'); the reference was counted by hand"
+			},
+			"chrome": "0,1,0"
+		},
+		{
+			"selector": ":where(.e+.f, .g>.b, .h)",
+			"specificity": "0,0,0",
+			"source": "chromium",
+			"notes": {
+				"chromium": "derived: the source asserts Specificity(':where(.e+.f, .g>.b, .h)') == Specificity('*'); the reference was counted by hand"
+			},
+			"chrome": "0,0,0"
+		},
+		{
+			"selector": ".a :where(.e+.f, .g>.b, .h#i)",
+			"specificity": "0,1,0",
+			"source": "chromium",
+			"notes": {
+				"chromium": "derived: the source asserts Specificity('.a :where(.e+.f, .g>.b, .h#i)') == Specificity('.a'); the reference was counted by hand"
+			},
+			"chrome": "0,1,0"
+		},
+		{
+			"selector": "div > :where(.b+span.f, :where(.c>.e, .g))",
+			"specificity": "0,0,1",
+			"source": "chromium",
+			"notes": {
+				"chromium": "derived: the source asserts Specificity('div > :where(.b+span.f, :where(.c>.e, .g))') == Specificity('div'); the reference was counted by hand"
+			},
+			"chrome": "0,0,1"
+		},
+		{
+			"selector": "div > :where(div:is(span:is(.b ~ .c)))",
+			"specificity": "0,0,1",
+			"source": "chromium",
+			"notes": {
+				"chromium": "derived: the source asserts Specificity('div > :where(div:is(span:is(.b ~ .c)))') == Specificity('div'); the reference was counted by hand"
+			},
+			"chrome": "0,0,1"
+		},
+		{
+			"selector": ":where(.c + .c + .c, .b + .c:not(span), .b + .c + .e)",
+			"specificity": "0,0,0",
+			"source": "chromium",
+			"notes": {
+				"chromium": "derived: the source asserts Specificity(':where(.c + .c + .c, .b + .c:not(span), .b + .c + .e)') == Specificity('*'); the reference was counted by hand"
+			},
+			"chrome": "0,0,0"
+		},
+		{
+			"selector": "::slotted(.a)",
+			"specificity": "0,1,1",
+			"source": "chromium",
+			"notes": {
+				"chromium": "derived: the source asserts Specificity('::slotted(.a)') == Specificity('.a::first-line'); the reference was counted by hand"
+			},
+			"chrome": "0,1,1"
+		},
+		{
+			"selector": "::slotted(*)",
+			"specificity": "0,0,1",
+			"source": "chromium",
+			"notes": {
+				"chromium": "derived: the source asserts Specificity('::slotted(*)') == Specificity('::first-line'); the reference was counted by hand"
+			},
+			"chrome": "0,0,1"
+		},
+		{
+			"selector": ":host(.a)",
+			"specificity": "0,2,0",
+			"source": "chromium",
+			"notes": {
+				"chromium": "derived: the source asserts Specificity(':host(.a)') == Specificity('.host .a'); the reference was counted by hand"
+			},
+			"chrome": "0,2,0"
+		},
+		{
+			"selector": ":host(div#a.b)",
+			"specificity": "1,2,1",
+			"source": "chromium",
+			"notes": {
+				"chromium": "derived: the source asserts Specificity(':host(div#a.b)') == Specificity('.host div#a.b'); the reference was counted by hand"
+			},
+			"chrome": "1,2,1"
+		},
+		{
+			"selector": ":host-context(.a)",
+			"specificity": "0,2,0",
+			"source": "chromium",
+			"notes": {
+				"chromium": "derived: the source asserts Specificity(':host-context(.a)') == Specificity('.host-context .a'); the reference was counted by hand"
+			},
+			"chrome": "0,2,0"
+		},
+		{
+			"selector": ":host-context(div#a.b)",
+			"specificity": "1,2,1",
+			"source": "chromium",
+			"notes": {
+				"chromium": "derived: the source asserts Specificity(':host-context(div#a.b)') == Specificity('.host-context div#a.b'); the reference was counted by hand"
+			},
+			"chrome": "1,2,1"
+		},
+		{
+			"selector": ".a :not(.b, div.c)",
+			"specificity": "0,2,1",
+			"source": "chromium",
+			"notes": {
+				"chromium": "derived: the source asserts Specificity('.a :not(.b, div.c)') == Specificity('.a :is(.b, div.c)'); the reference was resolved through another assertion of the file"
+			},
+			"chrome": "0,2,1"
+		},
+		{
+			"selector": ".a :not(.c#d, .e)",
+			"specificity": "1,2,0",
+			"source": "chromium",
+			"notes": {
+				"chromium": "derived: the source asserts Specificity('.a :not(.c#d, .e)') == Specificity('.a :is(.c#d, .e)'); the reference was resolved through another assertion of the file"
+			},
+			"chrome": "1,2,0"
+		},
+		{
+			"selector": ".a :not(.e+.f, .g>.b, .h#i)",
+			"specificity": "1,2,0",
+			"source": "chromium",
+			"notes": {
+				"chromium": "derived: the source asserts Specificity('.a :not(.e+.f, .g>.b, .h#i)') == Specificity('.a :is(.e+.f, .g>.b, .h#i)'); the reference was resolved through another assertion of the file"
+			},
+			"chrome": "1,2,0"
+		},
+		{
+			"selector": ":not(.c + .c + .c, .b + .c:not(span), .b + .c + .e)",
+			"specificity": "0,3,0",
+			"source": "chromium",
+			"notes": {
+				"chromium": "derived: the source asserts Specificity(':not(.c + .c + .c, .b + .c:not(span), .b + .c + .e)') == Specificity(':is(.c + .c + .c, .b + .c:not(span), .b + .c + .e)'); the reference was resolved through another assertion of the file"
+			},
+			"chrome": "0,3,0"
+		},
+		{
+			"selector": ":has(div)",
+			"specificity": "0,0,1",
+			"source": "chromium",
+			"notes": {
+				"chromium": "derived: the source asserts Specificity(':has(div)') == Specificity('div'); the reference was counted by hand"
+			},
+			"chrome": "0,0,1"
+		},
+		{
+			"selector": ":has(~ div)",
+			"specificity": "0,0,1",
+			"source": "chromium",
+			"notes": {
+				"chromium": "derived: the source asserts Specificity(':has(~ div)') == Specificity('* ~ div'); the reference was counted by hand"
+			},
+			"chrome": "0,0,1"
+		},
+		{
+			"selector": ":has(> .a)",
+			"specificity": "0,1,0",
+			"source": "chromium",
+			"notes": {
+				"chromium": "derived: the source asserts Specificity(':has(> .a)') == Specificity('* > .a'); the reference was counted by hand"
+			},
+			"chrome": "0,1,0"
+		},
+		{
+			"selector": ":has(+ div.a)",
+			"specificity": "0,1,1",
+			"source": "chromium",
+			"notes": {
+				"chromium": "derived: the source asserts Specificity(':has(+ div.a)') == Specificity('* + div.a'); the reference was counted by hand"
+			},
+			"chrome": "0,1,1"
+		},
+		{
+			"selector": ".a :has(.b, div.c)",
+			"specificity": "0,2,1",
+			"source": "chromium",
+			"notes": {
+				"chromium": "derived: the source asserts Specificity('.a :has(.b, div.c)') == Specificity('.a div.c'); the reference was counted by hand"
+			},
+			"chrome": "0,2,1"
+		},
+		{
+			"selector": ".a :has(.c#d, .e)",
+			"specificity": "1,2,0",
+			"source": "chromium",
+			"notes": {
+				"chromium": "derived: the source asserts Specificity('.a :has(.c#d, .e)') == Specificity('.a .c#d'); the reference was counted by hand"
+			},
+			"chrome": "1,2,0"
+		},
+		{
+			"selector": ":has(.e+.f, .g>.b, .h)",
+			"specificity": "0,2,0",
+			"source": "chromium",
+			"notes": {
+				"chromium": "derived: the source asserts Specificity(':has(.e+.f, .g>.b, .h)') == Specificity('.e+.f'); the reference was counted by hand"
+			},
+			"chrome": "0,2,0"
+		},
+		{
+			"selector": ".a :has(.e+.f, .g>.b, .h#i)",
+			"specificity": "1,2,0",
+			"source": "chromium",
+			"notes": {
+				"chromium": "derived: the source asserts Specificity('.a :has(.e+.f, .g>.b, .h#i)') == Specificity('.a .h#i'); the reference was counted by hand"
+			},
+			"chrome": "1,2,0"
+		},
+		{
+			"selector": "div > :has(div, div:where(span:where(.b ~ .c)))",
+			"specificity": "0,0,2",
+			"source": "chromium",
+			"notes": {
+				"chromium": "derived: the source asserts Specificity('div > :has(div, div:where(span:where(.b ~ .c)))') == Specificity('div > div'); the reference was counted by hand"
+			},
+			"chrome": "0,0,2"
+		},
+		{
+			"selector": ":has(.c + .c + .c, .b + .c:not(span), .b + .c + .e)",
+			"specificity": "0,3,0",
+			"source": "chromium",
+			"notes": {
+				"chromium": "derived: the source asserts Specificity(':has(.c + .c + .c, .b + .c:not(span), .b + .c + .e)') == Specificity('.c + .c + .c'); the reference was counted by hand"
+			},
+			"chrome": "0,3,0"
+		},
+		{
+			"selector": ":scope > div",
+			"specificity": "0,1,1",
+			"source": "chromium",
+			"notes": {
+				"chromium": "derived: ExplicitScopeSpecificity builds this selector programmatically and expects kTagSpecificity | kClassLikeSpecificity"
+			},
+			"chrome": "0,1,1"
+		},
+		{
+			"selector": ".class",
+			"specificity": "0,1,0",
+			"source": "webkit",
+			"sources": [
+				"webkit",
+				"htmlunit-cssparser",
+				"biome"
+			],
+			"notes": {
+				"biome": "item of the selector list 'div, .class, #id, a:hover, ul li a#link', whose specificities the source asserts one by one"
+			},
+			"chrome": "0,1,0"
+		},
+		{
+			"selector": "#id",
+			"specificity": "1,0,0",
+			"source": "webkit",
+			"sources": [
+				"webkit",
+				"htmlunit-cssparser",
+				"biome"
+			],
+			"notes": {
+				"biome": "item of the selector list 'div, .class, #id, a:hover, ul li a#link', whose specificities the source asserts one by one"
+			},
+			"chrome": "1,0,0"
+		},
+		{
+			"selector": "body h1.class-one.class-two",
+			"specificity": "0,2,2",
+			"source": "webkit",
+			"chrome": "0,2,2"
+		},
+		{
+			"selector": "body #foo",
+			"specificity": "1,0,1",
+			"source": "webkit",
+			"chrome": "1,0,1"
+		},
+		{
+			"selector": "body > #foo",
+			"specificity": "1,0,1",
+			"source": "webkit",
+			"chrome": "1,0,1"
+		},
+		{
+			"selector": "body > #foo.a.b",
+			"specificity": "1,2,1",
+			"source": "webkit",
+			"chrome": "1,2,1"
+		},
+		{
+			"selector": "h1::before",
+			"specificity": "0,0,2",
+			"source": "webkit",
+			"chrome": "0,0,2"
+		},
+		{
+			"selector": "body h1::before",
+			"specificity": "0,0,3",
+			"source": "webkit",
+			"chrome": "0,0,3"
+		},
+		{
+			"selector": "body.a h1.b::before",
+			"specificity": "0,2,3",
+			"source": "webkit",
+			"chrome": "0,2,3"
+		},
+		{
+			"selector": "LI",
+			"specificity": "0,0,1",
+			"source": "gecko",
+			"chrome": "0,0,1"
+		},
+		{
+			"selector": "UL LI",
+			"specificity": "0,0,2",
+			"source": "gecko",
+			"chrome": "0,0,2"
+		},
+		{
+			"selector": "UL OL + LI",
+			"specificity": "0,0,3",
+			"source": "gecko",
+			"chrome": "0,0,3"
+		},
+		{
+			"selector": "H1 + [REL=\"up\"]",
+			"specificity": "0,1,1",
+			"source": "gecko",
+			"chrome": "0,1,1"
+		},
+		{
+			"selector": ".red .level",
+			"specificity": "0,2,0",
+			"source": "gecko",
+			"chrome": "0,2,0"
+		},
+		{
+			"selector": "* body#home div#warning p.message",
+			"specificity": "2,1,3",
+			"source": "gecko",
+			"chrome": "2,1,3"
+		},
+		{
+			"selector": "#footer :not(nav) li",
+			"specificity": "1,0,2",
+			"source": "gecko",
+			"chrome": "1,0,2"
+		},
+		{
+			"selector": "bar:nth-child(n)",
+			"specificity": "0,1,1",
+			"source": "gecko",
+			"chrome": "0,1,1"
+		},
+		{
+			"selector": "li::marker",
+			"specificity": "0,0,2",
+			"source": "gecko",
+			"chrome": "0,0,2"
+		},
+		{
+			"selector": "a:hover",
+			"specificity": "0,1,1",
+			"source": "gecko",
+			"sources": [
+				"gecko",
+				"php-css-parser",
+				"biome"
+			],
+			"notes": {
+				"biome": "item of the selector list 'div, .class, #id, a:hover, ul li a#link', whose specificities the source asserts one by one"
+			},
+			"chrome": "0,1,1"
+		},
+		{
+			"selector": "ul",
+			"specificity": "0,0,1",
+			"source": "cascadia",
+			"chrome": "0,0,1"
+		},
+		{
+			"selector": "H1 + *[REL=up] ",
+			"specificity": "0,1,1",
+			"source": "cascadia",
+			"chrome": "0,1,1"
+		},
+		{
+			"selector": "#s12:empty",
+			"specificity": "1,1,0",
+			"source": "cascadia",
+			"chrome": "1,1,0"
+		},
+		{
+			"selector": "#s12:only-child",
+			"specificity": "1,1,0",
+			"source": "cascadia",
+			"chrome": "1,1,0"
+		},
+		{
+			"selector": " foo",
+			"specificity": "0,0,1",
+			"source": "cssselect",
+			"sources": [
+				"cssselect",
+				"symfony"
+			],
+			"chrome": "0,0,1"
+		},
+		{
+			"selector": ":empty ",
+			"specificity": "0,1,0",
+			"source": "cssselect",
+			"sources": [
+				"cssselect",
+				"symfony"
+			],
+			"chrome": "0,1,0"
+		},
+		{
+			"selector": "*:before",
+			"specificity": "0,0,1",
+			"source": "cssselect",
+			"sources": [
+				"cssselect",
+				"symfony"
+			],
+			"chrome": "0,0,1"
+		},
+		{
+			"selector": ":nth-child(2)",
+			"specificity": "0,1,0",
+			"source": "cssselect",
+			"sources": [
+				"cssselect",
+				"symfony",
+				"csskit"
+			],
+			"chrome": "0,1,0"
+		},
+		{
+			"selector": "[baz]",
+			"specificity": "0,1,0",
+			"source": "cssselect",
+			"sources": [
+				"cssselect",
+				"symfony"
+			],
+			"chrome": "0,1,0"
+		},
+		{
+			"selector": "[baz=\"4\"]",
+			"specificity": "0,1,0",
+			"source": "cssselect",
+			"sources": [
+				"cssselect",
+				"symfony"
+			],
+			"chrome": "0,1,0"
+		},
+		{
+			"selector": "[baz^=\"4\"]",
+			"specificity": "0,1,0",
+			"source": "cssselect",
+			"sources": [
+				"cssselect",
+				"symfony"
+			],
+			"chrome": "0,1,0"
+		},
+		{
+			"selector": "#lipsum",
+			"specificity": "1,0,0",
+			"source": "cssselect",
+			"sources": [
+				"cssselect",
+				"symfony"
+			],
+			"chrome": "1,0,0"
+		},
+		{
+			"selector": "::attr(name)",
+			"specificity": "0,0,1",
+			"source": "cssselect",
+			"notes": {
+				"cssselect": "::attr() is a cssselect/Scrapy extension, not standard CSS"
+			},
+			"chrome": null
+		},
+		{
+			"selector": ":not(foo)",
+			"specificity": "0,0,1",
+			"source": "cssselect",
+			"sources": [
+				"cssselect",
+				"symfony"
+			],
+			"chrome": "0,0,1"
+		},
+		{
+			"selector": ":not(.foo)",
+			"specificity": "0,1,0",
+			"source": "cssselect",
+			"sources": [
+				"cssselect",
+				"symfony"
+			],
+			"chrome": "0,1,0"
+		},
+		{
+			"selector": ":not([foo])",
+			"specificity": "0,1,0",
+			"source": "cssselect",
+			"sources": [
+				"cssselect",
+				"symfony"
+			],
+			"chrome": "0,1,0"
+		},
+		{
+			"selector": ":not(:empty)",
+			"specificity": "0,1,0",
+			"source": "cssselect",
+			"sources": [
+				"cssselect",
+				"symfony"
+			],
+			"chrome": "0,1,0"
+		},
+		{
+			"selector": ":not(#foo)",
+			"specificity": "1,0,0",
+			"source": "cssselect",
+			"sources": [
+				"cssselect",
+				"symfony"
+			],
+			"chrome": "1,0,0"
+		},
+		{
+			"selector": ":not(foo bar)",
+			"specificity": "0,0,2",
+			"source": "cssselect",
+			"chrome": "0,0,2"
+		},
+		{
+			"selector": ":not(* > .foo)",
+			"specificity": "0,1,0",
+			"source": "cssselect",
+			"chrome": "0,1,0"
+		},
+		{
+			"selector": ":has(*)",
+			"specificity": "0,0,0",
+			"source": "cssselect",
+			"sources": [
+				"cssselect",
+				"symfony"
+			],
+			"chrome": "0,0,0"
+		},
+		{
+			"selector": ":has(foo)",
+			"specificity": "0,0,1",
+			"source": "cssselect",
+			"chrome": "0,0,1"
+		},
+		{
+			"selector": ":has(.foo)",
+			"specificity": "0,1,0",
+			"source": "cssselect",
+			"sources": [
+				"cssselect",
+				"symfony"
+			],
+			"chrome": "0,1,0"
+		},
+		{
+			"selector": ":has(> foo)",
+			"specificity": "0,0,1",
+			"source": "cssselect",
+			"chrome": "0,0,1"
+		},
+		{
+			"selector": ":has(foo bar)",
+			"specificity": "0,0,2",
+			"source": "cssselect",
+			"chrome": "0,0,2"
+		},
+		{
+			"selector": ":has(.foo, #bar)",
+			"specificity": "1,0,0",
+			"source": "cssselect",
+			"chrome": "1,0,0"
+		},
+		{
+			"selector": ":has(> .foo, bar)",
+			"specificity": "0,1,0",
+			"source": "cssselect",
+			"chrome": "0,1,0"
+		},
+		{
+			"selector": ":is(.foo, #bar)",
+			"specificity": "1,0,0",
+			"source": "cssselect",
+			"chrome": "1,0,0"
+		},
+		{
+			"selector": ":is(:hover, :visited)",
+			"specificity": "0,1,0",
+			"source": "cssselect",
+			"chrome": "0,1,0"
+		},
+		{
+			"selector": ":where(:hover, :visited)",
+			"specificity": "0,0,0",
+			"source": "cssselect",
+			"chrome": "0,0,0"
+		},
+		{
+			"selector": "div:is(#a)",
+			"specificity": "1,0,1",
+			"source": "cssselect",
+			"chrome": "1,0,1"
+		},
+		{
+			"selector": "div:is(.f, .g)",
+			"specificity": "0,1,1",
+			"source": "cssselect",
+			"chrome": "0,1,1"
+		},
+		{
+			"selector": "div.e:is(.f)",
+			"specificity": "0,2,1",
+			"source": "cssselect",
+			"chrome": "0,2,1"
+		},
+		{
+			"selector": "div:where(.x)",
+			"specificity": "0,0,1",
+			"source": "cssselect",
+			"chrome": "0,0,1"
+		},
+		{
+			"selector": "div.e:where(.x)",
+			"specificity": "0,1,1",
+			"source": "cssselect",
+			"chrome": "0,1,1"
+		},
+		{
+			"selector": "foo:empty",
+			"specificity": "0,1,1",
+			"source": "cssselect",
+			"sources": [
+				"cssselect",
+				"symfony"
+			],
+			"chrome": "0,1,1"
+		},
+		{
+			"selector": "foo:before",
+			"specificity": "0,0,2",
+			"source": "cssselect",
+			"sources": [
+				"cssselect",
+				"symfony"
+			],
+			"chrome": "0,0,2"
+		},
+		{
+			"selector": "foo::before",
+			"specificity": "0,0,2",
+			"source": "cssselect",
+			"sources": [
+				"cssselect",
+				"symfony"
+			],
+			"chrome": "0,0,2"
+		},
+		{
+			"selector": "foo:empty::before",
+			"specificity": "0,1,2",
+			"source": "cssselect",
+			"sources": [
+				"cssselect",
+				"symfony"
+			],
+			"chrome": "0,1,2"
+		},
+		{
+			"selector": "#lorem + foo#ipsum:first-child > bar:first-line",
+			"specificity": "2,1,3",
+			"source": "cssselect",
+			"sources": [
+				"cssselect",
+				"symfony"
+			],
+			"chrome": "2,1,3"
+		},
+		{
+			"selector": ":is(foo)",
+			"specificity": "0,0,1",
+			"source": "symfony",
+			"chrome": "0,0,1"
+		},
+		{
+			"selector": ":is(.foo)",
+			"specificity": "0,1,0",
+			"source": "symfony",
+			"chrome": "0,1,0"
+		},
+		{
+			"selector": ":is(#foo)",
+			"specificity": "1,0,0",
+			"source": "symfony",
+			"chrome": "1,0,0"
+		},
+		{
+			"selector": ":is(#foo, :empty, foo)",
+			"specificity": "1,0,0",
+			"source": "symfony",
+			"chrome": "1,0,0"
+		},
+		{
+			"selector": "#foo:is(#bar:empty)",
+			"specificity": "2,1,0",
+			"source": "symfony",
+			"chrome": "2,1,0"
+		},
+		{
+			"selector": ":where(foo)",
+			"specificity": "0,0,0",
+			"source": "symfony",
+			"chrome": "0,0,0"
+		},
+		{
+			"selector": ":where(.foo)",
+			"specificity": "0,0,0",
+			"source": "symfony",
+			"chrome": "0,0,0"
+		},
+		{
+			"selector": ":where(#foo)",
+			"specificity": "0,0,0",
+			"source": "symfony",
+			"chrome": "0,0,0"
+		},
+		{
+			"selector": ":where(#foo, :empty, foo)",
+			"specificity": "0,0,0",
+			"source": "symfony",
+			"chrome": "0,0,0"
+		},
+		{
+			"selector": "#foo:where(#bar:empty)",
+			"specificity": "1,0,0",
+			"source": "symfony",
+			"chrome": "1,0,0"
+		},
+		{
+			"selector": ":has(#foo)",
+			"specificity": "1,0,0",
+			"source": "symfony",
+			"chrome": "1,0,0"
+		},
+		{
+			"selector": ":has(.foo, #foo)",
+			"specificity": "1,0,0",
+			"source": "symfony",
+			"chrome": "1,0,0"
+		},
+		{
+			"selector": ":has(#foo, :empty, foo)",
+			"specificity": "1,0,0",
+			"source": "symfony",
+			"chrome": "1,0,0"
+		},
+		{
+			"selector": "#foo:has(#bar:empty)",
+			"specificity": "2,1,0",
+			"source": "symfony",
+			"chrome": "2,1,0"
+		},
+		{
+			"selector": "a",
+			"specificity": "0,0,1",
+			"source": "php-css-parser",
+			"chrome": "0,0,1"
+		},
+		{
+			"selector": "ol li::before",
+			"specificity": "0,0,3",
+			"source": "php-css-parser",
+			"chrome": "0,0,3"
+		},
+		{
+			"selector": ".highlighted",
+			"specificity": "0,1,0",
+			"source": "php-css-parser",
+			"chrome": "0,1,0"
+		},
+		{
+			"selector": "li.green",
+			"specificity": "0,1,1",
+			"source": "php-css-parser",
+			"chrome": "0,1,1"
+		},
+		{
+			"selector": ".help:hover",
+			"specificity": "0,2,0",
+			"source": "php-css-parser",
+			"chrome": "0,2,0"
+		},
+		{
+			"selector": "#file",
+			"specificity": "1,0,0",
+			"source": "php-css-parser",
+			"chrome": "1,0,0"
+		},
+		{
+			"selector": "#test .help",
+			"specificity": "1,1,0",
+			"source": "php-css-parser",
+			"chrome": "1,1,0"
+		},
+		{
+			"selector": "h2#my-mug",
+			"specificity": "1,0,1",
+			"source": "php-css-parser",
+			"chrome": "1,0,1"
+		},
+		{
+			"selector": "li::before",
+			"specificity": "0,0,2",
+			"source": "php-css-parser",
+			"chrome": "0,0,2"
+		},
+		{
+			"selector": ":not(#your-mug)",
+			"specificity": "1,0,0",
+			"source": "php-css-parser",
+			"chrome": "1,0,0"
+		},
+		{
+			"selector": "[alt=\"{}()[]\\\"',\"]",
+			"specificity": "0,1,0",
+			"source": "php-css-parser",
+			"chrome": "0,1,0"
+		},
+		{
+			"selector": "[alt='{}()[]\"\\',']",
+			"specificity": "0,1,0",
+			"source": "php-css-parser",
+			"chrome": "0,1,0"
+		},
+		{
+			"selector": "li:first-line",
+			"specificity": "0,0,2",
+			"source": "ruby-css_parser",
+			"sources": [
+				"ruby-css_parser",
+				"htmlunit-cssparser"
+			],
+			"chrome": "0,0,2"
+		},
+		{
+			"selector": "h1[id|=123]",
+			"specificity": "0,1,1",
+			"source": "ruby-css_parser",
+			"notes": {
+				"ruby-css_parser": "[id|=123] has an unquoted value that is not an identifier, so browsers reject this selector"
+			},
+			"chrome": null
+		},
+		{
+			"selector": "body > p",
+			"specificity": "0,0,2",
+			"source": "htmlunit-cssparser",
+			"chrome": "0,0,2"
+		},
+		{
+			"selector": "test#x34y",
+			"specificity": "1,0,1",
+			"source": "htmlunit-cssparser",
+			"chrome": "1,0,1"
+		},
+		{
+			"selector": ".cls ~ p",
+			"specificity": "0,1,1",
+			"source": "htmlunit-cssparser",
+			"chrome": "0,1,1"
+		},
+		{
+			"selector": ":lang(en)",
+			"specificity": "0,1,0",
+			"source": "htmlunit-cssparser",
+			"chrome": "0,1,0"
+		},
+		{
+			"selector": "li:lang(en)",
+			"specificity": "0,1,1",
+			"source": "htmlunit-cssparser",
+			"chrome": "0,1,1"
+		},
+		{
+			"selector": "#id div:hover > div",
+			"specificity": "1,1,2",
+			"source": "htmlunit-cssparser",
+			"chrome": "1,1,2"
+		},
+		{
+			"selector": "a[target=_blank]",
+			"specificity": "0,1,1",
+			"source": "htmlunit-cssparser",
+			"chrome": "0,1,1"
+		},
+		{
+			"selector": "a[id=xy]",
+			"specificity": "0,1,1",
+			"source": "htmlunit-cssparser",
+			"chrome": "0,1,1"
+		},
+		{
+			"selector": "a[target*='ank']",
+			"specificity": "0,1,1",
+			"source": "htmlunit-cssparser",
+			"chrome": "0,1,1"
+		},
+		{
+			"selector": "a[id*='xy']",
+			"specificity": "0,1,1",
+			"source": "htmlunit-cssparser",
+			"chrome": "0,1,1"
+		},
+		{
+			"selector": "a[target$='ank']",
+			"specificity": "0,1,1",
+			"source": "htmlunit-cssparser",
+			"chrome": "0,1,1"
+		},
+		{
+			"selector": "a[id$='xy']",
+			"specificity": "0,1,1",
+			"source": "htmlunit-cssparser",
+			"chrome": "0,1,1"
+		},
+		{
+			"selector": "a[target^='ank']",
+			"specificity": "0,1,1",
+			"source": "htmlunit-cssparser",
+			"chrome": "0,1,1"
+		},
+		{
+			"selector": "a[id^='xy']",
+			"specificity": "0,1,1",
+			"source": "htmlunit-cssparser",
+			"chrome": "0,1,1"
+		},
+		{
+			"selector": "a[target~='ank']",
+			"specificity": "0,1,1",
+			"source": "htmlunit-cssparser",
+			"chrome": "0,1,1"
+		},
+		{
+			"selector": "a[id~='xy']",
+			"specificity": "0,1,1",
+			"source": "htmlunit-cssparser",
+			"chrome": "0,1,1"
+		},
+		{
+			"selector": "a[target|='ank']",
+			"specificity": "0,1,1",
+			"source": "htmlunit-cssparser",
+			"chrome": "0,1,1"
+		},
+		{
+			"selector": "a[id|='xy']",
+			"specificity": "0,1,1",
+			"source": "htmlunit-cssparser",
+			"chrome": "0,1,1"
+		},
+		{
+			"selector": "#foo:not(#bar)",
+			"specificity": "2,0,0",
+			"source": "htmlunit-cssparser",
+			"chrome": "2,0,0"
+		},
+		{
+			"selector": "div:is(.inner) p",
+			"specificity": "0,1,2",
+			"source": "htmlunit-cssparser",
+			"chrome": "0,1,2"
+		},
+		{
+			"selector": "div:is(.inner, #fakeId) p",
+			"specificity": "1,0,2",
+			"source": "htmlunit-cssparser",
+			"chrome": "1,0,2"
+		},
+		{
+			"selector": "a:is(#fakeId#fakeId#fakeID)",
+			"specificity": "3,0,1",
+			"source": "htmlunit-cssparser",
+			"chrome": "3,0,1"
+		},
+		{
+			"selector": ":is(h1, h2, h3)",
+			"specificity": "0,0,1",
+			"source": "htmlunit-cssparser",
+			"chrome": "0,0,1"
+		},
+		{
+			"selector": ":is(.container :is(.item, .element), .wrapper :is(.item, .element))",
+			"specificity": "0,2,0",
+			"source": "htmlunit-cssparser",
+			"chrome": "0,2,0"
+		},
+		{
+			"selector": ":is(img, video) + figcaption",
+			"specificity": "0,0,2",
+			"source": "htmlunit-cssparser",
+			"chrome": "0,0,2"
+		},
+		{
+			"selector": ":is([data-theme='dark'], [data-theme='night'])",
+			"specificity": "0,1,0",
+			"source": "htmlunit-cssparser",
+			"chrome": "0,1,0"
+		},
+		{
+			"selector": ":is([data-theme='dark'], img)",
+			"specificity": "0,1,0",
+			"source": "htmlunit-cssparser",
+			"chrome": "0,1,0"
+		},
+		{
+			"selector": ":is([data-theme='dark'], .night)",
+			"specificity": "0,1,0",
+			"source": "htmlunit-cssparser",
+			"chrome": "0,1,0"
+		},
+		{
+			"selector": ":is([data-theme='dark'], #night)",
+			"specificity": "1,0,0",
+			"source": "htmlunit-cssparser",
+			"chrome": "1,0,0"
+		},
+		{
+			"selector": "div:where(.inner) p",
+			"specificity": "0,0,2",
+			"source": "htmlunit-cssparser",
+			"chrome": "0,0,2"
+		},
+		{
+			"selector": "div:where(.inner, #fakeId) p",
+			"specificity": "0,0,2",
+			"source": "htmlunit-cssparser",
+			"chrome": "0,0,2"
+		},
+		{
+			"selector": "a:where(#fakeId#fakeId#fakeID)",
+			"specificity": "0,0,1",
+			"source": "htmlunit-cssparser",
+			"chrome": "0,0,1"
+		},
+		{
+			"selector": ":where(h1, h2, h3)",
+			"specificity": "0,0,0",
+			"source": "htmlunit-cssparser",
+			"chrome": "0,0,0"
+		},
+		{
+			"selector": ":where(.container :where(.item, .element), .wrapper :where(.item, .element))",
+			"specificity": "0,0,0",
+			"source": "htmlunit-cssparser",
+			"chrome": "0,0,0"
+		},
+		{
+			"selector": ":where(img, video) + figcaption",
+			"specificity": "0,0,1",
+			"source": "htmlunit-cssparser",
+			"chrome": "0,0,1"
+		},
+		{
+			"selector": ":where([data-theme='dark'], [data-theme='night'])",
+			"specificity": "0,0,0",
+			"source": "htmlunit-cssparser",
+			"chrome": "0,0,0"
+		},
+		{
+			"selector": ":where([data-theme='dark'], img)",
+			"specificity": "0,0,0",
+			"source": "htmlunit-cssparser",
+			"chrome": "0,0,0"
+		},
+		{
+			"selector": ":where([data-theme='dark'], .night)",
+			"specificity": "0,0,0",
+			"source": "htmlunit-cssparser",
+			"chrome": "0,0,0"
+		},
+		{
+			"selector": ":where([data-theme='dark'], #night)",
+			"specificity": "0,0,0",
+			"source": "htmlunit-cssparser",
+			"chrome": "0,0,0"
+		},
+		{
+			"selector": ":has(+ div#topic > #reference)",
+			"specificity": "2,0,1",
+			"source": "htmlunit-cssparser",
+			"chrome": "2,0,1"
+		},
+		{
+			"selector": "div:has(~ .inner, #fakeId) p",
+			"specificity": "1,0,2",
+			"source": "htmlunit-cssparser",
+			"chrome": "1,0,2"
+		},
+		{
+			"selector": "a:has(#fakeId#fakeId#fakeID)",
+			"specificity": "3,0,1",
+			"source": "htmlunit-cssparser",
+			"chrome": "3,0,1"
+		},
+		{
+			"selector": ":has(h1, h2, h3)",
+			"specificity": "0,0,1",
+			"source": "htmlunit-cssparser",
+			"chrome": "0,0,1"
+		},
+		{
+			"selector": ":has([data-theme='dark'], [data-theme='night'])",
+			"specificity": "0,1,0",
+			"source": "htmlunit-cssparser",
+			"chrome": "0,1,0"
+		},
+		{
+			"selector": ":has([data-theme='dark'], img)",
+			"specificity": "0,1,0",
+			"source": "htmlunit-cssparser",
+			"chrome": "0,1,0"
+		},
+		{
+			"selector": ":has([data-theme='dark'], .night)",
+			"specificity": "0,1,0",
+			"source": "htmlunit-cssparser",
+			"chrome": "0,1,0"
+		},
+		{
+			"selector": ":has([data-theme='dark'], #night)",
+			"specificity": "1,0,0",
+			"source": "htmlunit-cssparser",
+			"chrome": "1,0,0"
+		},
+		{
+			"selector": ":not(p)",
+			"specificity": "0,0,1",
+			"source": "htmlunit-cssparser",
+			"chrome": "0,0,1"
+		},
+		{
+			"selector": ":not(.class)",
+			"specificity": "0,1,0",
+			"source": "htmlunit-cssparser",
+			"chrome": "0,1,0"
+		},
+		{
+			"selector": ":not(#id)",
+			"specificity": "1,0,0",
+			"source": "htmlunit-cssparser",
+			"sources": [
+				"htmlunit-cssparser",
+				"biome"
+			],
+			"chrome": "1,0,0"
+		},
+		{
+			"selector": ":is(.class)",
+			"specificity": "0,1,0",
+			"source": "htmlunit-cssparser",
+			"chrome": "0,1,0"
+		},
+		{
+			"selector": ":is(#id)",
+			"specificity": "1,0,0",
+			"source": "htmlunit-cssparser",
+			"chrome": "1,0,0"
+		},
+		{
+			"selector": ":where(p)",
+			"specificity": "0,0,0",
+			"source": "htmlunit-cssparser",
+			"chrome": "0,0,0"
+		},
+		{
+			"selector": ":where(.class)",
+			"specificity": "0,0,0",
+			"source": "htmlunit-cssparser",
+			"sources": [
+				"htmlunit-cssparser",
+				"biome"
+			],
+			"chrome": "0,0,0"
+		},
+		{
+			"selector": ":where(#id)",
+			"specificity": "0,0,0",
+			"source": "htmlunit-cssparser",
+			"chrome": "0,0,0"
+		},
+		{
+			"selector": "#id1#id2",
+			"specificity": "2,0,0",
+			"source": "htmlunit-cssparser",
+			"chrome": "2,0,0"
+		},
+		{
+			"selector": "div#id1#id2",
+			"specificity": "2,0,1",
+			"source": "htmlunit-cssparser",
+			"chrome": "2,0,1"
+		},
+		{
+			"selector": "div.class1.class2#id",
+			"specificity": "1,2,1",
+			"source": "htmlunit-cssparser",
+			"chrome": "1,2,1"
+		},
+		{
+			"selector": "ul li:first-child a",
+			"specificity": "0,1,3",
+			"source": "htmlunit-cssparser",
+			"chrome": "0,1,3"
+		},
+		{
+			"selector": "#nav ul li a:hover",
+			"specificity": "1,1,3",
+			"source": "htmlunit-cssparser",
+			"chrome": "1,1,3"
+		},
+		{
+			"selector": "[type]",
+			"specificity": "0,1,0",
+			"source": "htmlunit-cssparser",
+			"chrome": "0,1,0"
+		},
+		{
+			"selector": "input[type=\"text\"]",
+			"specificity": "0,1,1",
+			"source": "htmlunit-cssparser",
+			"chrome": "0,1,1"
+		},
+		{
+			"selector": "a[href^=\"https\"]",
+			"specificity": "0,1,1",
+			"source": "htmlunit-cssparser",
+			"chrome": "0,1,1"
+		},
+		{
+			"selector": "nav ul li:nth-child(even) a:not([href^=\"#\"])",
+			"specificity": "0,2,4",
+			"source": "parsel",
+			"chrome": "0,2,4"
+		},
+		{
+			"selector": "button:only-of-type:enabled:active:hover",
+			"specificity": "0,4,1",
+			"source": "parsel",
+			"sources": [
+				"parsel",
+				"csskit"
+			],
+			"chrome": "0,4,1"
+		},
+		{
+			"selector": "div:empty:before",
+			"specificity": "0,2,1",
+			"source": "parsel",
+			"chrome": "0,1,2"
+		},
+		{
+			"selector": "table tr:not(:first-child):hover td:nth-child(2n+1)",
+			"specificity": "0,3,3",
+			"source": "parsel",
+			"sources": [
+				"parsel",
+				"csskit"
+			],
+			"chrome": "0,3,3"
+		},
+		{
+			"selector": "a[href^=\"https://\"]:not([href*=\"example.com\"])",
+			"specificity": "0,2,1",
+			"source": "parsel",
+			"chrome": "0,2,1"
+		},
+		{
+			"selector": "input[type=\"email\"][required]:invalid:empty",
+			"specificity": "0,4,1",
+			"source": "parsel",
+			"chrome": "0,4,1"
+		},
+		{
+			"selector": "input[type=\"checkbox\"][checked]:indeterminate + label",
+			"specificity": "0,3,2",
+			"source": "parsel",
+			"chrome": "0,3,2"
+		},
+		{
+			"selector": ":not(section):not(header):not(footer) > h1",
+			"specificity": "0,0,4",
+			"source": "parsel",
+			"chrome": "0,0,4"
+		},
+		{
+			"selector": ":root:where(:hover, :focus) a",
+			"specificity": "0,1,1",
+			"source": "parsel",
+			"chrome": "0,1,1"
+		},
+		{
+			"selector": ".container:has(~ .image)",
+			"specificity": "0,2,0",
+			"source": "parsel",
+			"chrome": "0,2,0"
+		},
+		{
+			"selector": "#a, .b.c.d",
+			"specificity": "1,0,0",
+			"source": "parsel",
+			"notes": {
+				"parsel": "selector list; the value is the maximum over the list"
+			},
+			"chrome": "1,0,0"
+		},
+		{
+			"selector": ":is(#a, .b.c.d)",
+			"specificity": "1,0,0",
+			"source": "parsel",
+			"chrome": "1,0,0"
+		},
+		{
+			"selector": ":is(.b.c, #a)",
+			"specificity": "1,0,0",
+			"source": "parsel",
+			"chrome": "1,0,0"
+		},
+		{
+			"selector": ":is(#id, .a.b.c.d.e.f.g.h.i.j.k.l)",
+			"specificity": "1,0,0",
+			"source": "parsel",
+			"chrome": "1,0,0"
+		},
+		{
+			"selector": "#foo",
+			"specificity": "1,0,0",
+			"source": "csskit",
+			"chrome": "1,0,0"
+		},
+		{
+			"selector": ".a.b.c",
+			"specificity": "0,3,0",
+			"source": "csskit",
+			"chrome": "0,3,0"
+		},
+		{
+			"selector": "[href]",
+			"specificity": "0,1,0",
+			"source": "csskit",
+			"chrome": "0,1,0"
+		},
+		{
+			"selector": "a.foo",
+			"specificity": "0,1,1",
+			"source": "csskit",
+			"chrome": "0,1,1"
+		},
+		{
+			"selector": "a.foo:hover",
+			"specificity": "0,2,1",
+			"source": "csskit",
+			"chrome": "0,2,1"
+		},
+		{
+			"selector": "#a.b",
+			"specificity": "1,1,0",
+			"source": "csskit",
+			"chrome": "1,1,0"
+		},
+		{
+			"selector": ":where(.a.b)",
+			"specificity": "0,0,0",
+			"source": "csskit",
+			"chrome": "0,0,0"
+		},
+		{
+			"selector": ":is(.a,#b)",
+			"specificity": "1,0,0",
+			"source": "csskit",
+			"chrome": "1,0,0"
+		},
+		{
+			"selector": ":not(.a,.b)",
+			"specificity": "0,1,0",
+			"source": "csskit",
+			"chrome": "0,1,0"
+		},
+		{
+			"selector": "a:has(.b)",
+			"specificity": "0,1,1",
+			"source": "csskit",
+			"chrome": "0,1,1"
+		},
+		{
+			"selector": ":nth-of-type(2n+1)",
+			"specificity": "0,1,0",
+			"source": "csskit",
+			"chrome": "0,1,0"
+		},
+		{
+			"selector": ".a,#b",
+			"specificity": "1,0,0",
+			"source": "csskit",
+			"notes": {
+				"csskit": "selector list; the value is the maximum over the list"
+			},
+			"chrome": "1,0,0"
+		},
+		{
+			"selector": "nav ul li:nth-child(even) a:not([href^='#'])",
+			"specificity": "0,2,4",
+			"source": "csskit",
+			"chrome": "0,2,4"
+		},
+		{
+			"selector": "input[type='checkbox'][checked]:indeterminate + label",
+			"specificity": "0,3,2",
+			"source": "csskit",
+			"chrome": "0,3,2"
+		},
+		{
+			"selector": "div.class",
+			"specificity": "0,1,1",
+			"source": "biome",
+			"chrome": "0,1,1"
+		},
+		{
+			"selector": "[type=\"text\"]",
+			"specificity": "0,1,0",
+			"source": "biome",
+			"chrome": "0,1,0"
+		},
+		{
+			"selector": "ul li.active a#link:hover",
+			"specificity": "1,2,3",
+			"source": "biome",
+			"chrome": "1,2,3"
+		},
+		{
+			"selector": ":is(div, .class)",
+			"specificity": "0,1,0",
+			"source": "biome",
+			"chrome": "0,1,0"
+		},
+		{
+			"selector": ".parent .child",
+			"specificity": "0,2,0",
+			"source": "biome",
+			"chrome": "0,2,0"
+		},
+		{
+			"selector": "a:not(.active)",
+			"specificity": "0,1,1",
+			"source": "biome",
+			"chrome": "0,1,1"
+		},
+		{
+			"selector": ":not(:nth-child(2n+1))",
+			"specificity": "0,1,0",
+			"source": "biome",
+			"chrome": "0,1,0"
+		},
+		{
+			"selector": "body div#main .content ul li.active a:hover",
+			"specificity": "1,3,5",
+			"source": "biome",
+			"chrome": "1,3,5"
+		},
+		{
+			"selector": "div::before:hover",
+			"specificity": "0,1,2",
+			"source": "biome",
+			"chrome": null
+		},
+		{
+			"selector": "ul > li + li.active ~ a#link:hover",
+			"specificity": "1,2,4",
+			"source": "biome",
+			"chrome": "1,2,4"
+		},
+		{
+			"selector": ":is(div, :not(.class))",
+			"specificity": "0,1,0",
+			"source": "biome",
+			"chrome": "0,1,0"
+		},
+		{
+			"selector": "ul li a#link",
+			"specificity": "1,0,3",
+			"source": "biome",
+			"notes": {
+				"biome": "item of the selector list 'div, .class, #id, a:hover, ul li a#link', whose specificities the source asserts one by one"
+			},
+			"chrome": "1,0,3"
+		}
+	],
+	"disputed": [
+		{
+			"selector": "::highlight",
+			"values": [
+				{
+					"specificity": "0,0,0",
+					"sources": [
+						"bramus"
+					]
+				},
+				{
+					"specificity": "0,0,1",
+					"sources": [
+						"csstools"
+					]
+				}
+			],
+			"notes": {
+				"bramus": "robustness test of invalid input (test title: '::highlight() & do not crash')"
+			},
+			"chrome": null
+		},
+		{
+			"selector": "::slotted(#foo invalid)",
+			"values": [
+				{
+					"specificity": "1,0,1",
+					"sources": [
+						"bramus"
+					]
+				},
+				{
+					"specificity": "1,0,2",
+					"sources": [
+						"csstools"
+					]
+				}
+			],
+			"chrome": null
+		},
+		{
+			"selector": "::slotted(#foo.bar invalid)",
+			"values": [
+				{
+					"specificity": "1,1,1",
+					"sources": [
+						"bramus"
+					]
+				},
+				{
+					"specificity": "1,1,2",
+					"sources": [
+						"csstools"
+					]
+				}
+			],
+			"chrome": null
+		},
+		{
+			"selector": "::view-transition-old()",
+			"values": [
+				{
+					"specificity": "0,0,1",
+					"sources": [
+						"bramus"
+					]
+				},
+				{
+					"specificity": "0,0,0",
+					"sources": [
+						"csstools"
+					]
+				}
+			],
+			"notes": {
+				"bramus": "robustness test of invalid input (test title: '::view-transition-old() & do not crash')"
+			},
+			"chrome": null
+		},
+		{
+			"selector": ":any",
+			"values": [
+				{
+					"specificity": "0,0,0",
+					"sources": [
+						"bramus"
+					]
+				},
+				{
+					"specificity": "0,1,0",
+					"sources": [
+						"csstools"
+					]
+				}
+			],
+			"chrome": null
+		},
+		{
+			"selector": ":any()",
+			"values": [
+				{
+					"specificity": "0,0,0",
+					"sources": [
+						"bramus"
+					]
+				},
+				{
+					"specificity": "0,1,0",
+					"sources": [
+						"csstools"
+					]
+				}
+			],
+			"chrome": null
+		},
+		{
+			"selector": ":host(#foo.bar invalid)",
+			"values": [
+				{
+					"specificity": "1,2,0",
+					"sources": [
+						"bramus"
+					]
+				},
+				{
+					"specificity": "1,2,1",
+					"sources": [
+						"csstools"
+					]
+				}
+			],
+			"chrome": null
+		},
+		{
+			"selector": ":host-context(#foo.bar invalid)",
+			"values": [
+				{
+					"specificity": "1,2,0",
+					"sources": [
+						"bramus"
+					]
+				},
+				{
+					"specificity": "1,2,1",
+					"sources": [
+						"csstools"
+					]
+				}
+			],
+			"chrome": null
+		},
+		{
+			"selector": "div:not(.inner, #fakeId) p",
+			"values": [
+				{
+					"specificity": "1,0,2",
+					"sources": [
+						"mdn"
+					]
+				},
+				{
+					"specificity": "1,1,2",
+					"sources": [
+						"htmlunit-cssparser"
+					]
+				}
+			],
+			"chrome": "1,0,2"
+		}
+	],
+	"excluded": [
+		{
+			"source": "csstools",
+			"selector": "",
+			"specificity": "0,0,0",
+			"reason": "the empty string is not a selector"
+		},
+		{
+			"source": "csstools",
+			"selector": ".\\000031 a2b3c",
+			"specificity": "0,1,0",
+			"reason": "commented out in tests-from-keeganstreet-specificity.mjs"
+		},
+		{
+			"source": "stylo",
+			"selector": "> .foo",
+			"specificity": "0,1,0",
+			"reason": "relative selector parsed for @scope (ParseRelative::ForScope); not a standalone selector"
+		},
+		{
+			"source": "chromium",
+			"selector": ":not(div)",
+			"specificity": null,
+			"reason": "only asserted equal to Specificity(':is(div)'), which is not a plain selector"
+		},
+		{
+			"source": "chromium",
+			"selector": ":not(.a)",
+			"specificity": null,
+			"reason": "only asserted equal to Specificity(':is(.a)'), which is not a plain selector"
+		},
+		{
+			"source": "chromium",
+			"selector": ":not(div.a)",
+			"specificity": null,
+			"reason": "only asserted equal to Specificity(':is(div.a)'), which is not a plain selector"
+		},
+		{
+			"source": "chromium",
+			"selector": "> div",
+			"specificity": "0,0,1",
+			"reason": "ImplicitScopeSpecificity: relative selector with an implicit :scope; not a standalone selector"
+		},
+		{
+			"source": "php-css-parser",
+			"selector": ":not(#your-mug, .their-mug)",
+			"specificity": "1,1,0",
+			"reason": "the source marks this expectation as wrong: // TODO, broken: The specificity should be the highest of the `:not` arguments, not the sum."
+		}
+	],
+	"wptFiles": [
+		{
+			"file": "css/selectors/selector-specificity.html",
+			"note": ".foo.bar beats .foo; :is(.qux) (0,1,0) loses to .foo.bar; :where(.foo.bar.qux) loses to everything; !important beats specificity"
+		},
+		{
+			"file": "css/selectors/is-specificity.html",
+			"note": ":is(.a, .b.c + .d, .q) + :is(* + .p, .q.r + .s, * + .t) + #target takes the highest possible specificity and ties with .b.c + .d + .q.r + .s + #target"
+		},
+		{
+			"file": "css/selectors/is-nested.html",
+			"note": "nested :is() takes the highest specificity, e.g. .e:is(.b+.f, .e:is(*, .c>.e, .g, *))+.d against .a+.b+.c>.e+.d"
+		},
+		{
+			"file": "css/selectors/is-specificity-shadow.html",
+			"note": "main :not(:is(:host(#a))) beats main :not(:is(:host(.a))): :host() inside :is() counts its argument"
+		},
+		{
+			"file": "css/selectors/not-specificity.html",
+			"note": "8 pairs such as 'main :not(.bar, #foo)' vs 'main :not(.foo, .bar)'; each --tN custom property names the winner, the later rule wins ties"
+		},
+		{
+			"file": "css/selectors/has-specificity.html",
+			"note": "8 pairs such as 'main :has(.bar, #foo)' vs 'main :has(.foo, .bar)', and 'main div:has(.foo)' tying with 'main div.baz'"
+		},
+		{
+			"file": "css/selectors/nth-child-specificity-1.html",
+			"note": "foo:nth-child(n), :nth-child(3n of foo, bar, target) and foo.target tie and apply in order (reftest)"
+		},
+		{
+			"file": "css/selectors/nth-last-child-specificity-1.html",
+			"note": "same as nth-child-specificity-1.html with :nth-last-child (reftest)"
+		},
+		{
+			"file": "css/selectors/invalidation/is.html",
+			"note": "'Test specificity of :is()' after class changes (invalidation)"
+		},
+		{
+			"file": "css/selectors/invalidation/not-002.html",
+			"note": "'Test specificity of :not()' after class changes (invalidation)"
+		},
+		{
+			"file": "css/CSS2/cascade/specificity-011.xht",
+			"note": "div :after and body div :after beat p:after (reftest)"
+		},
+		{
+			"file": "css/CSS2/cascade/specificity-012.xht",
+			"note": "a:link, a:hover, a:visited have equal specificity and apply in order"
+		},
+		{
+			"file": "css/CSS2/selectors/id-selector-006.xht",
+			"note": "an ID selector beats an attribute selector"
+		},
+		{
+			"file": "css/css-shadow/host-specificity.html",
+			"note": ":host(#host) beats a later :host (reftest)"
+		},
+		{
+			"file": "css/css-shadow/host-specificity-002.html",
+			"note": ":host span ties with .foo span and wins by order (reftest)"
+		},
+		{
+			"file": "css/css-shadow/host-specificity-003.html",
+			"note": ":host(*) div beats a later div (reftest)"
+		},
+		{
+			"file": "css/css-shadow/host-context-specificity-001.html",
+			"note": ":host-context(#host) beats a later :host (reftest)"
+		},
+		{
+			"file": "css/css-shadow/host-context-specificity-002.html",
+			"note": ":host-context(*) span ties with .foo span and wins by order (reftest)"
+		},
+		{
+			"file": "css/css-shadow/host-context-specificity-003.html",
+			"note": ":host-context(*) div beats a later div (reftest)"
+		},
+		{
+			"file": "css/css-shadow/slotted-specificity.html",
+			"note": "::slotted(#slotted) beats a later ::slotted(*) (reftest)"
+		},
+		{
+			"file": "css/css-shadow/slotted-specificity-002.html",
+			"note": ":host ::slotted(*) beats a later ::slotted(*) (reftest)"
+		},
+		{
+			"file": "css/css-shadow/part/host-part-002.html",
+			"note": "three ::part() rules of equal specificity cascade by order"
+		},
+		{
+			"file": "css/css-cascade/scope-specificity.html",
+			"note": "in @scope, a scoped selector has the specificity of a plain reference, e.g. '& .b' in @scope (#main) equals ':where(#main) .b' and ':scope .b' equals '.a .b'"
+		},
+		{
+			"file": "css/css-cascade/scope-nesting.html",
+			"note": "& inside @scope adds no specificity"
+		},
+		{
+			"file": "css/css-cascade/scope-declarations.html",
+			"note": "declarations directly inside @scope apply with zero specificity"
+		},
+		{
+			"file": "css/css-cascade/scope-invalidation.html",
+			"note": "nested rules annotated '/* Specificity: (0, 2, 0) */' whose values depend on the parent rule and @scope"
+		},
+		{
+			"file": "css/css-nesting/nested-declarations-matching.html",
+			"note": "nested selectors annotated '/* Specificity: (0, 1, 1) */' etc.; the values depend on the parent rule, e.g. :is(&, div.nomatch2)"
+		},
+		{
+			"file": "css/css-view-transitions/class-specificity.html",
+			"note": "::view-transition-old(*.sharedclass1.sharedclass2) vs (*.sharedclass1) vs (*) vs (shared) (reftest)"
+		},
+		{
+			"file": "css/css-view-transitions/set-universal-specificity.html",
+			"note": "html::view-transition-old(shared) beats a later html::view-transition-old(*) (reftest)"
+		},
+		{
+			"file": "css/css-view-transitions/pseudo-escaped-star-specificity.html",
+			"note": "::view-transition-new(\\*) has the specificity of a name and beats a later ::view-transition-new(*), which contributes 0"
+		},
+		{
+			"file": "css/css-highlight-api/custom-highlight-universal-painting-002.tentative.html",
+			"note": "::highlight(*) contributes 0 specificity, so a named ::highlight() rule wins even when earlier (tentative)"
+		},
+		{
+			"file": "css/css-page/page-rule-specificity-001-print.html",
+			"note": "@page selector specificity (:first, :left, page names); not element selectors"
+		}
+	],
+	"skipped": [
+		{
+			"id": "csstree",
+			"url": "https://github.com/csstree/csstree",
+			"reason": "no specificity calculation or specificity test data in the repository"
+		},
+		{
+			"id": "trananhtung-specificity",
+			"url": "https://github.com/trananhtung/specificity",
+			"reason": "a single-author 2026 crate, not an established reference; its tests deliberately ignore the arguments of :host() and ::slotted() (e.g. :host(.x) = 0,1,0 and ::slotted(.a) = 0,0,1), which contradicts CSS Scoping"
+		},
+		{
+			"id": "chromium-inspector-protocol",
+			"url": "https://chromium.googlesource.com/chromium/src/+/main/third_party/blink/web_tests/inspector-protocol/css/",
+			"reason": "no expected output contains specificity values"
+		},
+		{
+			"id": "stylelint",
+			"url": "https://github.com/stylelint/stylelint/tree/main/lib/rules/selector-max-specificity",
+			"reason": "its tests only assert upper bounds on specificity, via @csstools/selector-specificity"
+		}
+	],
+	"chrome": {
+		"version": "Chrome/155.0.8059.39",
+		"date": "2026-10-12",
+		"note": "Not a source: each case's 'chrome' field is the specificity Blink computed for the selector, read from the DevTools protocol (CSS.addRule into an empty inspector style sheet, selectorList.selectors[].specificity; the maximum when the selector is a list), or null when Chrome rejected the selector. Null mostly marks invalid input, but Chrome 155 also rejects some selectors the specs allow: namespace prefixes such as ns|a and svg|circle (DevTools checks rule text without @namespace rules), pseudo-classes after ::before, :lang() with a list or a string, and the tentative ::highlight(*). It is there to tell invalid-input cases from real ones and to cross-check the sources; it was not used to choose between disputed values."
+	}
+}

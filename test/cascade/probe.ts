@@ -1,0 +1,154 @@
+// Model-output: Claude Fable 5.1
+// The script that measures a page: run inside the browser, in the page before it is saved and in the
+// saved page once reopened, and the two measurements are compared outside. It records, for every
+// element that renders, a hash of its whole computed style and of the computed styles of its
+// pseudo-elements, and its box, so that a declaration the capture dropped or a selector it broke
+// shows up as a different hash. Elements are matched between the two pages by an attribute this
+// script adds, since a saved page loses the hidden elements and so loses the positions of the rest.
+//
+// installCascadeProbe is injected as the text of its own source, so it must name nothing outside
+// itself. It installs globalThis.__cascade.
+
+interface Entry {
+	id: string;
+	tag: string;
+	hidden: boolean;
+	rect: number[];
+	// hash of the computed style by pseudo-element, "" for the element itself
+	styles: Record<string, string>;
+}
+
+type Detail = Record<string, string>;
+
+export { installCascadeProbe };
+export type { Entry, Detail };
+
+function installCascadeProbe(): void {
+	const ATTRIBUTE = "data-cascade";
+	const SKIPPED_TAGS = new Set(["SCRIPT", "STYLE", "LINK", "META", "TITLE", "TEMPLATE", "BASE", "HEAD", "NOSCRIPT"]);
+	// pseudo-elements the browser computes styles for, each with the test that says it exists
+	const PSEUDO_ELEMENTS: [string, (style: CSSStyleDeclaration, element: Element) => boolean][] = [
+		["::before", style => style.content !== "none" && style.content !== "normal"],
+		["::after", style => style.content !== "none" && style.content !== "normal"],
+		["::marker", style => style.display.includes("list-item")],
+		["::first-line", () => true],
+		["::first-letter", () => true],
+		["::placeholder", (_, element) => element.tagName === "INPUT" || element.tagName === "TEXTAREA"]
+	];
+
+	// cyrb53, a 53-bit string hash: the style of one element is a few thousand characters, and only
+	// the comparison needs it, so the hash travels instead
+	function hash(text: string): string {
+		let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+		for (let index = 0; index < text.length; index++) {
+			const code = text.charCodeAt(index);
+			h1 = Math.imul(h1 ^ code, 2654435761);
+			h2 = Math.imul(h2 ^ code, 1597334677);
+		}
+		h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+		h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+		return (h2 >>> 0).toString(16).padStart(8, "0") + (h1 >>> 0).toString(16).padStart(8, "0");
+	}
+
+	// A url() value changes its text on the way through a capture, from the resource's address to a
+	// data: URI or to nothing, whatever the cascade did; the value is compared by its kind only.
+	function normalize(value: string): string {
+		return value.replace(/url\("?(data:|https?:|blob:|about:)[^")]*"?\)/g, "url(*)");
+	}
+
+	// The capture declares custom properties of its own, --sf-img-N for the images it groups, and
+	// they are not the page's.
+	function properties(element: Element, pseudo: string | null): Detail {
+		const style = getComputedStyle(element, pseudo);
+		const values: Detail = {};
+		for (let index = 0; index < style.length; index++) {
+			const name = style[index];
+			if (!name.startsWith("--sf-")) {
+				values[name] = normalize(style.getPropertyValue(name));
+			}
+		}
+		return values;
+	}
+
+	// sorted, because the browser lists custom properties in an order of its own that differs
+	// between documents
+	function styleText(element: Element, pseudo: string | null): string {
+		return Object.entries(properties(element, pseudo)).toSorted(([a], [b]) => a < b ? -1 : 1).map(([name, value]) => name + ":" + value).join("\n");
+	}
+
+	// Whether the capture may drop the element as hidden: it is not displayed, or it is invisible
+	// and has no box, which is the test of core/helper.ts. Such an element is not expected in the
+	// saved page; whatever its removal does to the elements around it is still measured on them.
+	function isHidden(element: Element): boolean {
+		const style = getComputedStyle(element);
+		// an element the browser does not style at all, such as one in a document with no browsing
+		// context, has nothing to compare
+		if (style.display === "none" || !style.display) {
+			return true;
+		}
+		if (style.opacity === "0" || style.visibility === "hidden") {
+			const rect = element.getBoundingClientRect();
+			return !rect.width && !rect.height;
+		}
+		return false;
+	}
+
+	// Every element in tree order, open shadow trees included, with whether it is inside a subtree
+	// the browser does not display.
+	function* walk(root: Document | ShadowRoot | Element, hidden: boolean): Generator<[Element, boolean]> {
+		for (const element of (root as Element).children) {
+			if (SKIPPED_TAGS.has(element.tagName)) {
+				continue;
+			}
+			const elementHidden = hidden || isHidden(element);
+			yield [element, elementHidden];
+			if (element.shadowRoot) {
+				yield* walk(element.shadowRoot, elementHidden);
+			}
+			yield* walk(element, elementHidden);
+		}
+	}
+
+	function describe(element: Element, hidden: boolean): Entry {
+		const entry: Entry = { id: element.getAttribute(ATTRIBUTE) || "", tag: element.localName, hidden, rect: [], styles: {} };
+		if (hidden) {
+			return entry;
+		}
+		const rect = element.getBoundingClientRect();
+		entry.rect = [rect.x, rect.y, rect.width, rect.height].map(value => Math.round(value * 100) / 100);
+		const style = getComputedStyle(element);
+		entry.styles[""] = hash(styleText(element, null));
+		for (const [pseudo, exists] of PSEUDO_ELEMENTS) {
+			if (exists(style, element)) {
+				entry.styles[pseudo] = hash(styleText(element, pseudo));
+			}
+		}
+		return entry;
+	}
+
+	// Measures the page. With tag, numbers the elements first; without, reads the numbers the page
+	// already carries, which is what the reopened saved page does.
+	function snapshot(tag: boolean): Entry[] {
+		const entries = [];
+		let next = 0;
+		for (const [element, hidden] of walk(document, false)) {
+			if (tag) {
+				element.setAttribute(ATTRIBUTE, String(next++));
+			}
+			entries.push(describe(element, hidden));
+		}
+		return entries;
+	}
+
+	// The computed style of one numbered element, or of one of its pseudo-elements, property by property.
+	function detail(id: string, pseudo: string): Detail | null {
+		for (const [element] of walk(document, false)) {
+			if (element.getAttribute(ATTRIBUTE) === id) {
+				return properties(element, pseudo || null);
+			}
+		}
+		return null;
+	}
+
+	(globalThis as any).__cascade = { snapshot, detail };
+}

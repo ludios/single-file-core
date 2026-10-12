@@ -14,7 +14,7 @@
 //   deno run --allow-read --allow-run test/run.ts cap font   suites whose path matches an argument
 //   deno run --allow-read --allow-run test/run.ts --verbose  with the output of the suites that pass
 
-const SUITE_DIRECTORIES = ["sfz-harness", "capture"];
+const SUITE_DIRECTORIES = ["sfz-harness", "capture", "cascade"];
 const NOT_SUITES = [
 	"sfz-harness/common.ts",
 	"sfz-harness/dom-stub.ts",
@@ -22,8 +22,18 @@ const NOT_SUITES = [
 	"sfz-harness/search-triggers.ts",
 	"sfz-harness/smoke.ts",
 	"capture/common.ts",
-	"capture/dom.ts"
+	"capture/dom.ts",
+	"cascade/chrome.ts",
+	"cascade/common.ts",
+	"cascade/generator.ts",
+	"cascade/harness.ts",
+	"cascade/page-entry.ts",
+	"cascade/probe.ts",
+	"cascade/server.ts"
 ];
+// The cascade suites drive a headless Chrome: they start it and `deno bundle`, listen on the
+// loopback interface for it, and write the pages of a failing case to a temporary directory.
+const EXTRA_PERMISSIONS = { cascade: ["--allow-run", "--allow-net=127.0.0.1", "--allow-write"] };
 
 const verbose = Deno.args.includes("--verbose");
 const filters = Deno.args.filter(argument => !argument.startsWith("--"));
@@ -94,8 +104,9 @@ async function findSuites(): Promise<string[]> {
 async function runSuite(suite: string): Promise<{ code: number, ok: boolean, output: string, failedLines: string, passed: number, failed: number }> {
 	const command = new Deno.Command(Deno.execPath(), {
 		// --allow-env is for happy-dom, which pulls ws, whose buffer-util.js reads process.env at
-		// module scope. Nothing in a suite needs it; widen no further than this.
-		args: ["run", "--allow-read", "--allow-env", new URL(suite, import.meta.url).pathname],
+		// module scope. Nothing in a suite needs it; widen no further than this, except for the
+		// directories named in EXTRA_PERMISSIONS.
+		args: ["run", "--allow-read", "--allow-env", ...(EXTRA_PERMISSIONS[suite.split("/")[0]] || []), new URL(suite, import.meta.url).pathname],
 		stdout: "piped",
 		stderr: "piped"
 	});
