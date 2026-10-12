@@ -7,6 +7,11 @@
 // acknowledgement is now passed on to the top window, which waits for the answer as it does for the
 // frames it asked itself.
 //
+// A frame of the top window's origin was also asked twice over: the top window walks the document of
+// such a frame itself and asked the frames in it, and the frame, asked by the top window, asked them
+// too. Each of those frames was serialized twice and, with deferred content loaded, started loading
+// it twice. A window now asks the frames of its own document only.
+//
 // The windows are simulated. The module is evaluated once per window, with the globals it reads
 // swapped before each evaluation, and the listener it adds for "message" is taken instead of being
 // added, so that a message posted to a window reaches that window alone. A frame of another origin
@@ -17,6 +22,7 @@ import "./dom.ts";
 
 const { MESSAGE_PREFIX } = await import("../../core/helper.ts");
 
+const INIT_REQUEST_MESSAGE = "singlefile.frameTree.initRequest";
 const ACK_INIT_REQUEST_MESSAGE = "singlefile.frameTree.ackInitRequest";
 const TIMER_SPEEDUP = 50;
 // how long a capture may take before it counts as never settling: with the speedup, the two timers
@@ -71,6 +77,27 @@ globalThis.addEventListener("unhandledrejection", event => {
 	check("a nested frame whose answer is lost does not keep the capture waiting", outcome, "resolved");
 	check("the top window got its acknowledgement", topWindow.received.some(message => message.method == ACK_INIT_REQUEST_MESSAGE && message.windowId == "0.0.0"), true);
 	check("and the frames are the nested one, empty, then its parent", summarize(value), "0.0.0:empty 0.0:content");
+	check("and no rejection goes unhandled", unhandledRejections.length, 0);
+}
+
+// The top window holds a frame of its own origin, which holds one of another. The top window walks
+// the document of the first frame, and used to ask the frame in it, which the first frame then asked
+// again. Only the first frame asks it now, and the top window gets its acknowledgement through it.
+{
+	const topWindow = createWindow("top2"), frame = createWindow("frame2"), nested = createWindow("nested2");
+	const topDocument = parse("<p>top</p><iframe></iframe>");
+	const frameDocument = parse("<p>frame</p><iframe></iframe>");
+	attach(topDocument.querySelector("iframe"), frame, frameDocument);
+	attach(frameDocument.querySelector("iframe"), nested);
+	const frameTree = await evaluateFrameTree(topWindow, topDocument, globalThis);
+	globalThis.singlefile = { processors: { frameTree } };
+	// a frame of the top window's origin answers it through top.singlefile, as the top window does
+	await evaluateFrameTree(frame, frameDocument, viewOf(topWindow, { singlefile: globalThis.singlefile }));
+	await evaluateFrameTree(nested, parse("<p>nested</p>"), topWindow.view);
+	const { outcome, value } = await settle(run(topWindow, () => frameTree.getAsync({})));
+	check("a frame inside a frame of the top window's origin is asked once", nested.received.filter(message => message.method == INIT_REQUEST_MESSAGE).length, 1);
+	check("and the capture resolves", outcome, "resolved");
+	check("with the content of both frames", summarize(value), "0.0.0:content 0.0:content");
 	check("and no rejection goes unhandled", unhandledRejections.length, 0);
 }
 
@@ -131,13 +158,16 @@ function run<T>(win: SimulatedWindow, fn: () => T): T {
 }
 
 /**
- * Shows a window of another origin in a frame element: its document is out of reach.
+ * Shows a window in a frame element.
  * @param frameElement the element, in the document of the parent window
  * @param win the window shown
+ * @param document the document of win when the parent may reach it, as with a frame of its origin,
+ *   whose window the parent then reads as it serializes the document
  */
-function attach(frameElement: Element, win: SimulatedWindow): void {
-	Object.defineProperty(frameElement, "contentWindow", { value: win.view });
-	Object.defineProperty(frameElement, "contentDocument", { value: null });
+function attach(frameElement: Element, win: SimulatedWindow, document: Document = null): void {
+	const view = document ? viewOf(win, { HTMLElement, SVGElement }) : win.view;
+	Object.defineProperty(frameElement, "contentWindow", { value: view });
+	Object.defineProperty(frameElement, "contentDocument", { value: document });
 }
 
 /**
