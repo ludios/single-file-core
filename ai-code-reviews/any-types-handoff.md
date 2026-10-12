@@ -9,10 +9,10 @@ lines. Consultation transcripts live in ai-code-reviews/any-types/.
 Counted with `rg '(:\s*any\b|\bas any\b|<any\b|\bany\[\]|,\s*any\b|\bany\s*[>|,)])'` over core/,
 modules/, processors/ and the entry points (tests separately). Baseline before this work:
 
-| where | before | after b285a82 | after 1a7ee80 | after 3908c9d | after 615a7a2 | after f2527eb |
-|---|---|---|---|---|---|---|
-| sources | 435 | 311 | 257 | 227, of which 132 are `options: any` | 88, of which 1 is `options: any`, the generated template parser | 39, all of them decided to stay (below) but the two of template-formatter |
-| tests (test/capture, test/sfz-harness, and now test/cascade) | 432 | 471, the other sessions added suites | 475 | 480 | 482 | 483 |
+| where | before | after b285a82 | after 1a7ee80 | after 3908c9d | after 615a7a2 | after f2527eb | after 580c9d5 |
+|---|---|---|---|---|---|---|---|
+| sources | 435 | 311 | 257 | 227, of which 132 are `options: any` | 88, of which 1 is `options: any`, the generated template parser | 39, all of them decided to stay (below) but the two of template-formatter | unchanged: this work added type exports and one annotation to the sources |
+| tests (test/capture, test/sfz-harness, and now test/cascade) | 432 | 471, the other sessions added suites | 475 | 480 | 482 | 483 | 29: frame-tree-nested 11, test/cascade 11, strip-types' two test strings |
 
 Remaining per file after f2527eb, 39 in all: content-hooks-frames-web 17 (the native replacements:
 stay); compression-router 6, compression-extract 5, compression 4, compression-display 1 (inside
@@ -21,6 +21,13 @@ could become `typeof import(...)`, left with them); template-parser 4 (generated
 template-formatter 2 (the functions table and getValue's getter: the functions take the template's
 strings and return strings or numbers, which getValue then treats as strings, so an honest type
 would be `unknown` and fail every use; G, left alone). Stage 6, the tests, is what remains.
+
+Remaining in the tests after 580c9d5, 29 in all: test/capture/frame-tree-nested.ts 11 (the simulated
+windows: `view`, `received`, the message events, `evaluateFrameTree`'s `top` and module, `settle`,
+`summarize`, the two `as any` on setTimeout and addEventListener); test/cascade 11 (chrome.ts's CDP
+`send`/`nextEvent`/`evaluate` results and params, `Message.result`, `Pending.resolve`, page-entry.ts's
+`chrome` and `singlefile` globals, probe.ts's `__cascade` global, generator.ts one); strip-types.ts 2
+(inside test strings: stay). Everything else in test/ is typed.
 
 Remaining per file after 615a7a2, 88 in all, by kind: content-hooks-frames-web 17 (the native
 replacements, `screen`, `scrollingElement`, `NativeImage`, `paintWorklet`, `__defineGetter__`:
@@ -254,13 +261,17 @@ Stubs and partial DOM fakes cast with `as any`. Many become the source types onc
    css-medias-alt-minifier's stylesheets are `Stylesheets`. Leave the archive-inlined functions
    (compression's getContent, the router, extract and display), the generated parser and the
    native replacements of content-hooks-frames-web (Decisions).
-5. **Stage 6 (next), tests** (483): the `as any` casts of test/capture, test/sfz-harness and
-   test/cascade, most of them `document as any` and `window as any` around happy-dom's objects and
-   partial stubs of the util instance or the fetch adapters. Start by counting them by shape
-   (`rg -o 'as any' -c`, then the ten most common left-hand sides): the happy-dom casts may go with
-   one typed accessor in test/helpers, the stubs with `as Util` or `Partial<Util> as Util`, as the
-   two font suites already do. Pure test changes need no astra pass and no model headers beyond the
-   existing ones.
+5. **Stage 6, tests** (483 -> 29, session 6): done but for test/capture/frame-tree-nested.ts and
+   test/cascade (Inventory). For frame-tree-nested: a `WindowView` record for what the simulation
+   posts to (`postMessage`, `stop`, plus what a viewer may read), `onMessage` taking the simulated
+   message event with the cast at the addEventListener interception, `received` as the frame tree's
+   messages (content-frame-tree.ts now exports `FrameTreeMessage`), `settle<T>` with the error apart
+   from the value as frame-tree-settles.ts does, `summarize(frames: FrameData[])`, the two globals
+   through Object.assign. For cascade: `send<T = unknown>`/`evaluate<T = unknown>` generics with the
+   call sites naming the type (harness.ts annotates the results already), `params: object`,
+   `Message.result: unknown`, `Pending.resolve: (result: unknown) => void`, the three page globals
+   through Object.assign. Then the reviews of this session's range, if ai-code-reviews/
+   2026-10-12-any-types-8/ holds findings not yet acted on (Status).
 
 Each stage: edit, `npx tsc`, `npx oxlint <your files>`, `deno run --allow-read --allow-run
 test/run.ts`, astra pass on the new comments (brief in ai-code-reviews/any-types/astra-brief-1e.md
@@ -387,6 +398,33 @@ design-gpt-6.1-sol.md (brief: design-brief.md). Where the two disagreed, the cho
   entry type, so its typeof guard means something for the shadow roots and nothing for the
   document's own, which getStylesheetsContent serializes.
 
+- **Tests, as typed** (session 6, the four choices asked of the user): every suite's `check` is
+  `check<T>(label, actual: T, expected: T)`, so a comparison of two types fails tsc (none did), with
+  `String()` around the generic values in the log line, which oxlint's restrict-template-expressions
+  otherwise rejects. Fakes go onto the global with one `Object.assign(globalThis, {...})` per setup
+  block, never `globalThis.X = Stub as any` (the idiom two suites already used). The four-line
+  window/document/Document/MutationObserver block of the sfz-harness suites is
+  test/sfz-harness/bare-globals.ts, imported first (dynamically where a suite wants a leaf loaded
+  without it); test/capture/dom.ts casts happy-dom's window once, in `asDOM`, and `createWindow(url)`
+  hands a suite the DOM-typed window and document and installs the window's element classes, so
+  preProcessDoc and postProcessDoc take the pair uncast. A partial object handed to the core is cast
+  once where it is built (`{} as Document`, `as unknown as Document`, `SizedElement`,
+  `Partial<Util>` then `as Util`); a test subclass of the abstract helper base extends the base taken
+  `as unknown as new () => Pick<ProcessorHelperCommon, ...>` of the members it drives, since the
+  abstract flags survive a plain constructor cast and a Pick turns methods into properties the
+  subclass may not redefine. The capture fetch serves `TestResource` records (an optional body, as
+  a status alone is a fixture), capture() takes CaptureOptions and returns the page's string,
+  refusing an archive. Where the typed options found fixture gaps, the data was fixed to the core's
+  type (four-element used fonts gained the stretch, bytes parameters are `Uint8Array<ArrayBuffer>`,
+  a mode is a ShadowRootMode); an option the core never had and a suite passes on purpose
+  (compress-css-option, repeated-images with upstream's `replaceable` measurement) is cast with a
+  comment saying so. Two lint rules disagreed with honest types under `strict: false`:
+  `Boolean(options && options.capture)` reads as a needless conversion once `options.capture` is
+  typed boolean, so the stubs write `options?.capture ?? false`; a Prototype.js-style
+  `Array.prototype.toJSON` joining `unknown[]` keeps its join() under a scoped
+  eslint-disable-next-line, the repo's existing form. The three side-effect setup modules are
+  allowed by import/no-unassigned-import in .oxlintrc.json.
+
 ## Found on the way
 
 - Typing ManifestEntry reported two fields the inventory above missed: `getContent` in core/util.ts
@@ -491,6 +529,18 @@ design-gpt-6.1-sol.md (brief: design-brief.md). Where the two disagreed, the cho
   are set. A stricter input needs PageData split by mode, since the Processor's return type does not
   know the helper; a cast at single-file.ts's one call would not even be allowed directly, the two
   types not overlapping enough. Left as is.
+
+- Session 6, from typing the tests: `groupDuplicateImages` is a task name in STAGES, not an option
+  the core reads, and `maxSizeDuplicateImages` and an image's `replaceable` are read by nothing
+  either; test/capture/repeated-images.ts passes all three on purpose, as its header says, so that a
+  merge bringing upstream's grouping back is noticed. `compressCSS` is likewise kept only so that
+  settings carrying it stay valid. zip.js's declaration gives `getData` to FileEntry alone, while the
+  runtime Entry class reads a directory record too, which pages-archive.ts relies on for its raw
+  comparison. Ten used-font fixtures had four elements where the core always builds five
+  (core/helper.ts's `[fontFamilyName, fontWeight, fontStyle, fontVariant, fontStretch]`); the fonts
+  minifier tolerated the missing stretch. The runner's NOT_SUITES list must name a new helper module
+  (bare-globals.ts), or it runs as a suite. One check of cascade/wpt-corpus.ts
+  (css/selectors/selectors-4/lang-003.html) failed once in a full run and passed alone: Chrome timing.
 
 ## Decided by the user
 
@@ -751,3 +801,33 @@ design-gpt-6.1-sol.md (brief: design-brief.md). Where the two disagreed, the cho
     capture options, used by both displayIcons and the editor), getClass's tuple (keeps upstream's
     `[util] = args` line), BatchRequest's type parameter (same shape as Resources<TFonts>; a cast per
     helper would say less).
+- Sixth session (2026-10-12, Claude Fable 5.1), stage 6 in five commits, after asking the user the
+  four questions recorded under Decisions ("Tests, as typed"):
+  - 5225030: the 100 `check` helpers generic, 59 log lines through String().
+  - 91413cf: test/sfz-harness/bare-globals.ts, imported by 13 suites; run.ts's NOT_SUITES and the
+    README name it.
+  - 9f328ef: the sfz-harness hook, timer, image and helper suites: Object.assign installs, typed
+    stub members, fakes cast once where built, `Partial<Util>`, the helper subclasses' constructor
+    types, getProcessorHelperClass called with its one argument; .oxlintrc.json allows the
+    side-effect imports.
+  - 61caf71: the compression suites' ArchivePageData/CompressionOptions/ArchiveFile (now exported
+    from compression.ts), PagesArchiveOptions/ArchivedPage (exported from the packager), zip
+    `Entry`/`FileEntry` with a `fileEntry()` lookup that refuses a directory, the fonts suite's
+    UsedFontCharactersData, the ten missed counter reads of adopted-stylesheets-hook.
+  - 580c9d5: test/capture: TestResource, CaptureOptions, PageData, FrameData in common.ts;
+    single-file.ts types its `SingleFile` binding (`ReturnType<typeof core.getClass>`);
+    dom.ts's `asDOM` and `createWindow`; content-frame-tree.ts exports FrameTreeMessage; the fixture
+    fixes listed under Decisions; resource-bom.ts's dead `compressCSS: false` removed.
+  - Tests 637 (other sessions had added suites since 483) -> 29. tsc, lint and the 118 suites pass
+    after each commit.
+  - Reviews of 7857c5e..580c9d5 started from a worktree into ai-code-reviews/2026-10-12-any-types-8/
+    (the five files named by model). Their findings are to be read and acted on by this session if
+    its context allows, else by the next: check the directory's .md files, then the Status line
+    below this one, if any.
+  - Opportunities seen, not taken: the four hook suites each declare the same StubDocument,
+    CustomEvent and Event stubs and the same `screen`/`fetch` installs, which one shared
+    test/sfz-harness/hook-stubs.ts could hold; the 100 `check` bodies are two shapes (`===` and
+    JSON.stringify) with three failure counters, so one helper per common.ts returning a boolean
+    would replace them, a sweep across 100 files best done when the other sessions are quiet;
+    `no-extraneous-class` warns once on bare-globals.ts's empty Document class, where it warned
+    twelve times before.
