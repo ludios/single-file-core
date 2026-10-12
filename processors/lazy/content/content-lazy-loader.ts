@@ -33,6 +33,8 @@ const helper = {
 };
 
 const MAX_IDLE_TIMEOUT_CALLS = 10;
+// the wait ends this many idle times after it started, even on a page that keeps changing an image
+const MAX_WAIT_IDLE_TIMES = 40;
 const ATTRIBUTES_MUTATION_TYPE = "attributes";
 const CHILD_LIST_MUTATION_TYPE = "childList";
 const STYLESHEET_TAG_NAMES = ["STYLE", "LINK"];
@@ -44,7 +46,7 @@ const MutationObserver = globalThis.MutationObserver;
 const timeouts = new Map();
 const regularTimeouts = new Map();
 
-let idleTimeoutCalls;
+let idleTimeoutCalls, waitDeadline;
 
 if (browser && browser.runtime && browser.runtime.onMessage && browser.runtime.onMessage.addListener) {
 	browser.runtime.onMessage.addListener(message => {
@@ -89,6 +91,7 @@ function resetZoomLevel(options: any): void {
 
 function triggerLazyLoading(options: any): Promise<void> {
 	idleTimeoutCalls = 0;
+	waitDeadline = Date.now() + options.loadDeferredContentMaxIdleTime * MAX_WAIT_IDLE_TIMES;
 	return new Promise(async resolve => { // eslint-disable-line  no-async-promise-executor
 		let loadingImages;
 		const pendingImages = new Set();
@@ -173,11 +176,13 @@ async function deferLazyLoadEnd(observer: MutationObserver, options: any, resolv
 	await setAsyncTimeout("loadTimeout", () => lazyLoadEnd(observer, options, resolve), options.loadDeferredContentMaxIdleTime);
 }
 
+// each event pushes the end back, but never past the deadline of the wait
 async function deferForceLazyLoadEnd(observer: MutationObserver, options: any, resolve: () => void): Promise<void> {
+	const delay = Math.min(options.loadDeferredContentMaxIdleTime * 10, Math.max(waitDeadline - Date.now(), 0));
 	await setAsyncTimeout("maxTimeout", async () => {
 		await clearAsyncTimeout("loadTimeout");
 		await lazyLoadEnd(observer, options, resolve);
-	}, options.loadDeferredContentMaxIdleTime * 10);
+	}, delay);
 }
 
 async function lazyLoadEnd(observer: MutationObserver, options: any, resolve: () => void): Promise<void> {

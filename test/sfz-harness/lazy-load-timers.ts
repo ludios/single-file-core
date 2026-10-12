@@ -9,6 +9,10 @@
 // started. An image that finished loading between the end of the wait and its last half period
 // also set a timer the end did not clear, which ended the wait a second time.
 //
+// Once the timers were cancelled, every image pushed back the timer that forces the end, so a page
+// that kept changing an image was waited on until it stopped. The wait now ends at a deadline,
+// MAX_WAIT_IDLE_TIMES idle times after it started.
+//
 // The stubs are what process() touches: a page taller than the window, and a MutationObserver the
 // suite calls itself, with the mutation an image whose src changes produces. setTimeout is wrapped
 // to see which of the loader's timers are still pending once the wait is over.
@@ -40,6 +44,9 @@ const IMAGE_LOADED_EVENT = "single-file-image-loaded";
 // the idle time leaves a margin of 120 ms over the gaps between images for a loaded machine
 const IDLE_TIME = 200;
 const IMAGE_COUNT = 5;
+// as in the loader, and a shorter idle time for the case that waits for the deadline
+const MAX_WAIT_IDLE_TIMES = 40;
+const DEADLINE_IDLE_TIME = 50;
 
 const nativeSetTimeout = globalThis.setTimeout, nativeClearTimeout = globalThis.clearTimeout;
 const pendingTimers = new Set();
@@ -84,6 +91,25 @@ for (const { name, sendMessage } of CASES) {
 	check(`${name}, no timer of the loader outlives the wait`, pendingTimers.size, 0);
 	await sleep(IDLE_TIME * 1.5);
 	check(`${name}, loadDeferredContentEnd is dispatched once`, endTimes.length, 1);
+	globalThis.document.removeEventListener(LOAD_DEFERRED_CONTENT_END_EVENT, onEnd);
+}
+
+{
+	runtime.sendMessage = undefined;
+	const deadline = DEADLINE_IDLE_TIME * MAX_WAIT_IDLE_TIMES;
+	const endTimes = [];
+	const onEnd = () => endTimes.push(performance.now());
+	globalThis.document.addEventListener(LOAD_DEFERRED_CONTENT_END_EVENT, onEnd);
+	const startTime = performance.now();
+	const loading = process({ loadDeferredContentMaxIdleTime: DEADLINE_IDLE_TIME });
+	// the page changes an image until the wait ends, or for three deadlines when it does not
+	while (!endTimes.length && performance.now() - startTime < deadline * 3) {
+		await sleep(DEADLINE_IDLE_TIME * 0.4);
+		await observerCallback([srcMutation()]);
+	}
+	check("on a page that never stops changing an image, the wait ends by its deadline", endTimes[0] - startTime <= deadline * 1.25, true);
+	await loading;
+	check("and no timer of the loader outlives it", pendingTimers.size, 0);
 	globalThis.document.removeEventListener(LOAD_DEFERRED_CONTENT_END_EVENT, onEnd);
 }
 
