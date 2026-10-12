@@ -851,10 +851,10 @@ class Processor {
 
 	replaceStyleContents(): void {
 		if (this.options.stylesheets) {
-			this.doc.querySelectorAll("style").forEach((styleElement, styleIndex) => {
+			this.doc.querySelectorAll("style").forEach(styleElement => {
 				const attributeValue = styleElement.getAttribute(util.STYLESHEET_ATTRIBUTE_NAME);
 				if (attributeValue) {
-					const stylesheetContent = this.options.stylesheets[Number(styleIndex)];
+					const stylesheetContent = this.options.stylesheets[Number(attributeValue)];
 					if (stylesheetContent) {
 						styleElement.textContent = stylesheetContent;
 					}

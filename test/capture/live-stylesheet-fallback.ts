@@ -113,6 +113,19 @@ let failed = false;
 	check("postProcessDoc removes the style marker", document.querySelectorAll("[" + helper.STYLESHEET_ATTRIBUTE_NAME + "]").length, 0);
 }
 
+// the marker holds the position of the style among the styles of the live page, and the saved page
+// can hold more: it is parsed with scripting off, so a <style> in <noscript>, which the live page
+// holds as text, is an element there. The rules were looked up by the position in the saved page, so
+// the first changed style was given the rules of the second, and the second kept its old text.
+{
+	const head = "<noscript><style>.n{--m:noscript}</style></noscript>" +
+		"<style " + helper.STYLESHEET_ATTRIBUTE_NAME + "=0>.x{--m:first-text}</style>" +
+		"<style " + helper.STYLESHEET_ATTRIBUTE_NAME + "=1>.x{--n:second-text}</style>";
+	const content = await capture({}, { url: PAGE_URL, content: html("<p class=x>text</p>", head), stylesheets: [".x{--m:first-rules}", ".x{--n:second-rules}"] });
+	const styles = Array.from(content.matchAll(/<style>(.*?)<\/style>/g), match => match[1]);
+	check("each changed style gets its own rules after a <style> in <noscript>", styles.join(" "), ".x{--m:first-rules} .x{--n:second-rules}");
+}
+
 if (failed) {
 	console.log("FAILED");
 	Deno.exit(1);
