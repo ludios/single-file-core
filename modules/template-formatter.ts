@@ -1,4 +1,5 @@
 // Model-output: Claude Opus 5.5
+// Model-output: Claude Fable 5.1
 /*
  * Copyright 2010-2022 Gildas Lormeau
  * contact : gildas.lormeau <at> gmail.com
@@ -17311,7 +17312,7 @@ function getFilenameExtension(options: CaptureOptions): string {
 }
 
 // Left out of the options a template can read: the live objects and the capture's bookkeeping.
-const TEMPLATE_OMITTED_OPTION_NAMES: readonly (keyof CaptureOptions)[] = ["content", "usedFonts", "extensionScriptFiles", "taskId", "updatedResources", "visitDate", "keepFilename", "insertCanonicalLink", "frames", "win", "doc", "url", "resourceReferrer", "baseURI", "rootDocument", "fontTests", "canvases", "fonts", "worklets", "stylesheets", "images", "posters", "generatedDataURIs", "videos", "shadowRoots", "referrer", "adoptedStyleSheets", "tabId", "tabIndex", "saveDate", "saveUrl", "title", "info"];
+const TEMPLATE_OMITTED_OPTION_NAMES: readonly (keyof CaptureOptions)[] = ["content", "usedFonts", "extensionScriptFiles", "taskId", "updatedResources", "visitDate", "keepFilename", "insertCanonicalLink", "frames", "win", "doc", "url", "resourceReferrer", "baseURI", "rootDocument", "fontTests", "canvases", "fonts", "worklets", "stylesheets", "images", "posters", "generatedDataURIs", "videos", "shadowRoots", "referrer", "adoptedStyleSheets", "tabId", "tabIndex", "saveDate", "saveUrl", "title", "info", "onprogress", "linkStylesheets", "usedFontsCharacters", "manifestData", "manifestEntries", "scrollPosition", "scrolling", "stylesheetReferrers", "inlineStylesheets", "inlineStylesheetsRefs", "windowId", "charset", "omitReferrerInTemplateData", "zipScript", "embeddedImage", "embeddedPdf"];
 
 function getFilteredOptions(options: CaptureOptions): CaptureOptions {
 	const filteredOptions = Object.assign({}, options);

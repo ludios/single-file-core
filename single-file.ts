@@ -29,7 +29,8 @@ import * as modules from "./modules/index.ts";
 import * as core from "./core/index.ts";
 import * as helper from "./core/helper.ts";
 import * as util from "./core/util.ts";
-import type { CaptureOptions, CompressedPageData, PageData, UtilOptions } from "./core/types.ts";
+import type { LegacyCaptureOptions } from "./core/helper.ts";
+import type { CompressedPageData, PageData, UtilOptions } from "./core/types.ts";
 
 let SingleFile;
 
@@ -49,7 +50,7 @@ function init(initOptions?: UtilOptions): void {
 	}
 }
 
-async function getPageData(options: CaptureOptions = {}, initOptions?: UtilOptions, doc?: Document, win?: Window & typeof globalThis): Promise<PageData | CompressedPageData> {
+async function getPageData(options: LegacyCaptureOptions = {}, initOptions?: UtilOptions, doc?: Document, win?: Window): Promise<PageData | CompressedPageData> {
 	options = helper.normalizeOptions(options);
 	if (doc === undefined) {
 		doc = globalThis.document;
@@ -94,7 +95,8 @@ async function getPageData(options: CaptureOptions = {}, initOptions?: UtilOptio
 		framesSessionId = options.frames && options.frames.sessionId;
 	}
 	options.doc = doc;
-	options.win = win;
+	// a window has the constructors of its global object, which the DOM declarations leave off Window
+	options.win = win as Window & typeof globalThis;
 	options.insertCanonicalLink = options.insertCanonicalLink === undefined ? true : options.insertCanonicalLink;
 
 	const externalOnProgress = options.onprogress;

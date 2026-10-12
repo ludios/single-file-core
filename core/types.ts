@@ -287,9 +287,12 @@ export interface Config {
 	animateInfobar?: boolean;
 	autoSaveExternalSave?: boolean;
 	backgroundSave?: boolean;
+	// the block settings of the media types are also read as "block" + the resource type + "s"
+	blockAudios?: boolean;
 	blockFonts?: boolean;
 	blockImages?: boolean;
 	blockMixedContent?: boolean;
+	blockModels?: boolean;
 	blockScripts?: boolean;
 	blockStylesheets?: boolean;
 	blockVideos?: boolean;
@@ -462,7 +465,7 @@ export type ResourceFetch = (url: string, init: ResourceFetchInit) => Promise<Re
 export interface ResourceFetchInit {
 	frameId?: number | string;
 	referrer?: string;
-	referrerPolicy?: string;
+	referrerPolicy?: ReferrerPolicy;
 	stylesheetURL?: string;
 	stylesheetReferrerPolicy?: string;
 	headers: { accept: string };
@@ -494,7 +497,7 @@ export interface ContentFetchOptions {
 	maxResourceSizeEnabled?: boolean;
 	frameId?: number | string;
 	resourceReferrer?: string;
-	referrerPolicy?: string;
+	referrerPolicy?: ReferrerPolicy;
 	stylesheetURL?: string;
 	stylesheetReferrerPolicy?: string;
 	validateTextContentType?: boolean;

@@ -926,12 +926,13 @@ function getStylesheetReferrer(resourceURL: string, options: CaptureOptions): St
 	return (options.stylesheetReferrers && options.stylesheetReferrers.get(normalizeURL(resourceURL))) || {};
 }
 
-function getReferrerPolicy(element: Element): string {
+// The IDL attribute reflects only the known policies, which the DOM declarations type as a string
+function getReferrerPolicy(element: Element): ReferrerPolicy {
 	if (element.tagName.toUpperCase() == "SOURCE" && element.parentElement && element.parentElement.tagName.toUpperCase() == "PICTURE") {
 		element = element.parentElement.querySelector("img");
 	}
 	if (element && REFERRER_POLICY_ELEMENTS.includes(element.tagName.toUpperCase()) && (element as HTMLImageElement).referrerPolicy) {
-		return (element as HTMLImageElement).referrerPolicy;
+		return (element as HTMLImageElement).referrerPolicy as ReferrerPolicy;
 	}
 }
 

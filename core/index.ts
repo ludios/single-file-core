@@ -523,8 +523,8 @@ const EMPTY_RESOURCE = "data:,";
 const ORDER_DEPENDENT_RULE = /@(layer|import)\b/i;
 const MANIFEST_TOP_WINDOW_ID = "0";
 const WINDOW_ID_SEPARATOR = ".";
-const MANIFEST_EXCLUDED_OPTION_NAMES = ["rootDocument", "saveFilenameTemplateData", "omitReferrerInTemplateData", "manifest"];
-const MANIFEST_STRING_OPTION_NAMES = ["customStylesheet", "filenameTemplate"];
+const MANIFEST_EXCLUDED_OPTION_NAMES: readonly (keyof CaptureOptions)[] = ["rootDocument", "saveFilenameTemplateData", "omitReferrerInTemplateData", "manifest"];
+const MANIFEST_STRING_OPTION_NAMES: readonly (keyof CaptureOptions)[] = ["customStylesheet", "filenameTemplate"];
 
 class Processor {
 	declare options: CaptureOptions;
@@ -2121,7 +2121,7 @@ function removeDarkReaderStylesheets(stylesheets: any[]): any[] {
 
 function getManifestOptions(options: CaptureOptions): Manifest["options"] {
 	const manifestOptions: Manifest["options"] = {};
-	Object.keys(options).sort().forEach(name => {
+	Object.keys(options).sort().forEach((name: keyof CaptureOptions) => {
 		const value = options[name];
 		const primitive = typeof value == "boolean" || typeof value == "number";
 		if ((primitive && !MANIFEST_EXCLUDED_OPTION_NAMES.includes(name)) || (typeof value == "string" && MANIFEST_STRING_OPTION_NAMES.includes(name))) {

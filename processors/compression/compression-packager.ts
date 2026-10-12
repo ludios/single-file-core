@@ -53,7 +53,7 @@ const TOC_STYLE = "body{font-family:system-ui,sans-serif;margin:2em auto;max-wid
 	"summary{cursor:pointer;font-weight:bold;margin:.5em 0}" +
 	"details{padding-left:1em}ul{margin:.25em 0;padding-left:1.5em}" +
 	"@media(prefers-color-scheme:dark){body{background-color:#111;color:#eee}a{color:#8ab4f8}a:visited{color:#c58af9}}";
-const ARCHIVE_EXCLUDED_OPTION_NAMES = [
+const ARCHIVE_EXCLUDED_OPTION_NAMES: readonly (keyof CompressionOptions)[] = [
 	"createRootDirectory",
 	"disableCompression",
 	"insertTextBody",

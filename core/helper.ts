@@ -191,7 +191,7 @@ interface StylesheetEntry {
 	index: number;
 }
 
-export type { NestingOptions };
+export type { LegacyCaptureOptions, NestingOptions };
 export {
 	initUserScriptHandler,
 	initDoc,
