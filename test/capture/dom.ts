@@ -70,6 +70,19 @@ function reflectReferrerPolicy(window: DOMWindow): void {
 
 reflectReferrerPolicy(window);
 
+// core reads the poster IDL property of a video to decide whether a poster has to be captured,
+// and happy-dom 20 does not reflect it at all, so the attribute is reflected here. A browser
+// would resolve it against the document base; the suites only test for its presence.
+Object.defineProperty(window.HTMLVideoElement.prototype, "poster", {
+	configurable: true,
+	get(this: HTMLVideoElement): string {
+		return this.getAttribute("poster") || "";
+	},
+	set(this: HTMLVideoElement, value: string) {
+		this.setAttribute("poster", value);
+	}
+});
+
 // happy-dom has a real MutationObserver, and that is the reason not to use it: the lazy loader
 // observes the document while it loads deferred content, which has nothing to do here, and the stub
 // keeps it from being called once per mutation for the length of a capture.

@@ -1,5 +1,6 @@
 // Model-output: Claude Fable 5.1
 // Model-output: ChatGPT 6 Astra
+// Model-output: Claude Opus 5.5
 // Types shared by core modules.
 import type * as cssTree from "../vendor/css-tree.js";
 import type { ProgressEvent, Runner } from "./index.ts";
@@ -198,7 +199,9 @@ export interface KeptImage {
 
 // Video state used to generate a poster of the current frame.
 export interface VideoInfo {
-	positionParent: string;
+	blockLevel: boolean;
+	// how far the video is from where a link inserted before it, positioned absolutely, would be
+	linkOffset: { top: number; left: number };
 	src: string;
 	size: { pxWidth: number; pxHeight: number; videoWidth: number; videoHeight: number };
 	currentTime: number;
