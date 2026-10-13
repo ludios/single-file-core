@@ -133,11 +133,41 @@ const HTML_NAMESPACE = "http://www.w3.org/1999/xhtml";
 const RAW_TEXT_TAG_NAMES = ["SCRIPT", "STYLE", "TEXTAREA", "TITLE", "XMP", "IFRAME", "NOEMBED", "NOFRAMES", "PLAINTEXT", "NOSCRIPT"];
 const COMMENT_NODE_FILTER = 128;
 // Kept from the options a user script receives: the live objects, the progress callback, the
-// frames, the extension's task and two settings of its own.
-const USER_SCRIPT_OMITTED_OPTION_NAMES: readonly (keyof CaptureOptions)[] = ["win", "doc", "onprogress", "frames", "taskId", "_migratedTemplateFormat", "woleetKey"];
-// Kept from it too: the credentials among the extension's settings, most of them for destinations
-// the core knows nothing of.
-const PROTECTED_OPTION_NAMES: readonly string[] = ["password", "webDAVPassword", "githubToken", "mcpAuthToken", "saveToRestFormApiToken", "S3AccessKey", "S3SecretKey"];
+// frames, the extension's task and a setting of its own.
+const USER_SCRIPT_OMITTED_OPTION_NAMES: readonly (keyof CaptureOptions)[] = ["win", "doc", "onprogress", "frames", "taskId", "_migratedTemplateFormat"];
+// Kept from them too, and from the options a user script returns: the extension's settings for
+// its destinations, which the core knows nothing of, and the credentials.
+const PROTECTED_OPTION_NAMES: readonly string[] = [
+	"password",
+	"woleetKey",
+	"saveToGDrive",
+	"saveToDropbox",
+	"saveWithCompanion",
+	"forceWebAuthFlow",
+	"saveWithWebDAV",
+	"webDAVURL",
+	"webDAVUser",
+	"webDAVPassword",
+	"saveWithMCP",
+	"mcpServerUrl",
+	"mcpAuthToken",
+	"saveToGitHub",
+	"githubToken",
+	"githubUser",
+	"githubRepository",
+	"githubBranch",
+	"saveToRestFormApi",
+	"saveToRestFormApiUrl",
+	"saveToRestFormApiToken",
+	"saveToRestFormApiFileFieldName",
+	"saveToRestFormApiUrlFieldName",
+	"saveToS3",
+	"S3Domain",
+	"S3Region",
+	"S3Bucket",
+	"S3AccessKey",
+	"S3SecretKey"
+];
 const DEPRECATED_OPTION_NAMES = {
 	loadDeferredImages: "loadDeferredContent",
 	loadDeferredImagesMaxIdleTime: "loadDeferredContentMaxIdleTime",
@@ -325,6 +355,7 @@ function onInitUserScript({ detail }: CustomEvent): void {
 				try {
 					const detail = typeof event.detail == "string" ? JSON.parse(event.detail) : event.detail;
 					if (detail.options) {
+						PROTECTED_OPTION_NAMES.forEach(name => delete detail.options[name]);
 						Object.assign(options, detail.options);
 					}
 					// eslint-disable-next-line no-unused-vars
