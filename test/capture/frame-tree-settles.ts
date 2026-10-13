@@ -57,8 +57,9 @@ globalThis.addEventListener("unhandledrejection", event => {
 }
 
 {
-	const options: CaptureOptions & { options?: object } = {};
-	options.options = options;
+	// only the options a frame reads are cloned, so the cycle is under the name of one of them
+	const options: CaptureOptions = {};
+	Object.assign(options, { customStylesheet: options });
 	let outcome;
 	try {
 		outcome = (await settleGetAsync(options)).outcome;

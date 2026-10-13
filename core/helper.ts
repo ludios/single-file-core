@@ -135,6 +135,9 @@ const COMMENT_NODE_FILTER = 128;
 // Kept from the options a user script receives: the live objects, the progress callback, the
 // frames, the extension's task and two settings of its own.
 const USER_SCRIPT_OMITTED_OPTION_NAMES: readonly (keyof CaptureOptions)[] = ["win", "doc", "onprogress", "frames", "taskId", "_migratedTemplateFormat", "woleetKey"];
+// Kept from it too: the credentials among the extension's settings, most of them for destinations
+// the core knows nothing of.
+const PROTECTED_OPTION_NAMES: readonly string[] = ["password", "webDAVPassword", "githubToken", "mcpAuthToken", "saveToRestFormApiToken", "S3AccessKey", "S3SecretKey"];
 const DEPRECATED_OPTION_NAMES = {
 	loadDeferredImages: "loadDeferredContent",
 	loadDeferredImagesMaxIdleTime: "loadDeferredContentMaxIdleTime",
@@ -305,6 +308,7 @@ function onInitUserScript({ detail }: CustomEvent): void {
 	globalThis[WAIT_FOR_USERSCRIPT_PROPERTY_NAME] = async (eventPrefixName: string, options: CaptureOptions) => {
 		const userScriptOptions = Object.assign({}, options);
 		USER_SCRIPT_OMITTED_OPTION_NAMES.forEach(name => delete userScriptOptions[name]);
+		PROTECTED_OPTION_NAMES.forEach(name => delete userScriptOptions[name]);
 		let detailUserScript;
 		try {
 			detailUserScript = detail == "jsonDetail" ? JSON.stringify({ options: userScriptOptions }) : { options: userScriptOptions };

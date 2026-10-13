@@ -1,5 +1,6 @@
 // Model-output: Claude Fable 5.1
 // Model-output: Claude Mythos 5.1
+// Model-output: Claude Opus 5.5
 // A frame asked for its content acknowledges the request to the window that asked it, and sends its
 // answer to the top window. Only the top window armed a timeout for the answer when the
 // acknowledgement arrived: the session a frame opens for the walk over its own frames had timeouts
@@ -123,6 +124,58 @@ globalThis.addEventListener("unhandledrejection", event => {
 	await evaluateFrameTree(nested, parse("<p>nested</p>"), topWindow.view);
 	const { value } = await settle(run(topWindow, () => frameTree.getAsync({})));
 	check("a frame inside a frame of the top window's origin that has no script is captured", summarize(value), "0.0.0:content 0.0:content");
+	check("and no rejection goes unhandled", unhandledRejections.length, 0);
+}
+
+// The options of a capture reach a frame of another origin in a message any script of that frame can
+// read: they are cut down to those a frame reads, and the credentials among the extension's settings
+// are not one of them.
+{
+	const topWindow = createWindow("top4"), frame = createWindow("frame4");
+	const topDocument = parse("<p>top</p><iframe></iframe>");
+	attach(topDocument.querySelector("iframe"), frame);
+	const frameTree = await evaluateFrameTree(topWindow, topDocument, globalThis);
+	globalThis.singlefile = { processors: { frameTree } };
+	await evaluateFrameTree(frame, parse("<p>frame</p>"), topWindow.view);
+	const { value } = await settle(run(topWindow, () => frameTree.getAsync({ blockVideos: true, password: "secret", webDAVPassword: "secret" })));
+	const request = frame.received.find(message => message.method == INIT_REQUEST_MESSAGE);
+	check("a frame of another origin is sent the options a frame reads", JSON.stringify(request.options), "{\"blockVideos\":true}");
+	check("and is captured", summarize(value), "0.0:content");
+}
+
+// In the extension, where a frame can message the background, the request carries no options at all:
+// the frame asks for them by runtime.sendMessage, which the background relays to the top window.
+{
+	const topWindow = createWindow("top5"), frame = createWindow("frame5");
+	const topDocument = parse("<p>top</p><iframe></iframe>");
+	attach(topDocument.querySelector("iframe"), frame);
+	const relayed: { message: any, response: any }[] = [];
+	let topListener: (message: any) => Promise<any> | undefined;
+	globalThis.browser = {
+		runtime: {
+			onMessage: { addListener(listener: typeof topListener) { topListener = listener; } },
+			async sendMessage(message: any): Promise<any> {
+				const response = await run(topWindow, () => topListener(JSON.parse(JSON.stringify(message))));
+				relayed.push({ message, response });
+				return response;
+			}
+		}
+	};
+	let value;
+	try {
+		const frameTree = await evaluateFrameTree(topWindow, topDocument, globalThis);
+		globalThis.singlefile = { processors: { frameTree } };
+		await evaluateFrameTree(frame, parse("<p>frame</p>"), topWindow.view);
+		({ value } = await settle(run(topWindow, () => frameTree.getAsync({ blockVideos: true, password: "secret" }))));
+	} finally {
+		delete globalThis.browser;
+	}
+	const request = frame.received.find(message => message.method == INIT_REQUEST_MESSAGE);
+	const optionsRequests = relayed.filter(({ message }) => message.method == "singlefile.frameTree.getOptions");
+	check("with runtime messaging, the request of a frame carries no options", "options" in request, false);
+	check("the frame asks the top window for them once", optionsRequests.length, 1);
+	check("and gets the options a frame reads", JSON.stringify(optionsRequests[0] && optionsRequests[0].response), "{\"options\":{\"blockVideos\":true}}");
+	check("and is captured", summarize(value), "0.0:content");
 	check("and no rejection goes unhandled", unhandledRejections.length, 0);
 }
 

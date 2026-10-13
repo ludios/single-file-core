@@ -58,6 +58,26 @@ const ACK_INIT_REQUEST_MESSAGE = "singlefile.frameTree.ackInitRequest";
 const CLEANUP_REQUEST_MESSAGE = "singlefile.frameTree.cleanupRequest";
 const INIT_RESPONSE_MESSAGE = "singlefile.frameTree.initResponse";
 const DOCUMENT_OPEN_EVENT = "single-file-document-open";
+const GET_OPTIONS_MESSAGE = "singlefile.frameTree.getOptions";
+const FRAME_OPTION_NAMES: (keyof CaptureOptions)[] = [
+	"removeHiddenElements",
+	"removeUnusedFonts",
+	"compressHTML",
+	"autoSaveExternalSave",
+	"moveStylesInHead",
+	"blockVideos",
+	"customStylesheet",
+	"manifest",
+	"loadDeferredContent",
+	"loadDeferredContentMaxIdleTime",
+	"loadDeferredContentKeepZoomLevel",
+	"loadDeferredContentMinZoomFactor",
+	"loadDeferredContentDispatchScrollEvent",
+	"loadDeferredContentBlockCookies",
+	"loadDeferredContentBlockStorage",
+	"removeAlternativeImages",
+	"removeDarkReader"
+];
 const TARGET_ORIGIN = "*";
 const TIMEOUT_INIT_REQUEST_MESSAGE = 5000;
 const TIMEOUT_INIT_RESPONSE_MESSAGE = 10000;
@@ -66,6 +86,7 @@ const WINDOW_ID_SEPARATOR = ".";
 const TOP_WINDOW = globalThis.window == globalThis.top;
 
 const browser = globalThis.browser;
+const RUNTIME_MESSAGING = Boolean(browser && browser.runtime && browser.runtime.sendMessage);
 const top = globalThis.top;
 const MessageChannel = globalThis.MessageChannel;
 const document = globalThis.document;
@@ -80,6 +101,7 @@ interface Session {
 	frames?: FrameData[];
 	requestTimeouts: Record<string, ReturnType<typeof globalThis.setTimeout>>;
 	responseTimeouts?: Record<string, ReturnType<typeof globalThis.setTimeout>>;
+	options?: CaptureOptions;
 	resolve?: (frames: FrameTree) => void;
 	requestedFrameId?: string;
 	frameFallbacks?: Record<string, () => FrameData | undefined>;
@@ -119,6 +141,9 @@ if (TOP_WINDOW) {
 			} else if (message.method == ACK_INIT_REQUEST_MESSAGE) {
 				clearFrameTimeout("requestTimeouts", message.sessionId, message.windowId);
 				return Promise.resolve({});
+			} else if (message.method == GET_OPTIONS_MESSAGE) {
+				const session = sessions.get(message.sessionId);
+				return Promise.resolve({ options: session && session.options });
 			}
 		});
 	}
@@ -164,18 +189,23 @@ async function onMessage(event: MessageEvent): Promise<void> {
 			if (!TOP_WINDOW && !answeredSessions.has(message.sessionId)) {
 				answeredSessions.add(message.sessionId);
 				globalThis.stop();
-				if (message.options.loadDeferredContent) {
-					// not awaited, and the frame is serialized below before its deferred content starts
-					// loading: waiting for it could outlast the time the parent waits for the answer
-					void lazy.process(message.options);
+				if (!message.options && RUNTIME_MESSAGING) {
+					message.options = await getOptions(message.sessionId);
 				}
-				try {
-					await initRequestAsync(message);
-				} catch (error) {
-					// the top window waits for this frame until a deadline: answer at once instead, as an
-					// empty frame
-					sendInitResponse({ frames: [{ windowId: message.windowId, processed: true }], sessionId: message.sessionId });
-					throw error;
+				if (message.options) {
+					if (message.options.loadDeferredContent) {
+						// not awaited, and the frame is serialized below before its deferred content starts
+						// loading: waiting for it could outlast the time the parent waits for the answer
+						void lazy.process(message.options);
+					}
+					try {
+						await initRequestAsync(message);
+					} catch (error) {
+						// the top window waits for this frame until a deadline: answer at once instead, as an
+						// empty frame
+						sendInitResponse({ frames: [{ windowId: message.windowId, processed: true }], sessionId: message.sessionId });
+						throw error;
+					}
 				}
 			}
 		} else if (message.method == ACK_INIT_REQUEST_MESSAGE) {
@@ -192,11 +222,12 @@ async function onMessage(event: MessageEvent): Promise<void> {
 function getAsync(options: CaptureOptions): Promise<FrameTree> {
 	return new Promise<FrameTree>((resolve, reject) => {
 		const sessionId = getNewSessionId();
-		options = JSON.parse(JSON.stringify(options));
+		options = getFrameOptions(options);
 		sessions.set(sessionId, {
 			frames: [],
 			requestTimeouts: {},
 			responseTimeouts: {},
+			options,
 			resolve: frames => {
 				frames.sessionId = sessionId;
 				resolve(frames);
@@ -208,11 +239,12 @@ function getAsync(options: CaptureOptions): Promise<FrameTree> {
 
 function getSync(options: CaptureOptions): FrameTree {
 	const sessionId = getNewSessionId();
-	options = JSON.parse(JSON.stringify(options));
+	options = getFrameOptions(options);
 	sessions.set(sessionId, {
 		frames: [],
 		requestTimeouts: {},
-		responseTimeouts: {}
+		responseTimeouts: {},
+		options
 	});
 	initRequestSync({ windowId, sessionId, options });
 	const frames: FrameTree = sessions.get(sessionId).frames;
@@ -227,6 +259,20 @@ function cleanup(sessionId: string): void {
 
 function getNewSessionId(): string {
 	return globalThis.crypto.getRandomValues(new Uint32Array(32)).join("");
+}
+
+function getFrameOptions(options: CaptureOptions): CaptureOptions {
+	return JSON.parse(JSON.stringify(options, FRAME_OPTION_NAMES));
+}
+
+async function getOptions(sessionId: string): Promise<CaptureOptions | undefined> {
+	try {
+		const response = await browser.runtime.sendMessage({ method: GET_OPTIONS_MESSAGE, sessionId });
+		return response && response.options;
+		// eslint-disable-next-line no-unused-vars
+	} catch (error) {
+		// ignored
+	}
 }
 
 function initRequestSync(message: FrameTreeMessage): void {
@@ -349,7 +395,7 @@ function processFramesAsync(doc: Document, frameElements: FrameElement[], option
 	frameElements.forEach((frameElement, frameIndex) => {
 		const windowId = parentWindowId + WINDOW_ID_SEPARATOR + frameIndex;
 		try {
-			sendMessage(frameElement.contentWindow, { method: INIT_REQUEST_MESSAGE, windowId, sessionId, options, scrolling: frameElement.scrolling, waitForFrames });
+			sendMessage(frameElement.contentWindow, { method: INIT_REQUEST_MESSAGE, windowId, sessionId, options: RUNTIME_MESSAGING ? undefined : options, scrolling: frameElement.scrolling, waitForFrames });
 			// eslint-disable-next-line no-unused-vars
 		} catch (error) {
 			// ignored
