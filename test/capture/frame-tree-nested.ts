@@ -144,23 +144,28 @@ globalThis.addEventListener("unhandledrejection", event => {
 }
 
 // In the extension, where a frame can message the background, the request carries no options at all:
-// the frame asks for them by runtime.sendMessage, which the background relays to the top window.
+// the frame asks for them by runtime.sendMessage, which the background relays to the top window. An
+// extension page that bundles the module, such as the editor, is a top window too: it hears the
+// message first, and holds no session to answer it from.
 {
-	const topWindow = createWindow("top5"), frame = createWindow("frame5");
+	const topWindow = createWindow("top5"), frame = createWindow("frame5"), extensionPage = createWindow("extension-page5");
 	const topDocument = parse("<p>top</p><iframe></iframe>");
 	attach(topDocument.querySelector("iframe"), frame);
 	const relayed: { message: any, response: any }[] = [];
-	let topListener: (message: any) => Promise<any> | undefined;
+	const listeners: ((message: any) => Promise<any> | undefined)[] = [];
 	globalThis.browser = {
 		runtime: {
-			onMessage: { addListener(listener: typeof topListener) { topListener = listener; } },
+			onMessage: { addListener(listener: (message: any) => Promise<any> | undefined) { listeners.push(listener); } },
+			// every listener hears the message, and the first to answer is heard back
 			async sendMessage(message: any): Promise<any> {
-				const response = await run(topWindow, () => topListener(JSON.parse(JSON.stringify(message))));
+				const responses = listeners.map(listener => run(topWindow, () => listener(JSON.parse(JSON.stringify(message)))));
+				const response = await responses.find(answer => answer !== undefined);
 				relayed.push({ message, response });
 				return response;
 			}
 		}
 	};
+	await evaluateFrameTree(extensionPage, parse("<p>extension page</p>"), globalThis);
 	let value;
 	try {
 		const frameTree = await evaluateFrameTree(topWindow, topDocument, globalThis);
