@@ -20,7 +20,7 @@
 // swapped before each evaluation, and the listener it adds for "message" is taken instead of being
 // added, so that a message posted to a window reaches that window alone. A frame of another origin
 // is an iframe element whose contentDocument is null and whose contentWindow is the view the other
-// windows have of it: postMessage and stop. The timers of the module are 5 s and 10 s; they run
+// windows have of it: postMessage and stop. The timers of the module are 2 s and 10 s; they run
 // TIMER_SPEEDUP times faster here, which keeps their order.
 import "./dom.ts";
 
@@ -29,7 +29,7 @@ const { MESSAGE_PREFIX } = await import("../../core/helper.ts");
 const INIT_REQUEST_MESSAGE = "singlefile.frameTree.initRequest";
 const TIMER_SPEEDUP = 50;
 // how long a capture may take before it counts as never settling: with the speedup, the wait for an
-// announced frame comes to 300 ms
+// announced frame comes to 240 ms
 const SETTLE_TIMEOUT = 2000;
 
 type SimulatedWindow = {
@@ -79,9 +79,9 @@ globalThis.addEventListener("unhandledrejection", event => {
 	const started = Date.now();
 	const { outcome, value } = await settle(run(topWindow, () => frameTree.getAsync({})));
 	check("a nested frame whose answer is lost does not keep the capture waiting", outcome, "resolved");
-	// (5 s + 10 s) / TIMER_SPEEDUP = 300 ms; the request timeout of its parent, which the
-	// acknowledgement cleared, would have come at 100 ms
-	check("and is given up at the deadline for an announced frame", Date.now() - started >= 250, true);
+	// (2 s + 10 s) / TIMER_SPEEDUP = 240 ms; the request timeout of its parent, which the
+	// acknowledgement cleared, would have come at 40 ms
+	check("and is given up at the deadline for an announced frame", Date.now() - started >= 200, true);
 	check("and the frames are the nested one, empty, then its parent", summarize(value), "0.0.0:empty 0.0:content");
 	check("and no rejection goes unhandled", unhandledRejections.length, 0);
 }
