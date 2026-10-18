@@ -1050,7 +1050,7 @@ function getResourcesInfo(win: Window, doc: Document, element: Element, options:
 		data.markedElements.push(imageElement);
 		imageElement.removeAttribute(LAZY_SRC_ATTRIBUTE_NAME);
 		computedStyle = computedStyle || getComputedStyle(win, imageElement);
-		if (computedStyle) {
+		if (computedStyle && imageElement.complete) {
 			imageData.size = getSize(win, imageElement, computedStyle);
 		}
 	}
