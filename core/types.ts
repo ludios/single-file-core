@@ -475,6 +475,8 @@ export interface ResourceFetchInit {
 	stylesheetURL?: string;
 	stylesheetReferrerPolicy?: string;
 	headers: { accept: string };
+	// "reload" when a server error is asked for again, past the HTTP cache
+	cache?: RequestCache;
 }
 
 // The part of a Response the capture reads; a frame fetch rebuilds it from a message. The headers
