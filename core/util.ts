@@ -202,8 +202,8 @@ function getInstance(utilOptions?: UtilOptions) {
 		minifyHTML(doc: Document, options: { PRESERVED_SPACE_ELEMENT_ATTRIBUTE_NAME: string }): void {
 			return modules.htmlMinifier.process(doc, options);
 		},
-		minifyCSSRules(doc: Document, stylesheets: Stylesheets): { processed: number, discarded: number } {
-			return modules.cssRulesMinifier.process(doc, stylesheets);
+		minifyCSSRules(doc: Document, stylesheets: Stylesheets, styles?: Map<Element, cssTree.DeclarationList>): ReturnType<typeof modules.cssRulesMinifier.process> {
+			return modules.cssRulesMinifier.process(doc, stylesheets, styles);
 		},
 		removeUnusedFonts(doc: Document, stylesheets: Stylesheets, styles: Map<Element, cssTree.DeclarationList>, options: CaptureOptions): ReturnType<typeof modules.fontsMinifier.process> {
 			return modules.fontsMinifier.process(doc, stylesheets, styles, options);
