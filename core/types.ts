@@ -342,6 +342,8 @@ export interface Config {
 	loadDeferredContentMinZoomFactor?: number;
 	manifest?: boolean;
 	maxAppendedDataLength?: number;
+	// at most this many requests of a batch to one host at a time, 6 when undefined and no limit at 0
+	maxParallelRequestsPerHost?: number;
 	maxResourceSize?: number;
 	maxResourceSizeEnabled?: boolean;
 	moveStylesInHead?: boolean;
