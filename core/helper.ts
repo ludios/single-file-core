@@ -1093,12 +1093,6 @@ function getResourcesInfo(win: Window, doc: Document, element: Element, options:
 			}
 		}
 	}
-	if (tagName == "IFRAME") {
-		if (elementHidden && options.removeHiddenElements) {
-			element.setAttribute(HIDDEN_FRAME_ATTRIBUTE_NAME, "");
-			data.markedElements.push(element);
-		}
-	}
 	if (tagName == "INPUT") {
 		const inputElement = element as HTMLInputElement;
 		if (inputElement.type != "password") {
@@ -1282,8 +1276,7 @@ function testHiddenElement(element: Element, computedStyle: CSSStyleDeclaration)
 		const opacity = computedStyle.getPropertyValue("opacity");
 		const visibility = computedStyle.getPropertyValue("visibility");
 		const position = computedStyle.getPropertyValue("position");
-		const tagName = element.tagName && element.tagName.toUpperCase();
-		hidden = display == "none" || (visibility == "hidden" && tagName == "IFRAME");
+		hidden = display == "none";
 		// an invisible element is hidden when its box takes no room and acts on nothing, which a box of
 		// no size does when absolutely or fixed positioned: in the flow, an empty inline-block holds its
 		// line open, a block takes its margins and those of its children collapsing through it, a flex or

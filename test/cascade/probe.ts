@@ -84,14 +84,11 @@ function installCascadeProbe(): void {
 
 	// Whether the capture may drop the element itself as hidden although its children can still
 	// render: it is invisible, absolutely or fixed positioned, with no box, no anchor name and no
-	// counter, or it is an invisible frame, which is the test of core/helper.ts. Such an element is
-	// not expected in the saved page; its children are measured on their own, and whatever its
-	// removal does to them is measured on them.
+	// counter, which is the test of core/helper.ts. Such an element is not expected in the saved
+	// page; its children are measured on their own, and whatever its removal does to them is
+	// measured on them. An invisible frame is not dropped: the frame tree leaves out its content.
 	function isRemovable(element: Element): boolean {
 		const style = getComputedStyle(element);
-		if (style.visibility === "hidden" && element.tagName === "IFRAME") {
-			return true;
-		}
 		if ((style.opacity === "0" || style.visibility === "hidden") && style.display !== "contents" && (style.position === "absolute" || style.position === "fixed")) {
 			const rect = element.getBoundingClientRect();
 			return !rect.width && !rect.height && ["anchor-name", "counter-increment", "counter-reset", "counter-set"].every(property => ["none", ""].includes(style.getPropertyValue(property)));
