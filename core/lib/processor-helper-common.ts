@@ -543,6 +543,7 @@ abstract class ProcessorHelperCommon {
 	}
 
 	resolveStylesheetURLs(stylesheet: CssNode, baseURI: string, workStylesheet: HTMLStyleElement, stylesheetReferrer?: StylesheetReferrer, stylesheetReferrers?: Map<string, StylesheetReferrer>): void {
+		recoverFontFaceSources(stylesheet);
 		const urls = getUrlFunctions(stylesheet);
 		urls.map(urlNode => {
 			const originalResourceURL = urlNode.value;
@@ -876,6 +877,61 @@ function removeFontFaceRules(cssRules: List<CssNodeProbe>): void {
 
 function getUrlFunctions(declarationList: CssNode): Url[] {
 	return cssTree.findAll(declarationList, node => node.type == "Url") as Url[];
+}
+
+function recoverFontFaceSources(stylesheet: CssNode): void {
+	cssTree.walk(stylesheet, {
+		visit: "Atrule",
+		enter(ruleData: Atrule) {
+			if (decodeName(ruleData.name) == "font-face" && ruleData.block && ruleData.block.children) {
+				ruleData.block.children.forEach(declaration => {
+					if (declaration.type == "Declaration" && declaration.property == "src" && declaration.value && declaration.value.type == "Raw") {
+						const sources = splitFontSources(declaration.value.value).map(parseFontSource).filter(Boolean);
+						if (sources.length) {
+							const children = new cssTree.List<CssNode>();
+							sources.forEach((source, index) => {
+								if (index) {
+									children.push({ type: "Operator", value: "," });
+								}
+								source.children.forEach(child => children.push(child));
+							});
+							declaration.value = { type: "Value", children };
+						}
+					}
+				});
+			}
+		}
+	});
+}
+
+function splitFontSources(value: string): string[] {
+	const { Function, LeftParenthesis, LeftSquareBracket, LeftCurlyBracket, RightParenthesis, RightSquareBracket, RightCurlyBracket, Comma } = cssTree.tokenTypes;
+	const sources = [];
+	let depth = 0, start = 0;
+	cssTree.tokenize(value, (type, tokenStart, tokenEnd) => {
+		if (type == Function || type == LeftParenthesis || type == LeftSquareBracket || type == LeftCurlyBracket) {
+			depth++;
+		} else if (type == RightParenthesis || type == RightSquareBracket || type == RightCurlyBracket) {
+			depth = Math.max(0, depth - 1);
+		} else if (type == Comma && !depth) {
+			sources.push(value.substring(start, tokenStart));
+			start = tokenEnd;
+		}
+	});
+	sources.push(value.substring(start));
+	return sources;
+}
+
+function parseFontSource(source: string): Value | undefined {
+	try {
+		const value = cssTree.parse(source, { context: "value" });
+		if (cssTree.find(value, node => node.type == "Url" || (node.type == "Function" && node.name.toLowerCase() == "local"))) {
+			return value;
+		}
+		// eslint-disable-next-line no-unused-vars
+	} catch (error) {
+		// ignored
+	}
 }
 
 // Whether a @namespace rule names a namespace, as `@namespace x url(…)` and `@namespace "…"` do and
