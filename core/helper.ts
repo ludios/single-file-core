@@ -139,6 +139,8 @@ const COUNTER_STYLE_CHARACTERS = {
 	"upper-roman": "IVXLCDM",
 	"lower-greek": "αβγδεζηθικλμνξοπρστυφχψω"
 };
+const REGEXP_INFINITE_FEATURE_VALUE = /(\(\s*[a-z-]+\s*(?::|<=?|>=?|=)\s*)(-?)infinity\s*\*\s*1([a-z%]+)/gi;
+const MAX_FINITE_FEATURE_VALUE = "3.40282e38";
 const FULL_WIDTH_OFFSET = 0xFEE0;
 const FULL_WIDTH_SPACE = "　";
 const SINGLE_FILE_UI_ELEMENT_CLASS = "single-file-ui-element";
@@ -255,6 +257,7 @@ export {
 	getElementCharacters,
 	getPseudoElementCharacters,
 	getMarkerCharacters,
+	normalizeSerializedCSSText,
 	initDoc,
 	preProcessDoc,
 	postProcessDoc,
@@ -1016,7 +1019,7 @@ function getStylesheetsContent(styleSheets: CSSStyleSheet[], adoptedStyleSheetsC
 				let cssText = "";
 				if (styleSheet && styleSheet.cssRules) {
 					for (const cssRule of styleSheet.cssRules) {
-						cssText += cssRule.cssText + "\n";
+						cssText += getSerializedCSSText(cssRule) + "\n";
 					}
 				}
 				adoptedStyleSheetsCache.set(styleSheet, cssText);
@@ -1462,6 +1465,14 @@ function markDisabledStylesheets(root: Document | ShadowRoot, markedElements: El
 	});
 }
 
+function getSerializedCSSText(cssRule: CSSRule): string {
+	return normalizeSerializedCSSText(cssRule.cssText);
+}
+
+function normalizeSerializedCSSText(cssText: string): string {
+	return cssText.replace(REGEXP_INFINITE_FEATURE_VALUE, "$1$2" + MAX_FINITE_FEATURE_VALUE + "$3");
+}
+
 function getStylesheetsData(doc: Document, markedElements: Element[]): string[] {
 	if (doc) {
 		const contents = [];
@@ -1478,7 +1489,7 @@ function getStylesheetsData(doc: Document, markedElements: Element[]): string[] 
 					if (!stylesheet || textContentStylesheet != sheetStylesheet) {
 						styleElement.setAttribute(STYLESHEET_ATTRIBUTE_NAME, String(styleIndex));
 						markedElements.push(styleElement);
-						contents[styleIndex] = hooksFrames.getStylesheetText(styleElement) || sheetStylesheet;
+						contents[styleIndex] = hooksFrames.getStylesheetText(styleElement) || normalizeSerializedCSSText(sheetStylesheet);
 					}
 				}
 				// eslint-disable-next-line no-unused-vars
