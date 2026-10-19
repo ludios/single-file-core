@@ -120,6 +120,27 @@ const DOCUMENT_NODE_TYPE = 9;
 const REGEXP_QUOTED_STRING = /"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)'/g;
 const REGEXP_GENERATED_CONTENT_IMAGE = /(url|image-set|-webkit-image-set|linear-gradient|radial-gradient|conic-gradient)\([^)]*\)/g;
 const REGEXP_BACKSLASH = /\\/;
+const REGEXP_TEXT_TRANSFORM_SEPARATOR = /\s+/;
+const MARKER_SUFFIX = ". ";
+const COUNTER_STYLE_CHARACTERS = {
+	"none": "",
+	"disc": "",
+	"circle": "",
+	"square": "",
+	"disclosure-open": "",
+	"disclosure-closed": "",
+	"decimal": "0123456789",
+	"decimal-leading-zero": "0123456789",
+	"lower-alpha": "abcdefghijklmnopqrstuvwxyz",
+	"lower-latin": "abcdefghijklmnopqrstuvwxyz",
+	"upper-alpha": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+	"upper-latin": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+	"lower-roman": "ivxlcdm",
+	"upper-roman": "IVXLCDM",
+	"lower-greek": "αβγδεζηθικλμνξοπρστυφχψω"
+};
+const FULL_WIDTH_OFFSET = 0xFEE0;
+const FULL_WIDTH_SPACE = "　";
 const SINGLE_FILE_UI_ELEMENT_CLASS = "single-file-ui-element";
 const INFOBAR_TAGNAME = infobar.INFOBAR_TAGNAME;
 const EMPTY_RESOURCE = "data:,";
@@ -231,6 +252,9 @@ interface StylesheetEntry {
 export type { LegacyCaptureOptions, NestingOptions };
 export {
 	initUserScriptHandler,
+	getElementCharacters,
+	getPseudoElementCharacters,
+	getMarkerCharacters,
 	initDoc,
 	preProcessDoc,
 	postProcessDoc,
@@ -889,16 +913,17 @@ function getElementsInfo(win: Window & typeof globalThis, doc: Document, element
 						}
 					}
 					if (options.removeUnusedFonts && doc.defaultView && !headChild) {
-						const elementCharacters = getElementCharacters(win, element);
+						const elementCharacters = getElementCharacters(win, element, computedStyle);
 						getUsedFont(computedStyle, data.usedFonts, data.usedFontsCharacters, elementCharacters);
 						const beforeStyle = getComputedStyle(win, element, ":before");
-						getUsedFont(beforeStyle, data.usedFonts, data.usedFontsCharacters, getPseudoElementCharacters(beforeStyle));
+						getUsedFont(beforeStyle, data.usedFonts, data.usedFontsCharacters, getPseudoElementCharacters(beforeStyle, element));
 						const afterStyle = getComputedStyle(win, element, ":after");
-						getUsedFont(afterStyle, data.usedFonts, data.usedFontsCharacters, getPseudoElementCharacters(afterStyle));
+						getUsedFont(afterStyle, data.usedFonts, data.usedFontsCharacters, getPseudoElementCharacters(afterStyle, element));
 						const display = computedStyle ? computedStyle.getPropertyValue("display") : "";
 						const tagName = element.tagName.toUpperCase();
 						if (display == "list-item") {
-							getUsedFont(getComputedStyle(win, element, "::marker"), data.usedFonts);
+							const markerStyle = getComputedStyle(win, element, "::marker");
+							getUsedFont(markerStyle, data.usedFonts, data.usedFontsCharacters, getMarkerCharacters(markerStyle, computedStyle, element));
 						}
 						if (BLOCK_CONTAINER_DISPLAY_VALUES.includes(display)) {
 							getUsedFont(getComputedStyle(win, element, ":first-letter"), data.usedFonts, data.usedFontsCharacters, elementCharacters);
@@ -1159,7 +1184,7 @@ function addUsedFontCharacters(usedFontsCharacters: Map<string, UsedFontCharacte
 	}
 }
 
-function getElementCharacters(win: Window & typeof globalThis, element: Element): DrawnCharacters {
+function getElementCharacters(win: Window & typeof globalThis, element: Element, computedStyle?: CSSStyleDeclaration): DrawnCharacters {
 	let characters = "";
 	const tagName = element.tagName && element.tagName.toUpperCase();
 	if (tagName == "INPUT" || tagName == "TEXTAREA" || tagName == "BUTTON") {
@@ -1176,7 +1201,72 @@ function getElementCharacters(win: Window & typeof globalThis, element: Element)
 			}
 		});
 	}
-	return { characters };
+	return transformCharacters({ characters }, computedStyle, element);
+}
+
+function getMarkerCharacters(markerStyle: CSSStyleDeclaration, computedStyle: CSSStyleDeclaration, element: Element): DrawnCharacters {
+	const content = markerStyle && markerStyle.getPropertyValue("content");
+	if (content == "none") {
+		return { characters: "" };
+	}
+	if (content && content != "normal") {
+		return getPseudoElementCharacters(markerStyle, element);
+	}
+	const listStyleType = computedStyle ? computedStyle.getPropertyValue("list-style-type").trim() : "";
+	if (Object.prototype.hasOwnProperty.call(COUNTER_STYLE_CHARACTERS, listStyleType)) {
+		const characters = COUNTER_STYLE_CHARACTERS[listStyleType];
+		return transformCharacters({ characters: characters ? characters + MARKER_SUFFIX : "" }, markerStyle || computedStyle, element);
+	}
+	REGEXP_QUOTED_STRING.lastIndex = 0;
+	const match = REGEXP_QUOTED_STRING.exec(listStyleType);
+	if (match && match[0] == listStyleType) {
+		const characters = match[1] === undefined ? match[2] : match[1];
+		return transformCharacters({ characters, unknown: REGEXP_BACKSLASH.test(characters) }, markerStyle || computedStyle, element);
+	}
+	return { characters: "", unknown: true };
+}
+
+function transformCharacters(drawnCharacters: DrawnCharacters, computedStyle: CSSStyleDeclaration, element: Element): DrawnCharacters {
+	const textTransform = computedStyle && computedStyle.getPropertyValue("text-transform");
+	if (!textTransform || textTransform == "none" || !drawnCharacters.characters) {
+		return drawnCharacters;
+	}
+	const sourceCharacters = drawnCharacters.characters;
+	let characters = sourceCharacters, unknown = drawnCharacters.unknown;
+	const langElement = element && element.closest && element.closest("[lang]");
+	const lang = langElement && langElement.getAttribute("lang");
+	textTransform.trim().split(REGEXP_TEXT_TRANSFORM_SEPARATOR).forEach(value => {
+		try {
+			if (value == "uppercase" || value == "capitalize") {
+				characters += sourceCharacters.toUpperCase() + (lang ? sourceCharacters.toLocaleUpperCase(lang) : "");
+			} else if (value == "lowercase") {
+				characters += sourceCharacters.toLowerCase() + (lang ? sourceCharacters.toLocaleLowerCase(lang) : "");
+			} else if (value == "full-width") {
+				characters += getFullWidthCharacters(sourceCharacters);
+			} else {
+				unknown = true;
+			}
+			// eslint-disable-next-line no-unused-vars
+		} catch (error) {
+			unknown = true;
+		}
+	});
+	return { characters, unknown };
+}
+
+function getFullWidthCharacters(characters: string): string {
+	let result = "";
+	for (const character of characters) {
+		const codePoint = character.codePointAt(0);
+		if (codePoint == 0x20) {
+			result += FULL_WIDTH_SPACE;
+		} else if (codePoint > 0x20 && codePoint < 0x7F) {
+			result += String.fromCodePoint(codePoint + FULL_WIDTH_OFFSET);
+		} else {
+			result += character;
+		}
+	}
+	return result;
 }
 
 // getElementsInfo iterates the children of the element it is given, so the root is never visited.
@@ -1188,14 +1278,14 @@ function getElementCharacters(win: Window & typeof globalThis, element: Element)
 function getRootElementUsedFonts(win: Window, element: Element, data: ElementsInfo): void {
 	ROOT_PSEUDO_ELEMENT_NAMES.forEach(pseudoElementName => {
 		const computedStyle = getComputedStyle(win, element, pseudoElementName);
-		const drawnCharacters = getPseudoElementCharacters(computedStyle);
+		const drawnCharacters = getPseudoElementCharacters(computedStyle, element);
 		if (drawnCharacters.characters || drawnCharacters.unknown) {
 			getUsedFont(computedStyle, data.usedFonts, data.usedFontsCharacters, drawnCharacters);
 		}
 	});
 }
 
-function getPseudoElementCharacters(computedStyle: CSSStyleDeclaration): DrawnCharacters {
+function getPseudoElementCharacters(computedStyle: CSSStyleDeclaration, element?: Element): DrawnCharacters {
 	const content = computedStyle && computedStyle.getPropertyValue("content");
 	if (!content || content == "none" || content == "normal") {
 		return { characters: "" };
@@ -1211,7 +1301,7 @@ function getPseudoElementCharacters(computedStyle: CSSStyleDeclaration): DrawnCh
 		.replace(REGEXP_QUOTED_STRING, "")
 		.replace(REGEXP_GENERATED_CONTENT_IMAGE, "")
 		.trim();
-	return { characters, unknown: Boolean(remainder) || REGEXP_BACKSLASH.test(characters) };
+	return transformCharacters({ characters, unknown: Boolean(remainder) || REGEXP_BACKSLASH.test(characters) }, computedStyle, element);
 }
 
 function serializeUsedFontsCharacters(usedFontsCharacters: Map<string, UsedFontCharacters>): UsedFontCharactersData[] {
