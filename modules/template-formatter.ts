@@ -16880,6 +16880,7 @@ async function formatFilename(content: string, doc: Document, options: CaptureOp
 	}
 	const { filenameReplacementCharacter, filenameReplacedCharacters, filenameReplacementCharacters } = options;
 	filename = getValidFilename(filename, filenameReplacedCharacters, filenameReplacementCharacter, filenameReplacementCharacters);
+	filename = filename.replace(/\s+/g, " ");
 	if (!options.backgroundSave) {
 		filename = filename.replace(/\//g, filenameReplacementCharacter);
 	}
