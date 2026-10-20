@@ -57,6 +57,13 @@ check("an undefined lookalike in the middle takes the fallback", getValidFilenam
 check("an empty lookalike takes the fallback", getValidFilename("a##b", ["#"], "_", [""]), "a_b");
 check("a lookalike after a fallback entry is not shifted", getValidFilename("a#b@c", ["#", "@"], "_", ["", "＠"]), "a_b＠c");
 
+// a character outside the BMP is one code point, not two code units: the class of 😀 matched each of
+// its surrogates on its own, so 😁, which shares its high surrogate, lost that half, and a lookalike
+// was written once per surrogate
+check("a character outside the BMP is replaced as one", getValidFilename("a😀b", ["😀"], "_", []), "a_b");
+check("and one that shares its high surrogate is left alone", getValidFilename("a😁b", ["😀"], "_", []), "a😁b");
+check("and its lookalike is written once", getValidFilename("a😀b", ["😀"], "_", ["☺"]), "a☺b");
+
 // the extensions keep their own copies of these tables, so they are exported to be pinned there
 // rather than compared by eye. Exporting the wrong constant would be invisible without this: the
 // three of them together must reproduce what the no-argument call does.
