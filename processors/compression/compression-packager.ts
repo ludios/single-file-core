@@ -26,7 +26,6 @@
 /* global URL */
 
 import {
-	configure,
 	TextReader,
 	TextWriter,
 	Uint8ArrayReader,
@@ -36,12 +35,11 @@ import {
 import type { Entry, FileEntry } from "./../../vendor/zip/zip.js";
 import {
 	createArchive,
+	configureZipWorker,
 	escapeHTML,
 	PROCESS_OPTION_NAMES
 } from "./compression.ts";
 import type { CompressionOptions } from "./compression.ts";
-
-const browser = globalThis.browser;
 
 const PAGES_PREFIX = "pages/";
 const PAGES_FILENAME = "sfz-pages.json";
@@ -110,11 +108,7 @@ export { createPagesArchive };
 export type { ArchivedPage, PagesArchiveOptions };
 
 async function createPagesArchive(pages: ArchivedPage[], options: PagesArchiveOptions): Promise<Uint8Array<ArrayBuffer>> {
-	if (browser && browser.runtime && browser.runtime.getURL) {
-		configure({ workerURI: "/lib/single-file-z-worker.js", workerStartupTimeout: 2000 });
-	} else {
-		configure({ useWebWorkers: false });
-	}
+	configureZipWorker(options);
 	const manifest: PagesManifest = {
 		pages: pages.map((page, pageIndex) => ({
 			path: getPagePath(pageIndex, options.createRootDirectory),

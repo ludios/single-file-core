@@ -429,6 +429,8 @@ export interface CaptureContext extends Partial<Omit<DocData, "markedElements" |
 	embeddedPdf?: Uint8Array;
 	updatedResources?: Record<string, UpdatedResource>;
 	zipScript?: string;
+	// the path of zip.js's worker in the extension, /lib/single-file-z-worker.js when undefined
+	zipWorkerURI?: string;
 	tabId?: number;
 	tabIndex?: number;
 	taskId?: number;

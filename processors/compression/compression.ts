@@ -53,6 +53,8 @@ const COMPRESSIBLE_CONTENT_TYPES = ["application/javascript", "application/x-jav
 const TEXT_CONTENT_TYPE_PREFIX = "text/";
 const NO_COMPRESSION_EXTENSIONS = [".jpg", ".jpeg", ".png", ".apng", ".gif", ".webp", ".avif", ".heif", ".heic", ".jxl", ".pdf", ".woff", ".woff2", ".mp4", ".webm", ".avi", ".mpeg", ".mov", ".ts", ".ogv", ".mp3", ".ogg", ".oga", ".weba", ".m4a", ".aac", ".opus", ".flac"];
 const SCRIPT_PATH = "/lib/single-file-zip.min.js";
+const DEFAULT_ZIP_WORKER_URI = "/lib/single-file-z-worker.js";
+const ZIP_WORKER_STARTUP_TIMEOUT = 2000;
 const EXTRA_DATA_TAGS: [string, string][] = [
 	["<script type=sfz-data>", "</script>"],
 	["<style type=sfz-data>", "</style>"],
@@ -165,7 +167,7 @@ interface ArchivePageData extends AdditionalPageData {
 // packager's multi-page flag, and what buildArchive writes while it retries with more room for the
 // extracted data. The embedded image and PDF arrive as the plain arrays the extension's messages
 // make of them, or as bytes.
-interface CompressionOptions extends Pick<CaptureOptions, "createRootDirectory" | "declareAppendedData" | "disableCompression" | "extractDataFromPage" | "includeBOM" | "insertCanonicalLink" | "insertMetaCSP" | "insertMetaNoIndex" | "insertTextBody" | "maxAppendedDataLength" | "password" | "preventAppendedData" | "selfExtractingArchive" | "tabId" | "url" | "zipScript"> {
+interface CompressionOptions extends Pick<CaptureOptions, "createRootDirectory" | "declareAppendedData" | "disableCompression" | "extractDataFromPage" | "includeBOM" | "insertCanonicalLink" | "insertMetaCSP" | "insertMetaNoIndex" | "insertTextBody" | "maxAppendedDataLength" | "password" | "preventAppendedData" | "selfExtractingArchive" | "tabId" | "url" | "zipScript" | "zipWorkerURI"> {
 	embeddedImage?: Uint8Array | number[];
 	embeddedPdf?: Uint8Array | number[];
 	multiPageArchive?: boolean;
@@ -191,15 +193,18 @@ const PROCESS_OPTION_NAMES: readonly (keyof CaptureOptions & keyof CompressionOp
 	"preventAppendedData",
 	"selfExtractingArchive",
 	"url",
-	"zipScript"
+	"zipScript",
+	"zipWorkerURI"
 ];
 
 export {
 	process,
 	createArchive,
+	configureZipWorker,
 	escapeHTML,
 	PROCESS_OPTION_NAMES,
-	DEFAULT_MAX_APPENDED_DATA_LENGTH
+	DEFAULT_MAX_APPENDED_DATA_LENGTH,
+	DEFAULT_ZIP_WORKER_URI
 };
 export type {
 	ArchiveFile,
@@ -207,14 +212,18 @@ export type {
 	CompressionOptions
 };
 
+function configureZipWorker(options: Pick<CompressionOptions, "zipWorkerURI">): Parameters<typeof configure>[0] {
+	const configuration = browser && browser.runtime && browser.runtime.getURL
+		? { workerURI: options.zipWorkerURI || DEFAULT_ZIP_WORKER_URI, workerStartupTimeout: ZIP_WORKER_STARTUP_TIMEOUT }
+		: { useWebWorkers: false };
+	configure(configuration);
+	return configuration;
+}
+
 async function process(pageData: ArchivePageData, options: CompressionOptions, lastModDate = new Date()): Promise<Blob> {
 	let script;
 	const extensionContext = Boolean(browser && browser.runtime && browser.runtime.getURL);
-	if (extensionContext) {
-		configure({ workerURI: "/lib/single-file-z-worker.js" });
-	} else {
-		configure({ useWebWorkers: false });
-	}
+	configureZipWorker(options);
 	if (options.zipScript) {
 		script = options.zipScript;
 	} else if (extensionContext) {
