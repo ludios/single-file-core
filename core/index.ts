@@ -138,8 +138,9 @@ class ProgressEvent {
 const RESOLVE_URLS_STAGE = 0;
 const REPLACE_DATA_STAGE = 1;
 const REPLACE_DOCS_STAGE = 2;
-const POST_PROCESS_STAGE = 3;
-const FINALIZE_STAGE = 4;
+const REMOVE_GLYPHS_STAGE = 3;
+const POST_PROCESS_STAGE = 4;
+const FINALIZE_STAGE = 5;
 // The names of the Processor's zero-argument methods, which a stage's tasks run, and of those among
 // them that return nothing to await, which the sequential tasks have to be.
 type ProcessorAction = { [K in keyof Processor]: Processor[K] extends () => unknown ? K : never }[keyof Processor];
@@ -202,6 +203,11 @@ const STAGES: { sequential: Task<SyncProcessorAction>[], parallel?: Task[] }[] =
 	parallel: [
 		{ option: "removeAlternativeFonts", action: "removeAlternativeFonts" },
 		{ option: "!removeFrames", action: "processFrames" }
+	]
+}, {
+	sequential: [],
+	parallel: [
+		{ option: "removeUnusedGlyphs", action: "removeUnusedGlyphs" }
 	]
 }, {
 	sequential: [
@@ -330,6 +336,7 @@ class Runner {
 		this.options.doc = null;
 		this.options.win = null;
 		await this.executeStage(REPLACE_DOCS_STAGE);
+		await this.executeStage(REMOVE_GLYPHS_STAGE);
 		await this.executeStage(POST_PROCESS_STAGE);
 		await this.executeStage(FINALIZE_STAGE);
 		this.processor.finalize();
@@ -1908,6 +1915,10 @@ class Processor {
 		if (index && this.options.images) {
 			return this.options.images[Number(index)];
 		}
+	}
+
+	async removeUnusedGlyphs(): Promise<void> {
+		await this.processorHelper.removeUnusedGlyphs(this.stylesheets, this.resources.fonts, this.options);
 	}
 
 	groupDuplicateFonts(): void {

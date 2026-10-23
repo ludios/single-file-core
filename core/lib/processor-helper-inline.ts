@@ -26,8 +26,10 @@
 
 import * as cssTree from "./../../vendor/css-tree.js";
 import { serialize as serializeSrcset } from "./../../vendor/html-srcset-parser.js";
+import * as fontGlyphsMinifier from "./../../modules/font-glyphs-minifier.ts";
 
 const JSON = globalThis.JSON;
+const atob = globalThis.atob;
 const FontFace = globalThis.FontFace;
 const Set = globalThis.Set;
 const setTimeout = globalThis.setTimeout;
@@ -46,6 +48,7 @@ const PREFIXES_FORBIDDEN_DATA_URI = ["data:text/"];
 const SCRIPT_TAG_FOUND = /<script/gi;
 const NOSCRIPT_TAG_FOUND = /<noscript/gi;
 const CANVAS_TAG_FOUND = /<canvas/gi;
+const REGEXP_BASE64_DATA_URI = /^(.* )?data:([^;,]*);base64,(.*)$/;
 const EMPTY_URL_SOURCE = /^url\(["']?data:[^,]*,?["']?\)/;
 const LOCAL_SOURCE = "local(";
 const FONT_MAX_LOAD_DELAY = 5000;
@@ -540,6 +543,28 @@ function getProcessorHelperClass(utilInstance: Util) {
 		}
 
 		groupDuplicateImages(): void {
+		}
+
+		async removeUnusedGlyphs(stylesheets: Stylesheets, fonts: InlineFonts, options: CaptureOptions): Promise<void> {
+			await Promise.all(this.getFontFacesGlyphRanges(stylesheets, options).map(async ({ urlNodes, ranges }) => {
+				if (ranges) {
+					await Promise.all(urlNodes.map(async urlNode => {
+						const match = urlNode.value.match(REGEXP_BASE64_DATA_URI);
+						if (match) {
+							const [, prefix = "", contentType, data] = match;
+							const binaryString = atob(data);
+							const content = new Uint8Array(binaryString.length);
+							for (let index = 0; index < content.length; index++) {
+								content[index] = binaryString.charCodeAt(index);
+							}
+							const result = await fontGlyphsMinifier.process(content, ranges);
+							if (result) {
+								urlNode.value = prefix + await toDataURI(result, contentType);
+							}
+						}
+					}));
+				}
+			}));
 		}
 
 		groupDuplicateFonts(stylesheets?: Stylesheets, fonts?: InlineFonts, options?: CaptureOptions): void {

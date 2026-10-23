@@ -26,6 +26,7 @@
 
 import * as cssTree from "./../../vendor/css-tree.js";
 import { serialize as serializeSrcset } from "./../../vendor/html-srcset-parser.js";
+import * as fontGlyphsMinifier from "./../../modules/font-glyphs-minifier.ts";
 
 const JSON = globalThis.JSON;
 const FontFace = globalThis.FontFace;
@@ -350,6 +351,25 @@ function getProcessorHelperClass(utilInstance: Util) {
 			if (!this.testEmptyResource(content)) {
 				resources.fonts.set(indexResource, { name, content, extension, contentType, url: resourceURL });
 			}
+		}
+
+		async removeUnusedGlyphs(stylesheets: Stylesheets, fonts: ArchiveFonts, options: CaptureOptions): Promise<void> {
+			const rangesByName = new Map<string, [number, number][] | null>();
+			this.getFontFacesGlyphRanges(stylesheets, options).forEach(({ urlNodes, ranges }) => urlNodes.forEach(urlNode => {
+				const name = getResourceName(urlNode.value);
+				if (!rangesByName.has(name) || rangesByName.get(name)) {
+					rangesByName.set(name, ranges ? (rangesByName.get(name) || []).concat(ranges) : null);
+				}
+			}));
+			await Promise.all(Array.from(fonts.values()).map(async resource => {
+				const ranges = rangesByName.get(resource.name);
+				if (ranges && resource.content) {
+					const content = await fontGlyphsMinifier.process(resource.content, ranges);
+					if (content) {
+						resource.content = content;
+					}
+				}
+			}));
 		}
 
 		groupDuplicateFonts(stylesheets?: Stylesheets, fonts?: ArchiveFonts): void {
@@ -754,6 +774,11 @@ function testSameContent(content: Uint8Array, otherContent: Uint8Array): boolean
 		}
 	}
 	return true;
+}
+
+function getResourceName(value: string): string {
+	const index = value.lastIndexOf(" ");
+	return index == -1 ? value : value.substring(index + 1);
 }
 
 function replaceResourceName(urlNode: cssTree.Url | cssTree.StringNode, canonicalNames: Map<string, string>): void {

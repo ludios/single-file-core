@@ -364,6 +364,7 @@ export interface Config {
 	removeNoScriptTags?: boolean;
 	removeSavedDate?: boolean;
 	removeUnusedFonts?: boolean;
+	removeUnusedGlyphs?: boolean;
 	removeUnusedStyles?: boolean;
 	replaceEmojisInFilename?: boolean;
 	resolveFragmentIdentifierURLs?: boolean;

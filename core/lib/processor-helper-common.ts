@@ -102,6 +102,7 @@ export {
 };
 export type {
 	FontSource,
+	FontFaceGlyphRanges,
 	FontStats,
 	ProcessorHelperCommon,
 	StylesheetReferrer
@@ -119,6 +120,13 @@ interface FontSource {
 	tech?: string;
 	contentType?: string;
 	valid?: boolean;
+}
+
+// The url() sources of a @font-face rule and the ranges of the characters drawn with its family, null
+// when they cannot be known.
+interface FontFaceGlyphRanges {
+	urlNodes: Url[];
+	ranges: [number, number][] | null;
 }
 
 // @font-face rules grouped by media, supports, and layer, with earlier duplicates marked.
@@ -155,6 +163,7 @@ abstract class ProcessorHelperCommon {
 	abstract setMetaCSP(metaElement: HTMLMetaElement): void;
 	abstract removeUnusedStylesheets(doc: Document): void;
 	abstract groupDuplicateFonts(stylesheets: Stylesheets, fonts: Resources["fonts"], options: CaptureOptions): void;
+	abstract removeUnusedGlyphs(stylesheets: Stylesheets, fonts: Resources["fonts"], options: CaptureOptions): Promise<void>;
 	abstract groupDuplicateImages(doc: Document, stylesheets: Stylesheets, styles: Map<Element, DeclarationList>, images: Map<number, BinaryResource>): void;
 
 	async processPageResources(doc: Document, baseURI: string, options: CaptureOptions, resources: Resources, batchRequest: BatchRequest): Promise<void> {
@@ -727,6 +736,30 @@ abstract class ProcessorHelperCommon {
 		};
 	}
 
+	getFontFacesGlyphRanges(stylesheets: Stylesheets, options: CaptureOptions): FontFaceGlyphRanges[] {
+		const familiesRanges = new Map<string, { ranges: [number, number][], unknown: boolean }>();
+		(options.usedFontsCharacters || []).forEach(([fontFamily, , ranges, unknown]) => {
+			let familyRanges = familiesRanges.get(fontFamily);
+			if (!familyRanges) {
+				familyRanges = { ranges: [], unknown: false };
+				familiesRanges.set(fontFamily, familyRanges);
+			}
+			familyRanges.ranges.push(...(ranges || []));
+			familyRanges.unknown = familyRanges.unknown || Boolean(unknown);
+		});
+		const fontFaces: FontFaceGlyphRanges[] = [];
+		stylesheets.forEach(stylesheetInfo => {
+			if (stylesheetInfo.stylesheet && stylesheetInfo.stylesheet.children) {
+				forEachFontFaceRule(stylesheetInfo.stylesheet.children, ruleData => {
+					const fontFamily = normalizeFontFamily(this.getPropertyValue(ruleData, "font-family"));
+					const familyRanges = fontFamily && familiesRanges.get(fontFamily);
+					fontFaces.push({ urlNodes: getUrlFunctions(ruleData), ranges: familyRanges && !familyRanges.unknown ? familyRanges.ranges : null });
+				});
+			}
+		});
+		return fontFaces;
+	}
+
 	getFontKey(ruleData: Atrule): string {
 		return JSON.stringify([
 			normalizeFontFamily(this.getPropertyValue(ruleData, "font-family")),
@@ -877,6 +910,20 @@ function removeFontFaceRules(cssRules: List<CssNodeProbe>): void {
 
 function getUrlFunctions(declarationList: CssNode): Url[] {
 	return cssTree.findAll(declarationList, node => node.type == "Url") as Url[];
+}
+
+function forEachFontFaceRule(cssRules: List<CssNode>, callback: (ruleData: Atrule) => void): void {
+	cssRules.forEach(ruleData => {
+		if (ruleData.type == "Atrule" && ruleData.name == "import" && ruleData.prelude && ruleData.prelude.children && (ruleData.prelude.children.head.data as Url).importedChildren) {
+			forEachFontFaceRule((ruleData.prelude.children.head.data as Url).importedChildren, callback);
+		} else if (ruleData.type == "Atrule" && decodeName(ruleData.name) == "font-face") {
+			if (ruleData.block && ruleData.block.children) {
+				callback(ruleData);
+			}
+		} else if (ruleData.type == "Atrule" && ruleData.block && ruleData.block.children) {
+			forEachFontFaceRule(ruleData.block.children, callback);
+		}
+	});
 }
 
 function recoverFontFaceSources(stylesheet: CssNode): void {
