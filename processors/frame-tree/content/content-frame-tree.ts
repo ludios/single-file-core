@@ -287,8 +287,8 @@ function initRequestSync(message: FrameTreeMessage): void {
 	}
 	processFrames(document, message.options, windowId, sessionId, false);
 	if (!TOP_WINDOW) {
-		sendInitResponse({ frames: [getFrameData(document, currentWindow, windowId, message.options, message.scrolling)], sessionId, requestedFrameId: document.documentElement.dataset.requestedFrameId && windowId });
-		delete document.documentElement.dataset.requestedFrameId;
+		sendInitResponse({ frames: [getFrameData(document, currentWindow, windowId, message.options, message.scrolling)], sessionId, requestedFrameId: getRequestedFrameId(document) && windowId });
+		clearRequestedFrameId(document);
 	}
 }
 
@@ -300,8 +300,8 @@ async function initRequestAsync(message: FrameTreeMessage): Promise<void> {
 	}
 	processFrames(document, message.options, windowId, sessionId, message.waitForFrames !== false);
 	if (!TOP_WINDOW) {
-		sendInitResponse({ frames: [getFrameData(document, currentWindow, windowId, message.options, message.scrolling)], sessionId, requestedFrameId: document.documentElement.dataset.requestedFrameId && windowId });
-		delete document.documentElement.dataset.requestedFrameId;
+		sendInitResponse({ frames: [getFrameData(document, currentWindow, windowId, message.options, message.scrolling)], sessionId, requestedFrameId: getRequestedFrameId(document) && windowId });
+		clearRequestedFrameId(document);
 	}
 }
 
@@ -399,7 +399,7 @@ function processFramesAsync(doc: Document, frameElements: FrameElement[], option
 		frameElement.setAttribute(helper.WIN_ID_ATTRIBUTE_NAME, windowId);
 		frames.push({ windowId });
 	});
-	sendInitResponse({ frames, sessionId, requestedFrameId: doc.documentElement.dataset.requestedFrameId && parentWindowId });
+	sendInitResponse({ frames, sessionId, requestedFrameId: getRequestedFrameId(doc) && parentWindowId });
 	frameElements.forEach((frameElement, frameIndex) => {
 		if (isHiddenFrame(frameElement)) {
 			return;
@@ -414,7 +414,7 @@ function processFramesAsync(doc: Document, frameElements: FrameElement[], option
 		setFrameFallback(sessionId, windowId, () => getSrcdocFrameData(frameElement, windowId, options, sessionId));
 		requestTimeouts[windowId] = globalThis.setTimeout(() => sendFrameFallback(sessionId, windowId), TIMEOUT_INIT_REQUEST_MESSAGE);
 	});
-	delete doc.documentElement.dataset.requestedFrameId;
+	clearRequestedFrameId(doc);
 }
 
 function processFramesSync(doc: Document, frameElements: FrameElement[], options: CaptureOptions, parentWindowId: string, sessionId: string, waitForFrames: boolean): void {
@@ -454,8 +454,21 @@ function processFramesSync(doc: Document, frameElements: FrameElement[], options
 			}
 		}
 	});
-	sendInitResponse({ frames, sessionId, requestedFrameId: doc.documentElement.dataset.requestedFrameId && parentWindowId });
-	delete doc.documentElement.dataset.requestedFrameId;
+	sendInitResponse({ frames, sessionId, requestedFrameId: getRequestedFrameId(doc) && parentWindowId });
+	clearRequestedFrameId(doc);
+}
+
+// the root of an XML document is an Element with no dataset
+function getRequestedFrameId(doc: Document): string | undefined {
+	const dataset = doc.documentElement.dataset;
+	return dataset && dataset.requestedFrameId;
+}
+
+function clearRequestedFrameId(doc: Document): void {
+	const dataset = doc.documentElement.dataset;
+	if (dataset) {
+		delete dataset.requestedFrameId;
+	}
 }
 
 function clearFrameTimeout(type: "requestTimeouts" | "responseTimeouts", sessionId: string, windowId: string): void {

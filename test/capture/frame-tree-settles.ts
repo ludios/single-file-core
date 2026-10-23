@@ -9,12 +9,14 @@
 // acknowledgement and arms no other. Options that cannot be cloned made getAsync throw instead of
 // reject, which both callers do inside a setTimeout callback, where nothing catches it.
 //
-// The page that throws is a real one. Chrome renders an XML document that has a CSS stylesheet
+// The walk threw on a real page. Chrome renders an XML document that has a CSS stylesheet
 // (<?xml-stylesheet type="text/css"?>) as it is, so its root is an Element with no dataset, and the
-// walk reads documentElement.dataset.requestedFrameId. Measured in Chrome 155 with the bundled
-// library: on such a page getPageData was still pending after 8 s, and with the fix it rejects with
+// walk read documentElement.dataset.requestedFrameId. Measured in Chrome 155 with the bundled
+// library: on such a page getPageData was still pending after 8 s, and with the fix it rejected with
 // that TypeError. An XML document with no stylesheet is not affected, because Chrome's tree viewer
-// builds an HTML document to display it.
+// builds an HTML document to display it. Upstream then guarded that read (c70a967), so such a page
+// is now walked like any other, and the walk is made to throw here by a document whose
+// querySelectorAll throws.
 //
 // The module keeps the document it was evaluated with, so the control runs first and the root is
 // then swapped for an element like that one, rather than a second document being loaded. The frame
@@ -74,8 +76,16 @@ document.documentElement.remove();
 document.appendChild(document.createElementNS("urn:example", "note"));
 
 {
+	const { outcome, value } = await settleGetAsync({});
+	check("a root with no dataset, as an XML document has, is walked", outcome, "resolved");
+	check("and has no frame", value && value.length, 0);
+}
+
+Object.assign(document, { querySelectorAll() { throw new TypeError("the walk failed"); } });
+
+{
 	const { outcome, error } = await settleGetAsync({});
-	check("a root with no dataset makes getAsync reject rather than never settle", outcome, "rejected");
+	check("a walk that throws makes getAsync reject rather than never settle", outcome, "rejected");
 	check("with the error the walk threw", error instanceof TypeError, true);
 	check("and no rejection goes unhandled", unhandledRejections.length, 0);
 }
