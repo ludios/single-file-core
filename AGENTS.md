@@ -3,13 +3,8 @@
 # Don't edit the generated sections here: change the options below or the template, then run `clank-right update .` in this repo.
 # Only the options below and the sections between "Thoughts for when there is programming involved" and "After making changes" are this project's own; every other section is overwritten.
 
-languages = []
-checks    = []
-
-[extra]
-environment = "npm is a stub on this machine; use pnpm, npx, or bun."
-code_conventions = "This repository is a fork of upstream single-file-core, which changes almost daily: where the rules above differ from the surrounding upstream code (camelCase names, sparse comments, tabs and double quotes), follow the upstream code, so that upstream changes keep merging cleanly."
-checks = "`../SingleFile` bundles this checkout, linked as `single-file-core`; when an entry point or the module layout changes, check that its `./build.sh` still builds. Install with `pnpm install --config.resolution-mode=lowest-direct --config.lockfile=false` (the tests pin happy-dom 20.14.5), then run:\n\n\tdeno run --allow-read --allow-run test/run.ts\n\tpnpm check\n\tpnpm lint"
+languages   = ["typescript"]
+conventions = "upstream"
 -->
 
 # Environment
@@ -95,6 +90,10 @@ Sometimes a program can log or assert to generate interesting observations which
 
 When there are multiple good ways to implement something, especially involving state or the definition of a type: please ask the user. User loves AskUserQuestion.
 
+# This fork
+
+This repository is a fork of upstream single-file-core, which changes almost daily: follow the surrounding upstream code's style (camelCase names, sparse comments, tabs and double quotes), so that upstream changes keep merging cleanly.
+
 # TypeScript
 
 The code outside vendor/ and the build directories is TypeScript, checked weakly (`strict` is off) and limited to erasable syntax, because nothing compiles it: Deno runs the suites from the .ts files, and ../SingleFile bundles them after removing the types with strip-types.js. That file stays JavaScript, since Node loads it from node_modules, where it strips no types; test/sfz-harness/strip-types.ts checks that its output means the same as the TypeScript for every module. So:
@@ -102,6 +101,14 @@ The code outside vendor/ and the build directories is TypeScript, checked weakly
 - A field is declared with `declare name: Type;`: a plain `name: Type;` survives stripping as a class field and changes the runtime.
 - A type-only import is `import type { ... }`.
 - The source text of some functions is written into saved pages: `getContent` in processors/compression/compression.ts, `fixInvalidNesting` in core/helper.ts, the three infobar functions in core/infobar.ts, and the functions of compression-display, compression-extract and compression-router. strip-types.js removes their annotations without a trace, but not the parentheses a cast needs, so they take no casts. test/sfz-harness/inlined-functions.ts checks that the archive functions still parse once compacted the way they are pasted.
+
+# Before committing
+
+`../SingleFile` bundles this checkout, linked as `single-file-core`; when an entry point or the module layout changes, check that its `./build.sh` still builds. Install with `pnpm install --config.resolution-mode=lowest-direct --config.lockfile=false` (the tests pin happy-dom 20.14.5), then run:
+
+	deno run --allow-read --allow-run test/run.ts
+	pnpm check
+	pnpm lint
 
 # After making changes
 
