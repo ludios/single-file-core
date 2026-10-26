@@ -126,6 +126,7 @@ function getInstance(utilOptions?: UtilOptions) {
 	utilOptions.frameFetch = utilOptions.frameFetch || utilOptions.fetch;
 	return {
 		getDoctypeString,
+		brotli: utilOptions.brotli,
 		getFilenameExtension(resourceURL: string, replacedCharacters?: string[], replacementCharacter?: string, replacementCharacters?: string[]): string {
 			let matchExtension;
 			try {

@@ -4,6 +4,7 @@
 // Types shared by core modules.
 import type * as cssTree from "../vendor/css-tree.js";
 import type { ProgressEvent, Runner } from "./index.ts";
+import type { Brotli } from "../modules/font-glyphs-minifier.ts";
 
 // A css-tree node whose block and children can be read without narrowing its type.
 export type CssNodeProbe = cssTree.CssNode & { block?: cssTree.Block | null; children?: cssTree.List<cssTree.CssNode> | null };
@@ -495,6 +496,8 @@ export interface ResourceResponse {
 export interface UtilOptions {
 	fetch?: ResourceFetch;
 	frameFetch?: ResourceFetch;
+	// for the woff2 fonts removeUnusedGlyphs subsets, where the browser's streams lack the format
+	brotli?: Brotli;
 }
 
 // How util.getContent fetches one resource and shapes its content: as bytes, or inline as text or
