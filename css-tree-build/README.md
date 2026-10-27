@@ -2,10 +2,10 @@
 
 [`../vendor/css-tree.js`](../vendor/css-tree.js) is a custom build of
 [@eslint/css-tree](https://www.npmjs.com/package/@eslint/css-tree), the ESLint
-fork of [css-tree](https://www.npmjs.com/package/css-tree), with five patches
+fork of [css-tree](https://www.npmjs.com/package/css-tree), with six patches
 applied to the npm sources. The fork is installed under the `css-tree` alias in
 `package.json`. It is maintained where upstream is not, and it parses nested
-rules that upstream 3.2.1 kept as raw text, but it still carries the five
+rules that upstream 3.2.1 kept as raw text, but it still carries the six
 defects below.
 
 `lib/tokenizer/TokenStream.js`: the token offset field is widened from 24 to
@@ -41,6 +41,14 @@ SingleFile then fetched as a relative URL and replaced with an empty
 resource. The patch stops the trim at an escaped whitespace, an odd number
 of backslashes before it, and appends in the special case instead of
 replacing. Reported upstream as https://github.com/csstree/csstree/issues/380.
+
+`lib/utils/url.js`, second patch: encoding and decoding append whole unescaped
+runs, rather than concatenating every character. A long embedded font/image URL
+otherwise creates a rope node per byte. Decoded URLs stay in the AST, and font
+processing may serialize them repeatedly, multiplying the live heap and garbage
+collection cost. CSS escapes, control characters, and hex separators retain their
+existing behavior. The optimization also covers a long safe run after an escaped
+prefix, not just entirely safe URLs.
 
 `lib/syntax/node/Block.js`: inside a style rule, an identifier followed by a
 colon starts either a declaration or a nested rule with a pseudo-class or
@@ -99,8 +107,8 @@ expects (`files`), so that a file renamed by an update fails the build too.
 2. Run `npm run build`. If the build fails because a patched file changed,
    review that patch in `build.js` against the new sources (or drop it once
    upstream has the fix: wider token offsets, the bounded balance fill, the
-   `url()` decoding, the nested rule read as a declaration, or the at-rule
-   hooks dropping the nested-rules option).
+   `url()` decoding, the per-character URL coding, the nested rule read as a
+   declaration, or the at-rule hooks dropping the nested-rules option).
 3. Commit the regenerated `../vendor/css-tree.js` and `../vendor/css-tree.d.ts`
    together with the changes in this directory.
 
