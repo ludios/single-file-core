@@ -17222,14 +17222,14 @@ function replaceAll(string: string, search: string, replacement: string): string
 
 async function getValue(valueGetter: () => any, dontReplaceSlash: boolean, replacementCharacter: string, lengthData: LengthData): Promise<string> {
 	const { maxLength, maxCharLength } = extractMaxLength(lengthData);
-	let value = (await valueGetter()) || "";
+	let value: string = (await valueGetter()) || "";
 	if (!dontReplaceSlash) {
 		value = value.replace(/\/+/g, replacementCharacter);
 	}
 	if (maxLength) {
 		value = await truncateText(value, maxLength);
 	} else if (maxCharLength) {
-		value = value.substring(0, maxCharLength);
+		value = Array.from(value).slice(0, maxCharLength).join("");
 	}
 	return value;
 }
