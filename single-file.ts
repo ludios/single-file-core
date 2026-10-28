@@ -136,6 +136,9 @@ async function getPageData(options: LegacyCaptureOptions = {}, initOptions?: Uti
 			arrayBuffer = await blob.arrayBuffer();
 		}
 		result = { ...pageData, content: Array.from(new Uint8Array(arrayBuffer)) };
+		if (options.addProof) {
+			result.hash = await helper.digest("SHA-256", new Uint8Array(arrayBuffer));
+		}
 	}
 	if (result.manifest) {
 		const content = Array.isArray(result.content) ? new Uint8Array(result.content) : result.content;
