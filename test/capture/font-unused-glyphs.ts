@@ -18,6 +18,7 @@
 /* global atob, Blob, CompressionStream, DecompressionStream */
 import { capture, html } from "./common.ts";
 import { process } from "../../modules/font-glyphs-minifier.ts";
+import type { CaptureOptions, UsedFontCharactersData } from "../../core/types.ts";
 
 // a format the compression streams of TypeScript's DOM types do not list yet
 const BROTLI_FORMAT = "brotli" as CompressionFormat;
@@ -29,8 +30,27 @@ const GLYPH_COUNT = 15;
 const CHAR_A = 65, CHAR_B = 66, CHAR_C = 67, CHAR_D = 68;
 const CHAR_RING_A = 0xC5, CHAR_RING = 0x30A, CHAR_LEFT_PAREN = 0x28, CHAR_RIGHT_PAREN = 0x29, SELECTOR_1 = 0xFE00, SELECTOR_2 = 0xFE01;
 const CHAR_E = 0x65, CHAR_DOT_BELOW = 0x323, CHAR_CIRCUMFLEX = 0x302, CHAR_DOT_E = 0x1EB9, CHAR_DOT_CIRCUMFLEX_E = 0x1EC7, CHAR_GA = 0xAC00, CHAR_KIYEOK = 0x1100, CHAR_A_JAMO = 0x1161;
-const ALL_CHARS = [[CHAR_LEFT_PAREN, CHAR_RIGHT_PAREN], [CHAR_A, CHAR_D], [CHAR_E, CHAR_E], [CHAR_RING_A, CHAR_RING_A], [CHAR_DOT_E, CHAR_DOT_E], [CHAR_DOT_CIRCUMFLEX_E, CHAR_DOT_CIRCUMFLEX_E], [CHAR_GA, CHAR_GA]];
+const ALL_CHARS: [number, number][] = [[CHAR_LEFT_PAREN, CHAR_RIGHT_PAREN], [CHAR_A, CHAR_D], [CHAR_E, CHAR_E], [CHAR_RING_A, CHAR_RING_A], [CHAR_DOT_E, CHAR_DOT_E], [CHAR_DOT_CIRCUMFLEX_E, CHAR_DOT_CIRCUMFLEX_E], [CHAR_GA, CHAR_GA]];
 const FSTYPE_NO_SUBSETTING = 0x0100;
+
+// A font read back by the checks: its tables and directory, the length of each glyph record, and
+// what the format 4 subtable of its cmap maps.
+interface FontInfo {
+	tables: Map<string, Uint8Array<ArrayBuffer>>;
+	entries: SfntEntry[];
+	glyphCount: number;
+	glyphLengths: number[];
+	cmap: Map<number, number>;
+	checksumValid: boolean;
+}
+
+// A table of an sfnt directory.
+interface SfntEntry {
+	tag: string;
+	checksum: number;
+	offset: number;
+	length: number;
+}
 
 let failed = false;
 
@@ -139,7 +159,7 @@ const woff = buildWoff(font);
 // Through a capture: the saved page carries the hollowed font, and the pass needs the drawn
 // characters of the family, so an unknown character set or the option left off keeps the font as is.
 {
-	const drawn = [["s", "normal", [[CHAR_A, CHAR_A], [CHAR_C, CHAR_C]], 0]];
+	const drawn: UsedFontCharactersData[] = [["s", "normal", [[CHAR_A, CHAR_A], [CHAR_C, CHAR_C]], 0]];
 	const info = readFont(await captureFont({ removeUnusedGlyphs: true, usedFontsCharacters: drawn }));
 	check("a captured page carries the hollowed font", JSON.stringify(outlinedGlyphs(info)), JSON.stringify([A, C, VARIANT_1, VARIANT_2]));
 	check("the option off keeps the font", sameBytes(await captureFont({ usedFontsCharacters: drawn }), font), true);
@@ -155,7 +175,7 @@ if (failed) {
 }
 console.log("OK");
 
-async function captureFont(options, fontData = font, contentType = "font/ttf") {
+async function captureFont(options: CaptureOptions, fontData = font, contentType = "font/ttf"): Promise<Uint8Array<ArrayBuffer> | null> {
 	const page = html("<p>AC</p>", `<style>@font-face{font-family:"S";src:url(${FONT_URL}) format("${contentType == "font/ttf" ? "truetype" : "woff2"}")}p{font-family:"S"}</style>`);
 	const resources = new Map([[PAGE_URL, { body: page, contentType: "text/html" }], [FONT_URL, { body: fontData, contentType }]]);
 	const content = await capture(resources, { url: PAGE_URL, content: page, removeUnusedFonts: false, usedFonts: [["s", "400", "normal", "normal", "100%"]], ...options });
@@ -163,7 +183,7 @@ async function captureFont(options, fontData = font, contentType = "font/ttf") {
 	return match ? Uint8Array.from(atob(match[1]), character => character.charCodeAt(0)) : null;
 }
 
-function glyphRecord(info, glyphId) {
+function glyphRecord(info: FontInfo, glyphId: number): Uint8Array<ArrayBuffer> {
 	const loca = info.tables.get("loca");
 	const longLoca = readUint16(info.tables.get("head"), 50) == 1;
 	const offset = longLoca ? readUint32(loca, glyphId * 4) : readUint16(loca, glyphId * 2) * 2;
@@ -171,21 +191,21 @@ function glyphRecord(info, glyphId) {
 	return info.tables.get("glyf").subarray(offset, end);
 }
 
-function check(label, actual, expected) {
+function check<T>(label: string, actual: T, expected: T): void {
 	const ok = actual === expected;
 	console.log(`${ok ? "PASS" : "FAIL"} ${label}: ${JSON.stringify(actual)}${ok ? "" : " (expected " + JSON.stringify(expected) + ")"}`);
 	failed ||= !ok;
 }
 
-function outlinedGlyphs(info) {
+function outlinedGlyphs(info: FontInfo): number[] {
 	return info.glyphLengths.map((length, glyphId) => length ? glyphId : -1).filter(glyphId => glyphId != -1);
 }
 
-function sameBytes(bytes, otherBytes) {
+function sameBytes(bytes: Uint8Array<ArrayBuffer>, otherBytes: Uint8Array<ArrayBuffer>): boolean {
 	return Boolean(bytes && otherBytes) && bytes.length == otherBytes.length && bytes.every((value, index) => value == otherBytes[index]);
 }
 
-function buildFont(fsType = 0) {
+function buildFont(fsType = 0): Uint8Array<ArrayBuffer> {
 	const triangle = simpleGlyph([[0, 0], [100, 0], [50, 100]]);
 	const polygon = simpleGlyph(Array.from({ length: 48 }, (_, index) => [(index * 37) % 1000, (index * 91) % 1000]));
 	const glyphs = [new Uint8Array(0), triangle, polygon, compositeGlyph(A), polygon, polygon, triangle, triangle, triangle, triangle, triangle, triangle, triangle, triangle, triangle];
@@ -241,7 +261,7 @@ function buildFont(fsType = 0) {
 	]));
 }
 
-function simpleGlyph(points) {
+function simpleGlyph(points: [number, number][]): Uint8Array<ArrayBuffer> {
 	const glyph = new Uint8Array(10 + 2 + 2 + points.length * 5);
 	writeUint16(glyph, 0, 1);
 	writeUint16(glyph, 6, 100);
@@ -259,7 +279,7 @@ function simpleGlyph(points) {
 	return glyph;
 }
 
-function compositeGlyph(componentGlyphId) {
+function compositeGlyph(componentGlyphId: number): Uint8Array<ArrayBuffer> {
 	const glyph = new Uint8Array(18);
 	writeUint16(glyph, 0, 0xFFFF);
 	writeUint16(glyph, 6, 100);
@@ -271,7 +291,7 @@ function compositeGlyph(componentGlyphId) {
 
 // A format 4 subtable of delta-mapped segments, and a format 14 subtable giving A two variation
 // selectors, each with its own glyph.
-function buildCmap() {
+function buildCmap(): Uint8Array<ArrayBuffer> {
 	const segments = [[CHAR_LEFT_PAREN, CHAR_RIGHT_PAREN, LEFT_PAREN], [CHAR_A, CHAR_D, A], [CHAR_E, CHAR_E, E], [CHAR_RING_A, CHAR_RING_A, RING_A], [CHAR_DOT_E, CHAR_DOT_E, DOT_E], [CHAR_DOT_CIRCUMFLEX_E, CHAR_DOT_CIRCUMFLEX_E, DOT_CIRCUMFLEX_E], [CHAR_GA, CHAR_GA, GA], [0xFFFF, 0xFFFF, 0]];
 	const segmentCount = segments.length;
 	const subtable = new Uint8Array(16 + segmentCount * 8);
@@ -315,7 +335,7 @@ function buildCmap() {
 
 // header, then ScriptList (DFLT, default LangSys with feature 0), FeatureList (liga, lookup 0),
 // LookupList (one ligature lookup whose coverage is A and whose only ligature is A B -> LIGATURE)
-function buildGsub() {
+function buildGsub(): Uint8Array<ArrayBuffer> {
 	const gsub = new Uint8Array(80);
 	writeUint16(gsub, 0, 1);
 	writeUint16(gsub, 4, 10);
@@ -380,7 +400,7 @@ function buildSfnt(tables: Map<string, Uint8Array<ArrayBuffer>>): Uint8Array<Arr
 	return data;
 }
 
-function buildWoff(sfnt) {
+function buildWoff(sfnt: Uint8Array<ArrayBuffer>): Uint8Array<ArrayBuffer> {
 	const { tables, entries } = readFont(sfnt);
 	let offset = 44 + entries.length * 20;
 	const data = new Uint8Array(offset + entries.reduce((length, entry) => length + ((entry.length + 3) & ~3), 0));
@@ -404,7 +424,7 @@ function buildWoff(sfnt) {
 
 // The tables are stored with the null transform (version 3 for glyf and loca), or with the hmtx
 // transform that drops the side bearings when every one equals its glyph's xMin, which holds here.
-async function buildWoff2(sfnt, transformHmtx = false) {
+async function buildWoff2(sfnt: Uint8Array<ArrayBuffer>, transformHmtx = false): Promise<Uint8Array<ArrayBuffer>> {
 	const KNOWN_TAGS = ["cmap", "head", "hhea", "hmtx", "maxp", "name", "OS/2", "post", "cvt ", "fpgm", "glyf", "loca"];
 	const { tables, entries } = readFont(sfnt);
 	const directory = [];
@@ -444,7 +464,7 @@ async function buildWoff2(sfnt, transformHmtx = false) {
 	data.set(compressed, 48 + directory.length);
 	return data;
 
-	function base128(value) {
+	function base128(value: number): number[] {
 		const bytes = [];
 		do {
 			bytes.unshift(value & 0x7F);
@@ -456,7 +476,7 @@ async function buildWoff2(sfnt, transformHmtx = false) {
 
 // A reader of the format written from the spec: the directory, the Brotli block and, for a glyf
 // table stored with transform 0, the glyph records rebuilt from the seven streams.
-async function unpackWoff2(data) {
+async function unpackWoff2(data: Uint8Array<ArrayBuffer>): Promise<Uint8Array<ArrayBuffer>> {
 	const KNOWN_TAGS = ["cmap", "head", "hhea", "hmtx", "maxp", "name", "OS/2", "post", "cvt ", "fpgm", "glyf", "loca", "prep", "CFF ", "VORG", "EBDT", "EBLC", "gasp", "hdmx", "kern", "LTSH", "PCLT", "VDMX", "vhea", "vmtx", "BASE", "GDEF", "GPOS", "GSUB"];
 	const tableCount = readUint16(data, 12);
 	const compressedLength = readUint32(data, 20);
@@ -495,7 +515,7 @@ async function unpackWoff2(data) {
 	});
 	return buildSfnt(tables);
 
-	function base128() {
+	function base128(): number {
 		let value = 0;
 		let byte;
 		do {
@@ -505,7 +525,7 @@ async function unpackWoff2(data) {
 		return value;
 	}
 
-	function decodeGlyf(table) {
+	function decodeGlyf(table: Uint8Array<ArrayBuffer>): { glyf: Uint8Array<ArrayBuffer>, loca: Uint8Array<ArrayBuffer> } {
 		const glyphCount = readUint16(table, 4);
 		const sizes = [0, 1, 2, 3, 4, 5, 6].map(index => readUint32(table, 8 + index * 4));
 		const streams = [];
@@ -584,7 +604,7 @@ async function unpackWoff2(data) {
 		records.forEach((record, glyphId) => glyf.set(record, readUint32(loca, glyphId * 4)));
 		return { glyf, loca };
 
-		function read255(stream = glyphStream, name = "glyph") {
+		function read255(stream = glyphStream, name: keyof typeof cursor = "glyph"): number {
 			const code = stream[cursor[name]++];
 			if (code == 253) {
 				const value = readUint16(stream, cursor[name]);
@@ -594,8 +614,8 @@ async function unpackWoff2(data) {
 			return code == 255 ? stream[cursor[name]++] + 253 : code == 254 ? stream[cursor[name]++] + 506 : code;
 		}
 
-		function triplet(flag) {
-			const sign = (bit, value) => bit & 1 ? value : -value;
+		function triplet(flag: number): [number, number] {
+			const sign = (bit: number, value: number): number => bit & 1 ? value : -value;
 			const byte = () => glyphStream[cursor.glyph++];
 			if (flag < 10) {
 				return [0, sign(flag, ((flag & 14) << 7) + byte())];
@@ -618,7 +638,7 @@ async function unpackWoff2(data) {
 	}
 }
 
-async function unpackWoff(data) {
+async function unpackWoff(data: Uint8Array<ArrayBuffer>): Promise<Uint8Array<ArrayBuffer>> {
 	const tableCount = readUint16(data, 12);
 	const tables = new Map();
 	for (let index = 0; index < tableCount; index++) {
@@ -635,7 +655,7 @@ async function unpackWoff(data) {
 	return buildSfnt(tables);
 }
 
-function readFont(data) {
+function readFont(data: Uint8Array<ArrayBuffer>): FontInfo {
 	const tableCount = readUint16(data, 4);
 	const tables = new Map();
 	const entries = [];
@@ -655,7 +675,7 @@ function readFont(data) {
 	return { tables, entries, glyphCount, glyphLengths, cmap: readCmap(tables.get("cmap")), checksumValid: checksum(data) == 0xB1B0AFBA };
 }
 
-function readCmap(cmap) {
+function readCmap(cmap: Uint8Array<ArrayBuffer>): Map<number, number> {
 	const mapping = new Map();
 	const offset = readUint32(cmap, 8);
 	const segmentCount = readUint16(cmap, offset + 6) / 2;
@@ -675,7 +695,7 @@ function readCmap(cmap) {
 	return mapping;
 }
 
-function checksum(data) {
+function checksum(data: Uint8Array<ArrayBuffer>): number {
 	let sum = 0;
 	for (let offset = 0; offset < data.length; offset += 4) {
 		let value = 0;
@@ -687,29 +707,29 @@ function checksum(data) {
 	return sum;
 }
 
-function tag(data, offset) {
+function tag(data: Uint8Array<ArrayBuffer>, offset: number): string {
 	return String.fromCharCode(data[offset], data[offset + 1], data[offset + 2], data[offset + 3]);
 }
 
-function readUint16(data, offset) {
+function readUint16(data: Uint8Array<ArrayBuffer>, offset: number): number {
 	return (data[offset] << 8) | data[offset + 1];
 }
 
-function readInt16(data, offset) {
+function readInt16(data: Uint8Array<ArrayBuffer>, offset: number): number {
 	const value = readUint16(data, offset);
 	return value & 0x8000 ? value - 0x10000 : value;
 }
 
-function readUint32(data, offset) {
+function readUint32(data: Uint8Array<ArrayBuffer>, offset: number): number {
 	return ((data[offset] << 24) | (data[offset + 1] << 16) | (data[offset + 2] << 8) | data[offset + 3]) >>> 0;
 }
 
-function writeUint16(data, offset, value) {
+function writeUint16(data: Uint8Array<ArrayBuffer>, offset: number, value: number): void {
 	data[offset] = (value >>> 8) & 0xFF;
 	data[offset + 1] = value & 0xFF;
 }
 
-function writeUint32(data, offset, value) {
+function writeUint32(data: Uint8Array<ArrayBuffer>, offset: number, value: number): void {
 	data[offset] = (value >>> 24) & 0xFF;
 	data[offset + 1] = (value >>> 16) & 0xFF;
 	data[offset + 2] = (value >>> 8) & 0xFF;
