@@ -17283,7 +17283,8 @@ function decode(value: string): string {
 }
 
 function decodeEntities(value: string): string {
-	if (!value || !REGEXP_ENTITY.test(value)) {
+	// search(), since test() would leave the lastIndex of the global expression where it matched
+	if (!value || value.search(REGEXP_ENTITY) == -1) {
 		return value;
 	}
 	if (globalThis.DOMParser) {

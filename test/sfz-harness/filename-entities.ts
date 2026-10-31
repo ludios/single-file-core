@@ -1,9 +1,11 @@
+// Model-output: Claude Opus 5.5
 // #2036: a site that escapes its title twice ships "&amp;" as text, and the browser decodes it only
 // once, so the filename got "&amp;" and "&#8217;" verbatim. The page-text variables now decode the
 // HTML character references a second time; the URL, bookmark and option variables are left alone,
 // an ampersand there is structural. Decoding a clean title changes nothing.
 
 import "./bare-globals.ts";
+import { Window } from "npm:happy-dom@20.14.5";
 import type { PageInfo } from "../../core/types.ts";
 const { formatFilename } = await import("../../modules/template-formatter.ts");
 
@@ -40,6 +42,12 @@ check("a clean title is unchanged", await format("{page-title}.{filename-extensi
 check("url-pathname keeps its ampersands", await format("{url-pathname}.{filename-extension}"), "a&amp;b");
 check("url-search keeps its ampersands", await format("{url-search}.{filename-extension}"), "q=x&amp;y");
 check("an empty value stays empty", await format("%if-empty<{page-heading}|fallback>.{filename-extension}", { heading: "" }), "fallback");
+
+// A browser decodes with its DOMParser, which needs no table and no replace(). The test before it,
+// on a global expression, left its lastIndex past the references of the first variable, so in a
+// template naming two, the second was searched from there and kept its references.
+Object.assign(globalThis, { DOMParser: new Window().DOMParser });
+check("with a DOMParser, every variable of a template is decoded", await format("{page-author} {page-creator}.{filename-extension}"), "A & B C & D");
 
 if (failed) {
 	console.log("FAILED");
