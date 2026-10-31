@@ -89,8 +89,9 @@ const SELECTOR_SUPPORTS_PREFIX = "selector(";
 const SELECTOR_SUPPORTS_SUFFIX = ")";
 const VENDOR_PREFIX = "-";
 const CUSTOM_PROPERTY_PREFIX = "--";
-// a custom property name in a value or a prelude, up to what ends a CSS identifier or a var() argument
-const CUSTOM_PROPERTY_NAME_TEST = /--[^\s,;:(){}'"!*+/\\]+/g;
+// a custom property name in a value or a prelude, up to what ends a CSS identifier or a var() argument;
+// an escape, a hex code and the whitespace that may end it or any other character, is part of the name
+const CUSTOM_PROPERTY_NAME_TEST = /--(?:[^\s,;:(){}'"!*+/\\]|\\(?:[0-9a-fA-F]{1,6}[ \t\n\r\f]?|[^\n\r\f0-9a-fA-F]))+/g;
 const LAYER_NAME_SEPARATOR = ".";
 const LAYER_NAME_KEY_SEPARATOR = "\u0000";
 const CONTEXT_KEY_SEPARATOR = "|";

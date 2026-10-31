@@ -55,6 +55,19 @@ let failed = false;
 	check("the unused icon is kept with the pass off", content.includes("--icon-unused"), true);
 }
 
+// A name may be written with escapes, in its declaration or where it is read: what counts is the name
+// they stand for, so an escape is part of the name it is in. The pass read a name up to its first
+// backslash, and removed the declaration of every escaped name.
+{
+	const NAMES = [["--a\\:b", "--a\\:b"], ["--a\\.5", "--a\\.5"], ["--\\31 x", "--\\31 x"], ["--caf\\e9", "--café"], ["--thé", "--th\\e9"]];
+	const style = "<style>:root { " + NAMES.map(([declared], index) => declared + ": " + index + "px;").join(" ") + " --unused\\:x: 0 }" +
+		NAMES.map(([, read], index) => ".n" + index + " { width: var(" + read + ") }").join("") + "</style>";
+	const page = html(style + NAMES.map((_name, index) => "<div class=\"n" + index + "\"></div>").join(""));
+	const content = await capture({ [PAGE_URL]: { body: page } }, { url: PAGE_URL, content: page, removeUnusedStyles: true });
+	NAMES.forEach(([declared, read], index) => check(`the declaration of ${declared} read as ${read} is kept`, content.includes(declared + ":" + index + "px"), true));
+	check("an escaped name nothing reads is removed", content.includes("--unused"), false);
+}
+
 if (failed) {
 	console.log("FAILED");
 	Deno.exit(1);
