@@ -518,6 +518,11 @@ class BatchRequest<TContent extends string | Uint8Array<ArrayBuffer> = string | 
 				const currentIndexResource = indexResource;
 				indexResource = indexResource + 1;
 				const release = await acquireHostSlot(hostSlots, resourceURL, maxParallelRequests);
+				// a request whose slot came after the capture was cancelled is not sent
+				if (this.cancelled) {
+					release();
+					return;
+				}
 				let content;
 				try {
 					content = await util.getContent(resourceURL, {

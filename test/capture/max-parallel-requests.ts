@@ -1,5 +1,5 @@
 // Model-output: Claude Opus 5.5
-import { capture, html } from "./common.ts";
+import { capture, createProcessor, html } from "./common.ts";
 import type { TestResource } from "./common.ts";
 import type { CaptureOptions } from "../../core/types.ts";
 
@@ -36,6 +36,24 @@ let failed = false;
 	const { starts, content } = await captureImages({ maxParallelRequestsPerHost: 0 });
 	check("every request of a host leaves together with the cap off", spread(starts.first) < SLACK, true);
 	check("every image is embedded with the cap off", count(content, "data:image/png;base64"), IMAGES_PER_HOST * 2);
+}
+
+// A capture cancelled while requests wait for a slot sends none of them, so only the six that held the
+// slots may have gone out.
+{
+	globalThis.addEventListener("unhandledrejection", event => event.preventDefault());
+	const resources: Record<string, TestResource> = {};
+	let page = "<h1>Images</h1>", requests = 0;
+	let processor: ReturnType<typeof createProcessor>;
+	for (let index = 0; index < IMAGES_PER_HOST; index++) {
+		const url = FIRST_HOST + "image-" + index + ".png";
+		resources[url] = { body: IMAGE, contentType: "image/png", delay: DELAY, onRequest: () => requests++ == 0 && processor.cancel() };
+		page += "<img src=\"" + url + "\">";
+	}
+	processor = createProcessor(resources, { url: PAGE_URL, content: html(page) });
+	await processor.run().catch(() => { });
+	await new Promise(resolve => setTimeout(resolve, DELAY * 3));
+	check("a cancelled capture sends no request still waiting for a slot", requests <= 6, true);
 }
 
 if (failed) {
