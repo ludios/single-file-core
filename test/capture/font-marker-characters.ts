@@ -23,6 +23,7 @@ const win = globalThis as Window & typeof globalThis;
 check("decimal marker reports the digits", chars(marker({ "list-style-type": "decimal" })).includes("0123456789"), true);
 check("lower-roman marker reports the roman letters", chars(marker({ "list-style-type": "lower-roman" })).includes("ivxlcdm"), true);
 check("upper-alpha marker reports the upper-case alphabet", chars(marker({ "list-style-type": "upper-alpha" })).includes("ABCDEFGHIJKLMNOPQRSTUVWXYZ"), true);
+check("a roman marker reports the decimal it falls back to and a minus sign", ["0", "9", "-"].every(character => chars(marker({ "list-style-type": "upper-roman" })).includes(character)), true);
 check("disc marker reports no character and is not unknown", marker({ "list-style-type": "disc" }), { characters: "" });
 check("square marker reports no character", chars(marker({ "list-style-type": "square" })), "");
 check("none marker reports no character", chars(marker({ "list-style-type": "none" })), "");

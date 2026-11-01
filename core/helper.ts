@@ -141,6 +141,8 @@ const COUNTER_STYLE_CHARACTERS = {
 };
 const REGEXP_INFINITE_FEATURE_VALUE = /(\(\s*[a-z-]+\s*(?::|<=?|>=?|=)\s*)(-?)infinity\s*\*\s*1([a-z%]+)/gi;
 const MAX_FINITE_FEATURE_VALUE = "3.40282e38";
+// what a counter style falls back to outside its range, decimal, and the sign of a negative value
+const COUNTER_FALLBACK_CHARACTERS = "0123456789-";
 // the bullets of a password field: Chrome and Safari draw the first, Firefox the second
 const PASSWORD_MASK_CHARACTERS = "•●";
 const FULL_WIDTH_OFFSET = 0xFEE0;
@@ -1236,7 +1238,7 @@ function getMarkerCharacters(markerStyle: CSSStyleDeclaration, computedStyle: CS
 	const listStyleType = computedStyle ? computedStyle.getPropertyValue("list-style-type").trim() : "";
 	if (Object.prototype.hasOwnProperty.call(COUNTER_STYLE_CHARACTERS, listStyleType)) {
 		const characters = COUNTER_STYLE_CHARACTERS[listStyleType];
-		return transformCharacters({ characters: characters ? characters + MARKER_SUFFIX : "" }, markerStyle || computedStyle, element);
+		return transformCharacters({ characters: characters ? characters + COUNTER_FALLBACK_CHARACTERS + MARKER_SUFFIX : "" }, markerStyle || computedStyle, element);
 	}
 	REGEXP_QUOTED_STRING.lastIndex = 0;
 	const match = REGEXP_QUOTED_STRING.exec(listStyleType);
