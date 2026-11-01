@@ -17296,13 +17296,19 @@ function decodeEntities(value: string): string {
 	}
 	return value.replace(REGEXP_ENTITY, (match, name) => {
 		if (name.startsWith("#x") || name.startsWith("#X")) {
-			return String.fromCodePoint(parseInt(name.substring(2), 16));
+			return getReferencedCharacter(parseInt(name.substring(2), 16));
 		} else if (name.startsWith("#")) {
-			return String.fromCodePoint(parseInt(name.substring(1), 10));
+			return getReferencedCharacter(parseInt(name.substring(1), 10));
 		} else {
 			return Object.hasOwn(NAMED_ENTITIES, name) ? NAMED_ENTITIES[name] : match;
 		}
 	});
+}
+
+// the character of a numeric reference, U+FFFD for zero, a surrogate or no character, as the HTML
+// parser reads it
+function getReferencedCharacter(codePoint: number): string {
+	return codePoint > 0 && codePoint <= 0x10FFFF && (codePoint < 0xD800 || codePoint > 0xDFFF) ? String.fromCodePoint(codePoint) : "\uFFFD";
 }
 
 function getLastSegment(url: URL, replacementCharacter: string): string {

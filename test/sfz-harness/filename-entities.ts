@@ -43,6 +43,10 @@ check("url-pathname keeps its ampersands", await format("{url-pathname}.{filenam
 check("url-search keeps its ampersands", await format("{url-search}.{filename-extension}"), "q=x&amp;y");
 check("an empty value stays empty", await format("%if-empty<{page-heading}|fallback>.{filename-extension}", { heading: "" }), "fallback");
 
+// A reference to no character, a surrogate or zero is U+FFFD, as the HTML parser reads it; the code
+// point went to String.fromCodePoint as it was, which threw for the first, and the filename with it.
+check("a reference to no character is U+FFFD", await format("{page-author}.{filename-extension}", { author: "a&#x110000;b&#99999999999;c&#xD800;d&#0;e" }), "a\uFFFDb\uFFFDc\uFFFDd\uFFFDe");
+
 // A browser decodes with its DOMParser, which needs no table and no replace(). The test before it,
 // on a global expression, left its lastIndex past the references of the first variable, so in a
 // template naming two, the second was searched from there and kept its references.
