@@ -141,6 +141,8 @@ const COUNTER_STYLE_CHARACTERS = {
 };
 const REGEXP_INFINITE_FEATURE_VALUE = /(\(\s*[a-z-]+\s*(?::|<=?|>=?|=)\s*)(-?)infinity\s*\*\s*1([a-z%]+)/gi;
 const MAX_FINITE_FEATURE_VALUE = "3.40282e38";
+// the bullets of a password field: Chrome and Safari draw the first, Firefox the second
+const PASSWORD_MASK_CHARACTERS = "•●";
 const FULL_WIDTH_OFFSET = 0xFEE0;
 const FULL_WIDTH_SPACE = "　";
 const SINGLE_FILE_UI_ELEMENT_CLASS = "single-file-ui-element";
@@ -1205,7 +1207,9 @@ function getElementCharacters(win: Window & typeof globalThis, element: Element,
 	let characters = "";
 	const tagName = element.tagName && element.tagName.toUpperCase();
 	if (tagName == "INPUT" || tagName == "TEXTAREA" || tagName == "BUTTON") {
-		characters += ((element as HTMLInputElement).value || "") + (element.getAttribute("placeholder") || "");
+		// a password is drawn as bullets, the characters its font needs, and kept out of the saved page
+		const value = (element as HTMLInputElement).type == "password" ? PASSWORD_MASK_CHARACTERS : (element as HTMLInputElement).value || "";
+		characters += value + (element.getAttribute("placeholder") || "");
 	}
 	if (element.childNodes) {
 		Array.from(element.childNodes).forEach(node => {

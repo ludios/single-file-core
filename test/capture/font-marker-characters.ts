@@ -13,7 +13,7 @@ type DrawnCharacters = ReturnType<typeof helper.getElementCharacters>;
 
 let failed = false;
 
-const doc = new globalThis.DOMParser().parseFromString("<html lang=\"en\"><body><p id=\"p\">élan</p><div lang=\"tr\"><p id=\"tr\">i</p></div></body></html>", "text/html");
+const doc = new globalThis.DOMParser().parseFromString("<html lang=\"en\"><body><p id=\"p\">élan</p><div lang=\"tr\"><p id=\"tr\">i</p></div><input id=\"password\" type=\"password\" value=\"hunter2\"></body></html>", "text/html");
 const paragraph = doc.getElementById("p");
 const turkish = doc.getElementById("tr");
 // the functions read nothing of the window when the computed style is given
@@ -46,6 +46,12 @@ check("a transform that cannot be enumerated is unknown", elementCharacters({ "t
 check("control: no transform reports the text as is", elementCharacters({ "text-transform": "none" }), { characters: "élan" });
 check("a pseudo-element content is transformed too", chars(helper.getPseudoElementCharacters(style({ content: "\"é\"", "text-transform": "uppercase" }), paragraph)).includes("É"), true);
 check("a marker is transformed too", chars(marker({ "list-style-type": "lower-alpha" }, { content: "normal", "text-transform": "uppercase" })).includes("A"), true);
+
+// A password field draws bullets, which its font needs, and its value is no business of the saved page:
+// removeUnusedGlyphs kept the glyphs of its characters, which told them apart in the subset font.
+const passwordCharacters = chars(helper.getElementCharacters(win, doc.getElementById("password"), style({ "text-transform": "none" })));
+check("a password field reports no character of its value", Array.from("hunter2").some(character => passwordCharacters.includes(character)), false);
+check("but its bullets", passwordCharacters.includes("•") && passwordCharacters.includes("●"), true);
 
 if (failed) {
 	console.log("FAILED");
