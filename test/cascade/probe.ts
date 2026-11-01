@@ -1,4 +1,5 @@
 // Model-output: Claude Fable 5.1
+// Model-output: Claude Opus 5.5
 // The script that measures a page: run inside the browser, in the page before it is saved and in the
 // saved page once reopened, and the two measurements are compared outside. It records, for every
 // element that renders, a hash of its whole computed style and of the computed styles of its

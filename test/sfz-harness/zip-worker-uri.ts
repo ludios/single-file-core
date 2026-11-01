@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 // Inside an extension, the zip worker was loaded from a path hard-coded in two places,
 // `/lib/single-file-z-worker.js`, so another extension embedding core had to ship the worker at that
 // exact path or every archive silently fell back to the main thread once the worker startup timed

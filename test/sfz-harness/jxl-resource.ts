@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 // The sniffer in core/util.js has recognized JPEG XL for a while, both the ISOBMFF container and
 // the bare codestream, but nothing downstream knew the type: CONTENT_TYPE_EXTENSIONS had no entry
 // for image/jxl, so a JXL served from a URL without an extension — every image CDN — was written

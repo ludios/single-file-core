@@ -1,3 +1,4 @@
+// Model-output: Claude Opus 5.5
 // Embedded resource URLs are often much larger than the rest of a stylesheet.
 // Keep their bytes intact through parsing/generation, including safe runs after
 // escaped characters: optimizing only entirely safe strings misses that case.
