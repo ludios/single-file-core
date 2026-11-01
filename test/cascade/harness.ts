@@ -48,7 +48,10 @@ const DEFAULT_OPTIONS = {
 	maxResourceSizeEnabled: false,
 	compressContent: false,
 	saveOriginalURLs: false,
-	resolveFragmentIdentifierURLs: false
+	resolveFragmentIdentifierURLs: false,
+	// unlike the extension, which prunes them: a custom property nothing reads in CSS can be what a
+	// test reads, as WPT's result markers are, so the strict runs keep and compare every one
+	keepUnusedCustomProperties: true
 };
 
 const PROBE_SCRIPT = "(" + installCascadeProbe.toString() + ")()";
@@ -56,8 +59,11 @@ const PROBE_SCRIPT = "(" + installCascadeProbe.toString() + ")()";
 // the passes that rewrite the page, each an option a round trip can be rerun without
 const BLAMABLE_PASSES = ["removeUnusedStyles", "compressHTML", "removeHiddenElements", "removeUnusedFonts", "removeAlternativeFonts", "removeAlternativeMedias", "removeAlternativeImages"];
 
-// the defaults with every one of these passes on, those the extension leaves off included
-const ALL_PASSES_OPTIONS = { ...DEFAULT_OPTIONS, ...Object.fromEntries(BLAMABLE_PASSES.map(pass => [pass, true])) };
+// the defaults with every one of these passes on, those the extension leaves off included, and the
+// unused custom properties pruned as the extension does. A custom property is then compared through
+// what reads it alone: a pruned one is gone, or takes the value it inherits, and one something reads
+// changes the property that reads it
+const ALL_PASSES_OPTIONS = { ...DEFAULT_OPTIONS, ...Object.fromEntries(BLAMABLE_PASSES.map(pass => [pass, true])), keepUnusedCustomProperties: false };
 
 // a difference that is a consequence of another is listed after it
 const KIND_ORDER = { removed: 0, added: 1, style: 2, rect: 3 };
@@ -132,8 +138,9 @@ async function compareProperties(id: string, pseudo: string, pair: TabPair): Pro
 }
 
 // The differences between the two measurements: elements that rendered and are gone, elements that
-// appeared, styles that changed, boxes that moved.
-async function compare(before: Entry[], after: Entry[], pair: TabPair): Promise<Difference[]> {
+// appeared, styles that changed, boxes that moved, leaving out the custom properties when the unused
+// ones were pruned.
+async function compare(before: Entry[], after: Entry[], pair: TabPair, customPropertiesPruned: boolean): Promise<Difference[]> {
 	const differences: Difference[] = [];
 	const afterById = new Map(after.map(entry => [entry.id, entry]));
 	const beforeIds = new Set(before.map(entry => entry.id));
@@ -161,7 +168,11 @@ async function compare(before: Entry[], after: Entry[], pair: TabPair): Promise<
 			if (entry.styles[pseudo] !== other.styles[pseudo]) {
 				const difference: Difference = { element: label, kind: "style", pseudo, before: entry.styles[pseudo], after: other.styles[pseudo] };
 				if (entry.styles[pseudo] && other.styles[pseudo]) {
-					difference.properties = await compareProperties(entry.id, pseudo, pair);
+					const properties = await compareProperties(entry.id, pseudo, pair);
+					difference.properties = customPropertiesPruned ? properties.filter(property => !property.name.startsWith("--")) : properties;
+					if (properties.length && !difference.properties.length) {
+						continue;
+					}
 				}
 				differences.push(difference);
 			}
@@ -309,7 +320,7 @@ class Harness {
 			served.push(savedURL);
 			await pair.viewer.navigate(savedURL);
 			const after: Entry[] = await pair.viewer.evaluate("__cascade.snapshot(false)");
-			const differences = await compare(before, after, pair);
+			const differences = await compare(before, after, pair, options.removeUnusedStyles && !options.keepUnusedCustomProperties);
 			const result: RoundTripResult = { differences };
 			if (differences.length && keepPages) {
 				result.artifacts = await writeArtifacts(fixture, savedPage, pair.capturer);

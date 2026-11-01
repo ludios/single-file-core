@@ -55,6 +55,15 @@ let failed = false;
 	check("the unused icon is kept with the pass off", content.includes("--icon-unused"), true);
 }
 
+// keepUnusedCustomProperties, which the strict runs of the cascade harness set, keeps the pass from
+// pruning anything.
+{
+	const { requests, content } = await captureIcons({ removeUnusedStyles: true, keepUnusedCustomProperties: true });
+	check("with keepUnusedCustomProperties, an icon nothing reads is fetched", requests.unused, 1);
+	check("and kept", content.includes("--icon-unused"), true);
+	check("while the rule reading the gone icon is still removed", content.includes(".gone"), false);
+}
+
 // A paint worklet reads the custom properties its inputProperties name, from the computed style, and
 // no stylesheet needs to name them anywhere else: on a page whose worklets are recorded, the custom
 // properties are left alone.

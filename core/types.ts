@@ -443,6 +443,9 @@ export interface CaptureContext extends Partial<Omit<DocData, "markedElements" |
 	profileName?: string;
 	keepFilename?: boolean;
 	infobarContent?: string;
+	// no setting of the extension's: removeUnusedStyles then keeps the custom properties nothing reads,
+	// which the strict runs of the cascade harness compare like any other property
+	keepUnusedCustomProperties?: boolean;
 	// set by the core
 	windowId?: string;
 	baseURI?: string;
