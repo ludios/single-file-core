@@ -123,9 +123,21 @@ The lint pass marked these with `void` to satisfy no-floating-promises, which ch
 - [ ] **clank-right.** Neither this repository nor ../SingleFile is in `~/.config/clank-right/projects.txt`, so template updates don't reach their AGENTS.md.
 - [ ] **Review logs.** The review logs in ai-code-reviews/ (here and in ../SingleFile) are not committed.
 
+## From the upstream merge of 31 October 2026
+
+- [ ] **An escaped leading hyphen hides a read custom property.** The pruning of unread custom properties (`removeUnusedCustomProperties` in modules/css-rules-minifier.ts, from upstream 9e135fc) finds a name by its literal `--`, so `p{--x:green;color:var(\2d -x,red)}` loses `--x` and turns red. Found by Astra; rare enough that the scan was left as it is.
+- [ ] **Pruned custom properties and kept scripts.** With `blockScripts` off, a script of the saved page that reads `getComputedStyle(…).getPropertyValue("--x")` finds nothing for a pruned property. The unused-styles pass already removes rules a script may rely on, so it is the same contract; Astra suggested skipping the pruning when scripts are kept.
+- [ ] **SingleFile: the background fetch ignores the cache mode.** `onRequest` in ../SingleFile/src/lib/single-file/fetch/bg/fetch.js passes only the referrer and the headers to its XMLHttpRequest, so the `cache: "reload"` retry of a server error (upstream dbce072) does not reach the network on that path; upstream's f67b29d6 only sends the field.
+- [ ] **SingleFile: removeUnusedGlyphs without drawn characters.** The selected-frame save (src/core/content/content.js) and the autosave options (src/core/bg/autosave.js) pass `usedFonts` but not `usedFontsCharacters`, so the option does nothing there, safely.
+- [ ] **SingleFile: the proof of an uncompressed page.** `pageData.hash` is computed before `downloadPage` prepends the BOM, so the anchored hash matches no saved file with a BOM, and the editor's multi-page archives get no proof. Upstream's #2028 fixed the compressed pages only.
+- [ ] **Worth reporting upstream.** The escaped names (249fcfe) and the identifier code points (91c07aa) of the pruning scan, its skip for paint worklets (bf5ab46), `removeUnusedGlyphs` in `FRAME_OPTION_NAMES` (ca6f876), the `lastIndex` that `decodeEntities` leaves on a global expression (25fa27e), and, in SingleFile, the proof of a cancelled compressed save (6c147fe2).
+
 ## When merging upstream
 
 - [ ] **Convert new upstream files.** A new upstream `.js` file under core/, modules/, processors/ or test/ has to be converted to `.ts`. The test runner fails on `.js` files in the suite directories, and imports of it need the `.ts` extension.
 - [ ] **Import conflicts.** Upstream changes to import blocks conflict with the `.ts` specifiers.
 - [ ] **New `/* global */` comments.** A new `/* global */` comment upstream needs a matching per-file `globals` entry in .oxlintrc.json, since oxlint doesn't read those comments and `no-undef` will flag the global.
 - [ ] **Stats lines.** The fix to the fonts minifier's stats (`stats.rules.processed`) changes lines upstream may still edit.
+- [ ] **Frame options.** An option read by `preProcessDoc` or after it in core/helper.ts has to be in `FRAME_OPTION_NAMES` (processors/frame-tree/content/content-frame-tree.ts), or frames of another origin never get it; test/sfz-harness/frame-option-names.ts fails until it is there.
+- [ ] **The custom-property pruning gate.** `process` in modules/css-rules-minifier.ts calls `removeUnusedCustomProperties` unless `keepUnusedCustomProperties` is passed, which the cascade harness's strict runs and pages with paint worklets set; an upstream edit of that call conflicts with the gate.
+- [ ] **SingleFile's companion commits.** A core change upstream often needs one in ../SingleFile, on upstream's `main` (its `master` stopped in October 2026): the frame options of 60f9dac need the relay of 3304a998, without which every frame of another origin is saved empty.
