@@ -1,5 +1,6 @@
 // Model-output: Claude Opus 5.5
-import { capture, html } from "./common.ts";
+import { createWindow } from "./dom.ts";
+import { capture, html, helper } from "./common.ts";
 
 const PAGE_URL = "https://example.com/page.html";
 const VIDEO_URL = "https://example.com/video.mp4";
@@ -40,6 +41,25 @@ let failed = false;
 	});
 	check("the link of an inline video stays inline", /<a [^>]*display:\s*block/.test(content), false);
 	check("a zero offset gives 8px margins", /<a [^>]*margin:\s*8px 0px 0px 8px\s*!important/.test(content), true);
+}
+
+// The offset is measured in the live page with a probe inserted before the video, and two layouts:
+// only when videos are blocked, which is when the link is written.
+{
+	const { window, document } = createWindow(PAGE_URL);
+	document.body.innerHTML = "<video src=\"video.mp4\"></video>";
+	const video = document.querySelector("video");
+	Object.defineProperty(video, "currentSrc", { value: VIDEO_URL });
+	let probes = 0;
+	const insertAdjacentElement = video.insertAdjacentElement.bind(video);
+	video.insertAdjacentElement = (position: InsertPosition, element: Element) => {
+		probes++;
+		return insertAdjacentElement(position, element);
+	};
+	helper.preProcessDoc(document, window, {});
+	check("the page of a video kept is not probed", probes, 0);
+	helper.preProcessDoc(document, window, { blockVideos: true });
+	check("that of a blocked video is", probes, 1);
 }
 
 if (failed) {

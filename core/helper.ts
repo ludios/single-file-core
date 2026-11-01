@@ -1108,7 +1108,8 @@ function getResourcesInfo(win: Window, doc: Document, element: Element, options:
 			const blockLevel = Boolean(computedStyle) && BLOCK_LEVEL_DISPLAY_VALUES.includes(computedStyle.getPropertyValue("display"));
 			data.videos.push({
 				blockLevel,
-				linkOffset: getVideoLinkOffset(doc, videoElement, blockLevel),
+				// measured in the live page, which only a blocked video needs
+				linkOffset: options.blockVideos ? getVideoLinkOffset(doc, videoElement, blockLevel) : undefined,
 				src,
 				size: {
 					pxWidth: videoElement.clientWidth,

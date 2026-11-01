@@ -201,8 +201,9 @@ export interface KeptImage {
 // Video state used to generate a poster of the current frame.
 export interface VideoInfo {
 	blockLevel: boolean;
-	// how far the video is from where a link inserted before it, positioned absolutely, would be
-	linkOffset: { top: number; left: number };
+	// how far the video is from where a link inserted before it, positioned absolutely, would be,
+	// with blockVideos
+	linkOffset?: { top: number; left: number };
 	src: string;
 	size: { pxWidth: number; pxHeight: number; videoWidth: number; videoHeight: number };
 	currentTime: number;
