@@ -282,7 +282,7 @@ function decodeIdentifiers(value: cssTree.Value): cssTree.Value {
 	return decodedValue;
 }
 
-function process(doc: Document, stylesheets: Stylesheets, styles?: Map<Element, cssTree.DeclarationList>): DocContext["stats"] {
+function process(doc: Document, stylesheets: Stylesheets, styles?: Map<Element, cssTree.DeclarationList>, keepUnusedCustomProperties?: boolean): DocContext["stats"] {
 	const docContext: DocContext = {
 		doc,
 		stats: { processed: 0, discarded: 0, discardedCustomProperties: 0 },
@@ -314,7 +314,9 @@ function process(doc: Document, stylesheets: Stylesheets, styles?: Map<Element, 
 	collectLayerOrder(stylesheets, docContext);
 	minifyRules(stylesheets, docContext);
 	computeCascade(docContext);
-	removeUnusedCustomProperties(stylesheets, styles, docContext);
+	if (!keepUnusedCustomProperties) {
+		removeUnusedCustomProperties(stylesheets, styles, docContext);
+	}
 	removeEmptyRules(stylesheets, docContext);
 	return docContext.stats;
 }

@@ -55,6 +55,16 @@ let failed = false;
 	check("the unused icon is kept with the pass off", content.includes("--icon-unused"), true);
 }
 
+// A paint worklet reads the custom properties its inputProperties name, from the computed style, and
+// no stylesheet needs to name them anywhere else: on a page whose worklets are recorded, the custom
+// properties are left alone.
+{
+	const worklets = [{ moduleURL: "https://example.com/worklet.js", options: undefined }];
+	const { requests, content } = await captureIcons({ removeUnusedStyles: true, worklets }, { "https://example.com/worklet.js": { body: "registerPaint(\"icon\", class { })", contentType: "text/javascript" } });
+	check("with a paint worklet, an icon nothing else reads is fetched", requests.unused, 1);
+	check("and kept", content.includes("--icon-unused"), true);
+}
+
 // A name may be written with escapes, in its declaration or where it is read: what counts is the name
 // they stand for, so an escape is part of the name it is in. The pass read a name up to its first
 // backslash, and removed the declaration of every escaped name.
@@ -74,9 +84,9 @@ if (failed) {
 }
 console.log("OK");
 
-async function captureIcons(options: CaptureOptions): Promise<{ requests: Record<string, number>, content: string }> {
+async function captureIcons(options: CaptureOptions, otherResources: Record<string, TestResource> = {}): Promise<{ requests: Record<string, number>, content: string }> {
 	const requests: Record<string, number> = {};
-	const resources: Record<string, TestResource> = {};
+	const resources: Record<string, TestResource> = { ...otherResources };
 	for (const name of Object.keys(ICONS)) {
 		requests[name] = 0;
 		resources[HOST + name + ".png"] = { body: IMAGE, contentType: "image/png", onRequest: () => requests[name]++ };

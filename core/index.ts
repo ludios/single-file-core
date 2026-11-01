@@ -1787,7 +1787,9 @@ class Processor {
 	}
 
 	removeUnusedStyles(): void {
-		const stats = util.minifyCSSRules(this.doc, this.stylesheets, this.styles);
+		// a paint worklet reads custom properties from its inputProperties, which no stylesheet names
+		const keepUnusedCustomProperties = Boolean(this.options.worklets && this.options.worklets.length);
+		const stats = util.minifyCSSRules(this.doc, this.stylesheets, this.styles, keepUnusedCustomProperties);
 		this.stats.set("processed", "CSS rules", stats.processed);
 		this.stats.set("discarded", "CSS rules", stats.discarded);
 		this.stats.set("discarded", "custom properties", stats.discardedCustomProperties);
