@@ -260,6 +260,7 @@ export {
 	normalizeSerializedCSSText,
 	initDoc,
 	preProcessDoc,
+	testInvokedElement,
 	postProcessDoc,
 	serialize,
 	removeQuotes,
@@ -1359,7 +1360,7 @@ function normalizeFontFamily(fontFamilyName: string = ""): string {
 	return removeQuotes(cssUnescape.process(fontFamilyName.trim())).toLowerCase();
 }
 
-function testInvokedElement(element: Element, doc: Document, data: ElementsInfo): boolean {
+function testInvokedElement(element: Element, doc: Document, data: Pick<ElementsInfo, "invokedIds">): boolean {
 	const invokableElement = element.closest(INVOKABLE_ELEMENTS_SELECTOR);
 	if (invokableElement) {
 		if (!data.invokedIds) {

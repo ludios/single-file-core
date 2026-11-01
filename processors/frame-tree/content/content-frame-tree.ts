@@ -34,6 +34,7 @@ import {
 	WAIT_FOR_USERSCRIPT_PROPERTY_NAME,
 	MESSAGE_PREFIX,
 	preProcessDoc,
+	testInvokedElement,
 	serialize,
 	postProcessDoc,
 	getShadowRoot,
@@ -48,6 +49,7 @@ const helper = {
 	HIDDEN_FRAME_ATTRIBUTE_NAME,
 	WAIT_FOR_USERSCRIPT_PROPERTY_NAME,
 	preProcessDoc,
+	testInvokedElement,
 	serialize,
 	postProcessDoc,
 	getShadowRoot
@@ -618,10 +620,13 @@ function getFrames(document: Document | ShadowRoot): FrameElement[] {
 
 // hidden frames are marked and left out of the tree: their content is dropped anyway when hidden
 // elements are removed, and each one would otherwise cost up to the ack timeout; the frames keep
-// their index in the list, which is what the cleanup numbers them by
+// their index in the list, which is what the cleanup numbers them by. A frame the saved page can
+// still show, in a details element or a popover or dialog a button opens, is kept as preProcessDoc
+// keeps the rest of that content
 function markHiddenFrames(frameElements: FrameElement[], options: CaptureOptions): void {
+	const invokedData = {};
 	frameElements.forEach(frameElement => {
-		if (options.removeHiddenElements && testHiddenFrame(frameElement)) {
+		if (options.removeHiddenElements && testHiddenFrame(frameElement) && !frameElement.closest("details") && !helper.testInvokedElement(frameElement, frameElement.ownerDocument, invokedData)) {
 			frameElement.setAttribute(helper.HIDDEN_FRAME_ATTRIBUTE_NAME, "");
 		} else {
 			frameElement.removeAttribute(helper.HIDDEN_FRAME_ATTRIBUTE_NAME);
