@@ -169,6 +169,20 @@ const woff = buildWoff(font);
 	check("a captured page carries a hollowed WOFF2 font", JSON.stringify(outlinedGlyphs(woff2Info)), JSON.stringify([A, C, VARIANT_1, VARIANT_2]));
 }
 
+// A data: URI the page wrote is kept as it is, and one whose payload is not base64 made atob throw,
+// which failed the capture: such a font is left alone.
+{
+	const page = html("<p>AC</p>", "<style>@font-face{font-family:\"S\";src:url(data:font/ttf;base64,not*base64)}p{font-family:\"S\"}</style>");
+	const drawn: UsedFontCharactersData[] = [["s", "normal", [[CHAR_A, CHAR_A]], 0]];
+	let content;
+	try {
+		content = await capture({ [PAGE_URL]: { body: page, contentType: "text/html" } }, { url: PAGE_URL, content: page, removeUnusedGlyphs: true, usedFonts: [["s", "400", "normal", "normal", "100%"]], usedFontsCharacters: drawn });
+	} catch (error) {
+		content = "threw " + error.message;
+	}
+	check("a font whose data: URI is not base64 is left alone", content.includes("base64,not*base64"), true);
+}
+
 if (failed) {
 	console.log("FAILED");
 	Deno.exit(1);

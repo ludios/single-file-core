@@ -552,7 +552,13 @@ function getProcessorHelperClass(utilInstance: Util) {
 						const match = urlNode.value.match(REGEXP_BASE64_DATA_URI);
 						if (match) {
 							const [, prefix = "", contentType, data] = match;
-							const binaryString = atob(data);
+							let binaryString;
+							try {
+								binaryString = atob(data);
+							} catch {
+								// a payload that is not base64 is left as the page wrote it
+								return;
+							}
 							const content = new Uint8Array(binaryString.length);
 							for (let index = 0; index < content.length; index++) {
 								content[index] = binaryString.charCodeAt(index);
