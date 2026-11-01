@@ -78,6 +78,18 @@ let failed = false;
 	check("an escaped name nothing reads is removed", content.includes("--unused"), false);
 }
 
+// A name ends where a CSS identifier ends, which a non-ASCII space does not do and a comparison
+// does, and an SVG attribute may spell var() in capitals: the pass read "--a" for "--a\u00A0b",
+// "--n>5" for "--n", and only the attributes holding a lowercase "var(".
+{
+	const page = html("<style>:root { --a\u00A0b: 1px; --n: 6; --c: red } .w { width: var(--a\u00A0b) } @container style(--n>5) { .w { color: blue } }</style>" +
+		"<div class=\"w\"></div><svg viewBox=\"0 0 1 1\"><rect fill=\"VAR(--c)\" width=\"1\" height=\"1\"></rect></svg>");
+	const content = await capture({ [PAGE_URL]: { body: page } }, { url: PAGE_URL, content: page, removeUnusedStyles: true });
+	check("a name with a non-ASCII space in it is read whole", content.includes("--a\u00A0b:1px"), true);
+	check("a name ends at a comparison", content.includes("--n:6"), true);
+	check("an SVG attribute reads var() in capitals", content.includes("--c:red"), true);
+}
+
 if (failed) {
 	console.log("FAILED");
 	Deno.exit(1);

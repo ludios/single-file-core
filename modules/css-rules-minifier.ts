@@ -89,9 +89,10 @@ const SELECTOR_SUPPORTS_PREFIX = "selector(";
 const SELECTOR_SUPPORTS_SUFFIX = ")";
 const VENDOR_PREFIX = "-";
 const CUSTOM_PROPERTY_PREFIX = "--";
-// a custom property name in a value or a prelude, up to what ends a CSS identifier or a var() argument;
-// an escape, a hex code and the whitespace that may end it or any other character, is part of the name
-const CUSTOM_PROPERTY_NAME_TEST = /--(?:[^\s,;:(){}'"!*+/\\]|\\(?:[0-9a-fA-F]{1,6}[ \t\n\r\f]?|[^\n\r\f0-9a-fA-F]))+/g;
+// a custom property name in a value or a prelude, made of the code points of a CSS identifier: an ASCII
+// letter, digit, - or _, a non-ASCII character, or an escape, which is a hex code with the whitespace
+// that may end it, or any other character
+const CUSTOM_PROPERTY_NAME_TEST = /--(?:[\w-]|[\u0080-\uFFFF]|\\(?:[0-9a-fA-F]{1,6}[ \t\n\r\f]?|[^\n\r\f0-9a-fA-F]))+/g;
 const LAYER_NAME_SEPARATOR = ".";
 const LAYER_NAME_KEY_SEPARATOR = "\u0000";
 const CONTEXT_KEY_SEPARATOR = "|";
@@ -1606,12 +1607,11 @@ function removeUnusedCustomProperties(stylesheets: Stylesheets, styles: Map<Elem
 		});
 	}
 	// SVG presentation attributes take CSS values, var() included: linkedin.com switches its logos between
-	// the light and dark variants with display="var(--svgDisplayLight)" on their groups
+	// the light and dark variants with display="var(--svgDisplayLight)" on their groups. Every value is
+	// scanned, since a function name is matched case-insensitively and may be escaped, VAR( or v\61 r(
 	docContext.doc.querySelectorAll("svg, svg *").forEach(element => {
 		for (const attribute of element.attributes) {
-			if (attribute.value.includes(VAR_FUNCTION_NAME + "(")) {
-				collectCustomPropertyNames(attribute.value, name => usage.references.add(name));
-			}
+			collectCustomPropertyNames(attribute.value, name => usage.references.add(name));
 		}
 	});
 	const pending = [...usage.references];
