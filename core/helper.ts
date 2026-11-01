@@ -1263,7 +1263,8 @@ function transformCharacters(drawnCharacters: DrawnCharacters, computedStyle: CS
 			} else if (value == "lowercase") {
 				characters += sourceCharacters.toLowerCase() + (lang ? sourceCharacters.toLocaleLowerCase(lang) : "");
 			} else if (value == "full-width") {
-				characters += getFullWidthCharacters(sourceCharacters);
+				// after the case keyword in a computed value, and applied to the characters it gave
+				characters += getFullWidthCharacters(characters);
 			} else {
 				unknown = true;
 			}

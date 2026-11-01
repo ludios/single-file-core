@@ -42,6 +42,7 @@ check("capitalize reports the upper-case characters", chars(elementCharacters({ 
 check("lowercase reports the lower-case characters", chars(helper.getElementCharacters(win, turkish, style({ "text-transform": "lowercase" }))).includes("i"), true);
 check("uppercase follows the element's lang", chars(helper.getElementCharacters(win, turkish, style({ "text-transform": "uppercase" }))).includes("İ"), true);
 check("full-width reports the full-width forms", chars(elementCharacters({ "text-transform": "full-width" })).includes("ｌａｎ"), true);
+check("full-width applies to the case it comes with", chars(elementCharacters({ "text-transform": "uppercase full-width" })).includes("ＬＡＮ"), true);
 check("a transform that cannot be enumerated is unknown", elementCharacters({ "text-transform": "full-size-kana" }).unknown, true);
 check("control: no transform reports the text as is", elementCharacters({ "text-transform": "none" }), { characters: "élan" });
 check("a pseudo-element content is transformed too", chars(helper.getPseudoElementCharacters(style({ content: "\"é\"", "text-transform": "uppercase" }), paragraph)).includes("É"), true);
