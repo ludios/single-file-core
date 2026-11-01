@@ -1,9 +1,10 @@
 // Model-output: Claude Opus 5.5
-// How a filename template shapes the text it is given. A run of whitespace in a title, a newline or a
-// tab in a heading the page wrapped, ends up as a single space in the filename, after the invalid
-// characters are replaced. %titlecase<> upper-cases the first letter of each word and leaves the
-// other letters as they are: a word starts after anything but a letter, a digit or an apostrophe, so
-// "d'été" and "2nd" stay one word each.
+// How a filename template shapes the text it is given. A run of whitespace in a title ends up as a
+// single space in the filename, once the invalid characters are replaced: with the default tables, a
+// tab or a newline is a control character, replaced first, and the spaces left around it are then one
+// space, as are a no-break space and an em space. %titlecase<> upper-cases the first letter of each
+// word and leaves the other letters as they are: a word starts after anything but a letter, a digit
+// or an apostrophe, so "d'été" and "2nd" stay one word each.
 
 import "./bare-globals.ts";
 const { evalTemplate, formatFilename } = await import("../../modules/template-formatter.ts");
@@ -12,7 +13,8 @@ const PAGE_URL = "https://example.com/page";
 
 let failed = false;
 
-check("a run of whitespace becomes one space", await format("{page-title}", "a \t\n  b"), "a b");
+check("a run of whitespace becomes one space", await format("{page-title}", "a \u00A0\u2003  b"), "a b");
+check("after a tab or a newline is replaced", await format("{page-title}", "a \t\n  b"), "a _ b");
 check("and a lone space is kept", await format("{page-title}", "a b"), "a b");
 check("%titlecase<> upper-cases the first letter of each word", await evalTemplate("%titlecase<{page-title}>", { url: PAGE_URL, title: "the cat-and-dog show" }, "", null), "The Cat-And-Dog Show");
 check("and leaves the other letters", await evalTemplate("%titlecase<{page-title}>", { url: PAGE_URL, title: "iPhone and HTML" }, "", null), "IPhone And HTML");
@@ -27,8 +29,6 @@ async function format(filenameTemplate: string, title: string): Promise<string> 
 		title,
 		filenameTemplate,
 		filenameReplacementCharacter: "_",
-		filenameReplacedCharacters: [],
-		filenameReplacementCharacters: [],
 		backgroundSave: true,
 		filenameMaxLengthUnit: "bytes",
 		filenameMaxLength: 192
