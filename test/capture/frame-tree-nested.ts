@@ -184,6 +184,40 @@ globalThis.addEventListener("unhandledrejection", event => {
 	check("and no rejection goes unhandled", unhandledRejections.length, 0);
 }
 
+// A background that relays no request for the options, as SingleFile did before upstream's 3304a998,
+// leaves the frame with none: it answers at once as an empty frame, rather than the top window
+// waiting for it until the deadline of an announced frame.
+{
+	const topWindow = createWindow("top6"), frame = createWindow("frame6");
+	const topDocument = parse("<p>top</p><iframe></iframe>");
+	attach(topDocument.querySelector("iframe"), frame);
+	let topListener: (message: any) => Promise<any> | undefined;
+	globalThis.browser = {
+		runtime: {
+			onMessage: { addListener(listener: (message: any) => Promise<any> | undefined) { topListener = listener; } },
+			// the answers of the frames are relayed, the request for the options is not
+			async sendMessage(message: any): Promise<any> {
+				return message.method == "singlefile.frameTree.getOptions" ? undefined : run(topWindow, () => topListener(JSON.parse(JSON.stringify(message))));
+			}
+		}
+	};
+	let value, elapsed;
+	try {
+		const frameTree = await evaluateFrameTree(topWindow, topDocument, globalThis);
+		globalThis.singlefile = { processors: { frameTree } };
+		await evaluateFrameTree(frame, parse("<p>frame</p>"), topWindow.view);
+		const started = Date.now();
+		({ value } = await settle(run(topWindow, () => frameTree.getAsync({ blockVideos: true }))));
+		elapsed = Date.now() - started;
+	} finally {
+		delete globalThis.browser;
+	}
+	check("a frame that gets no options is taken as empty", summarize(value), "0.0:empty");
+	// the deadline of an announced frame comes at 240 ms
+	check("at once", elapsed < 200, true);
+	check("and no rejection goes unhandled", unhandledRejections.length, 0);
+}
+
 if (failed) {
 	console.log("FAILED");
 	Deno.exit(1);

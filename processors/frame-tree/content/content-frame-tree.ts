@@ -213,6 +213,10 @@ async function onMessage(event: MessageEvent): Promise<void> {
 						sendInitResponse({ frames: [{ windowId: message.windowId, processed: true }], sessionId: message.sessionId });
 						throw error;
 					}
+				} else {
+					// no options to walk the frame with, as when the background relays no request for
+					// them: answered at once as an empty frame too
+					sendInitResponse({ frames: [{ windowId: message.windowId, processed: true }], sessionId: message.sessionId });
 				}
 			}
 		} else if (message.method == ACK_INIT_REQUEST_MESSAGE) {
