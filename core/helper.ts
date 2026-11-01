@@ -475,7 +475,7 @@ function preProcessDocAsDisplayed(doc: Document, win: Window & typeof globalThis
 		}
 		elementsInfo = getElementsInfo(win, doc, doc.documentElement, options);
 		markDisabledStylesheets(doc, elementsInfo.markedElements);
-		if (options.removeUnusedFonts && doc.defaultView) {
+		if ((options.removeUnusedFonts || options.removeUnusedGlyphs) && doc.defaultView) {
 			getRootElementUsedFonts(win, doc.documentElement, elementsInfo);
 		}
 		if (options.moveStylesInHead) {
