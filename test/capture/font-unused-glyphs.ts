@@ -90,6 +90,10 @@ const woff = buildWoff(font);
 // Nothing to remove: every character is drawn, so the font is returned as is.
 {
 	check("a font whose glyphs are all drawn is left alone", await process(font, ALL_CHARS), null);
+	// the cmap of the font holds a format 4 subtable for (0, 3), the Unicode BMP: read as the Windows
+	// symbol encoding, or in a format not read here, it maps nothing the subset could keep
+	check("a font whose cmap is in the symbol encoding is left alone", await process(withCmapSubtable(font, 3, 0, 4), [[CHAR_A, CHAR_A]]), null);
+	check("a font whose cmap is in a format not read is left alone", await process(withCmapSubtable(font, 0, 3, 13), [[CHAR_A, CHAR_A]]), null);
 }
 
 // What the shaper reaches beyond the characters of the text: both variation sequences of a drawn
@@ -195,6 +199,21 @@ async function captureFont(options: CaptureOptions, fontData = font, contentType
 	const content = await capture(resources, { url: PAGE_URL, content: page, removeUnusedFonts: false, usedFonts: [["s", "400", "normal", "normal", "100%"]], ...options });
 	const match = content.match(new RegExp("data:" + contentType.replace("/", "\\/") + ";base64,([^\"')]+)"));
 	return match ? Uint8Array.from(atob(match[1]), character => character.charCodeAt(0)) : null;
+}
+
+// the font with the platform, the encoding and the format of the first subtable of its cmap replaced
+function withCmapSubtable(fontData: Uint8Array<ArrayBuffer>, platformId: number, encodingId: number, format: number): Uint8Array<ArrayBuffer> {
+	const data = fontData.slice();
+	for (let indexTable = 0; indexTable < readUint16(data, 4); indexTable++) {
+		const entry = 12 + indexTable * 16;
+		if (tag(data, entry) == "cmap") {
+			const cmapOffset = readUint32(data, entry + 8);
+			writeUint16(data, cmapOffset + 4, platformId);
+			writeUint16(data, cmapOffset + 6, encodingId);
+			writeUint16(data, cmapOffset + readUint32(data, cmapOffset + 8), format);
+		}
+	}
+	return data;
 }
 
 function glyphRecord(info: FontInfo, glyphId: number): Uint8Array<ArrayBuffer> {
