@@ -64,6 +64,7 @@ const GET_OPTIONS_MESSAGE = "singlefile.frameTree.getOptions";
 const FRAME_OPTION_NAMES: (keyof CaptureOptions)[] = [
 	"removeHiddenElements",
 	"removeUnusedFonts",
+	"removeUnusedGlyphs",
 	"compressHTML",
 	"autoSaveExternalSave",
 	"moveStylesInHead",
