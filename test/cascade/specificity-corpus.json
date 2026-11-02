@@ -1,5 +1,5 @@
 {
-	"generatedBy": "Model-output: Claude Opus 5.5 (a script kept outside the repository extracted the cases from the files listed in 'sources')",
+	"generatedBy": "a script kept outside the repository, which extracted the cases from the files listed in 'sources'",
 	"description": "Selector specificity assertions collected verbatim from independently maintained test suites, for checking modules/css-specificity.ts. A case's 'source' is the first source, in the order of 'sources', that asserts it; 'sources' lists every source when several agree. Selectors on which sources disagree are in 'disputed' with every value. 'notes' record what a source says about a case; a 'derived:' note marks a value obtained from an equality with a plain reference selector. 'excluded' lists assertions left out and why, 'wptFiles' the WPT tests that encode specificity only through competing rules, 'skipped' the sources not used, and 'chrome' how the per-case 'chrome' field was obtained.",
 	"sources": [
 		{
