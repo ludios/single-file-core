@@ -307,6 +307,7 @@ export interface Config {
 	disableCompression?: boolean;
 	displayInfobar?: boolean;
 	displayStats?: boolean;
+	embeddedScript?: string;
 	extractDataFromPage?: boolean;
 	filenameMaxLength?: number;
 	filenameMaxLengthUnit?: string;
