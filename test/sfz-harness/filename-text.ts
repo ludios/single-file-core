@@ -1,7 +1,7 @@
-// How a filename template shapes the text it is given. A run of whitespace in a title ends up as a
-// single space in the filename, once the invalid characters are replaced: with the default tables, a
-// tab or a newline is a control character, replaced first, and the spaces left around it are then one
-// space, as are a no-break space and an em space. %titlecase<> upper-cases the first letter of each
+// How a filename template shapes the text it is given. Each whitespace character of a title ends up
+// as a space in the filename, and a run keeps its length (#2042 undid the collapse of 3ea174d): with
+// the default tables, a tab or a newline is a control character, replaced first, so a run of them is
+// one "_", and a no-break space and an em space are spaces. %titlecase<> upper-cases the first letter of each
 // word and leaves the other letters as they are: a word starts after anything but a letter, a digit
 // or an apostrophe, so "d'été" and "2nd" stay one word each.
 
@@ -12,8 +12,8 @@ const PAGE_URL = "https://example.com/page";
 
 let failed = false;
 
-check("a run of whitespace becomes one space", await format("{page-title}", "a \u00A0\u2003  b"), "a b");
-check("after a tab or a newline is replaced", await format("{page-title}", "a \t\n  b"), "a _ b");
+check("each whitespace character becomes a space", await format("{page-title}", "a \u00A0\u2003  b"), "a     b");
+check("after a tab or a newline is replaced", await format("{page-title}", "a \t\n  b"), "a _  b");
 check("and a lone space is kept", await format("{page-title}", "a b"), "a b");
 check("%titlecase<> upper-cases the first letter of each word", await evalTemplate("%titlecase<{page-title}>", { url: PAGE_URL, title: "the cat-and-dog show" }, "", null), "The Cat-And-Dog Show");
 check("and leaves the other letters", await evalTemplate("%titlecase<{page-title}>", { url: PAGE_URL, title: "iPhone and HTML" }, "", null), "IPhone And HTML");
