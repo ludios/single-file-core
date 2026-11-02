@@ -58,10 +58,6 @@ If more external information is needed, think and keep iterating on web search q
 
 If you can't fetch something, use google-chrome or curl_chrome150 on this machine.
 
-# Tracking AI authorship
-
-Files with any LLM-authored code (not counting mechanistic sed-like changes) begin with a comment like `// Model-output: <model name>`, one per model that contributed (e.g. "Claude Mythos 5.1", "ChatGPT 6 Astra"); keep existing lines.
-
 # Thoughts for when there is programming involved
 
 We want a coherent, maintainable artifact that humans are happy with.
