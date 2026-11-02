@@ -1,5 +1,3 @@
-// Model-output: Claude Opus 5.5
-// Model-output: Claude Fable 5.1
 import { createWindow } from "./dom.ts";
 
 // A <link> stylesheet the page loaded can still fail when core fetches it again: a font host such as

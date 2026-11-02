@@ -1,5 +1,3 @@
-// Model-output: Claude Opus 5.5
-// Model-output: Claude Fable 5.1
 // removeUnusedFonts decides which @font-face rules to keep by reading the font-family declarations
 // out of the stylesheets. When a family is written as var(--name), the value has to be resolved
 // first, and the only resolution the module had was getComputedStyle(body).getPropertyValue(name).

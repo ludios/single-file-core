@@ -1,4 +1,3 @@
-// Model-output: Claude Opus 5.5
 // #2036: a site that escapes its title twice ships "&amp;" as text, and the browser decodes it only
 // once, so the filename got "&amp;" and "&#8217;" verbatim. The page-text variables now decode the
 // HTML character references a second time; the URL, bookmark and option variables are left alone,

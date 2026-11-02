@@ -193,8 +193,6 @@ export type {
 	ZipWriterConstructorOptions
 } from "./zip-upstream.js";
 
-// Model-output: Claude Fable 5.1
-// Model-output: ChatGPT 6 Astra
 // Declarations for the bundle's added exports and corrected writer types.
 import type { Initializable, Reader } from "./zip-upstream.js";
 

@@ -1,4 +1,3 @@
-// Model-output: Claude Opus 5.5
 // With removeHiddenElements, an image the page lays out at no size is saved blank. An image that is
 // still loading has no size yet either, a lazy image the page has just given its source among them,
 // and it was saved blank too; its size is now read only once it is complete. Laid out here at no

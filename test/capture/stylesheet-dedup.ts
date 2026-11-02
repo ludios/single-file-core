@@ -1,5 +1,3 @@
-// Model-output: Claude Opus 5.5
-// Model-output: Claude Fable 5.1
 // core/lib/processor-helper.ts `replaceStylesheets` had zero coverage. Nothing in test/ mentioned
 // inlineStylesheets or inlineStylesheetsRefs and no fixture carried duplicate <style> blocks, so the
 // whole duplicate-group path was unexercised: a full green suite said nothing about a change to it.

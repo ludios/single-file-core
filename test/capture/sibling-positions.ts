@@ -1,4 +1,3 @@
-// Model-output: Claude Opus 5.5
 // Removing an element from the body shifts the position of every later sibling, so :nth-child(),
 // :first-child, :last-child, :only-child, :empty, `+` and `~` matched other elements in the save and
 // the 2026 Baseline functions sibling-index() and sibling-count() computed other values. Measured on

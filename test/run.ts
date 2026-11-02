@@ -1,5 +1,3 @@
-// Model-output: Claude Opus 5.5
-// Model-output: Claude Fable 5.1
 // Runs every suite under test/, so that adding one means adding a file rather than editing a chain
 // of shell commands. Two failure modes are worth naming, because this exists to remove the first
 // without introducing the second: a suite nobody added to a hand-written list is never run and

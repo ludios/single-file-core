@@ -1,4 +1,3 @@
-// Model-output: Claude Opus 5.5
 import { makePageData, makeOptions, runProcess, freezeDate, buildZip, generateContent, sameBytes, firstDifference } from "./common.ts";
 import type { FileEntry } from "../../vendor/zip/zip.js";
 

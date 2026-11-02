@@ -1,4 +1,3 @@
-// Model-output: Claude Fable 5.1
 import { createWindow } from "./dom.ts";
 
 import { capture, frameData, helper, WIN_ID_ATTRIBUTE_NAME } from "./common.ts";

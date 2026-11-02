@@ -1,5 +1,3 @@
-// Model-output: Claude Opus 5.5
-// Model-output: Claude Fable 5.1
 // The `max` reported in RESOURCES_INITIALIZED used to leave out every resource inside a frame.
 // resolveFrameURLs handed the PARENT's batch request to initializeProcessor, whose last line read
 // `batchRequest.getMaxResources()` from it: the parent's count at a moment in stage 0 when nothing

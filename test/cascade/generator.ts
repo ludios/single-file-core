@@ -1,5 +1,3 @@
-// Model-output: Claude Opus 5.5
-// Model-output: Claude Fable 5.1
 // Random pages for the round trip, built so that many rules compete on the same elements through
 // everything the cascade sorts by: origin and importance, layers named and anonymous, nested and
 // ordered by statement, scopes with limits and their proximity, specificity through :is/:where/

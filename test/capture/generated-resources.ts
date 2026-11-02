@@ -1,5 +1,3 @@
-// Model-output: Claude Opus 5.5
-// Model-output: Claude Fable 5.1
 // Some of the images in a saved page are not the page's, they are SingleFile's own: a video poster
 // drawn from a frame onto a canvas, the icon it puts beside a blocked video, the bitmap it takes of
 // a `<canvas>`. All three are produced as data: URIs because that is the only carrier a plain HTML

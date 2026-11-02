@@ -1,4 +1,3 @@
-// Model-output: Claude Opus 5.5
 // A hidden frame used to go through the whole frame tree before being dropped: the content script
 // messaged it, waited up to the ack timeout for a frame that often never answers (a tracker, an
 // OAuth relay, a messaging bridge), captured it, and `processFrames` then discarded the result

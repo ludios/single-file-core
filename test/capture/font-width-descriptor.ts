@@ -1,5 +1,3 @@
-// Model-output: Claude Opus 5.5
-// Model-output: Claude Fable 5.1
 // CSS Fonts 4 renamed font-stretch to font-width and kept the old name as an alias. Measured on
 // 2026-10-04 with css-corpus/tmp-aster/fontface/font-width-probe.mjs: WebKit 26.5 reads the
 // `font-width` descriptor of @font-face, Chromium 151 and Firefox 153 drop it, Chromium ships it in

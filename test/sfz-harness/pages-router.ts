@@ -1,5 +1,3 @@
-// Model-output: Claude Opus 5.5
-// Model-output: Claude Fable 5.1
 // The router picks the page a multi-page archive opens on. Nothing drove it until this file: the
 // function is inlined into the archive as source text, so it only ever ran inside a saved page,
 // and the suites around it checked what the packager WROTE rather than what a reader would see.

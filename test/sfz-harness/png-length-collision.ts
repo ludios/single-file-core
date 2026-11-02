@@ -1,5 +1,3 @@
-// Model-output: Claude Opus 5.5
-// Model-output: Claude Fable 5.1
 // §5.1: the tEXt "ZIP" chunk's length field is patched after the wrapper test, and a big-endian
 // length can spell a three-byte close pattern in its low three bytes under any top byte below the
 // 0x2D refusal, so every 16 MiB: --> is xx 2D 2D 3E, first at a chunk of exactly 2,960,702 bytes,

@@ -1,5 +1,3 @@
-// Model-output: Claude Opus 5.5
-// Model-output: Claude Fable 5.1
 // removeUnusedFonts keeps the faces a browser would pick for each style the page drew. It used to
 // filter the faces by style first and then search the weights, so a face only reachable through a
 // style fallback was never picked: text at 75% normal whose only condensed face is italic lost every

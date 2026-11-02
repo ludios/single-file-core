@@ -1,5 +1,3 @@
-// Model-output: Claude Opus 5.5
-// Model-output: Claude Fable 5.1
 // createPagesArchive packs several single-page archives into one. Nothing exercised it until this
 // file: the module was reachable only through a crawl, so a change to the folder layout, the
 // manifest, the deduplication or the table of contents broke nothing that anyone ran.

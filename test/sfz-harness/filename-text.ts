@@ -1,4 +1,3 @@
-// Model-output: Claude Opus 5.5
 // How a filename template shapes the text it is given. A run of whitespace in a title ends up as a
 // single space in the filename, once the invalid characters are replaced: with the default tables, a
 // tab or a newline is a control character, replaced first, and the spaces left around it are then one

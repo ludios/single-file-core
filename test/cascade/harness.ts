@@ -1,5 +1,3 @@
-// Model-output: Claude Fable 5.1
-// Model-output: Claude Opus 5.5
 // The round trip the suites in this directory are built on: a page is loaded in Chrome, measured,
 // saved by the real capture pipeline running inside that page, the saved page is reopened in a
 // second tab and measured again, and the two measurements are compared. The browser is the oracle:

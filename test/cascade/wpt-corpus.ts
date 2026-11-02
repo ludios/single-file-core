@@ -1,5 +1,3 @@
-// Model-output: Claude Opus 5.5
-// Model-output: Claude Fable 5.1
 // The web-platform-tests for the cascade, selectors, nesting, shadow trees and conditional rules,
 // each loaded as it is and taken through a round trip. The tests were written to pin the browser's
 // behaviour on exactly the constructs the unused-styles pass models, so a page the pass saves

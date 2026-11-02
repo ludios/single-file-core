@@ -1,5 +1,3 @@
-// Model-output: Claude Opus 5.5
-// Model-output: Claude Fable 5.1
 // Two ways removeUnusedFonts misread the stylesheet text it checks the rendered fonts against.
 //
 // The content and quotes of pseudo-elements count as drawn text, and they were read lowercased, so

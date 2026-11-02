@@ -1,5 +1,3 @@
-// Model-output: Claude Opus 5.5
-// Model-output: Claude Fable 5.1
 import "./dom.ts";
 import type { CaptureOptions, CompressedPageData, FrameData, PageData, ResourceFetchInit } from "../../core/types.ts";
 

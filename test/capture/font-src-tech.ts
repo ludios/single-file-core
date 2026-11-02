@@ -1,5 +1,3 @@
-// Model-output: Claude Opus 5.5
-// Model-output: Claude Fable 5.1
 // removeAlternativeFonts keeps one source per face, chosen by format. A source qualified by CSS Fonts 4
 // `tech()`, or by the older `format("woff2 supports variations")`, never matched a known format: the
 // format was read as `"woff2") tech(variations`, so a plain fallback after it won and the variable or

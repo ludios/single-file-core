@@ -1,6 +1,3 @@
-// Model-output: Claude Opus 5.5
-// Model-output: Claude Fable 5.1
-// Model-output: ChatGPT 6 Astra
 // The sources are TypeScript limited to erasable syntax, so removing the types gives the JavaScript.
 // stripTypeScriptTypes replaces them with blanks, to keep every position where it was; this removes
 // the blanks as well, with the whitespace they leave behind, so that the code reads as if it had

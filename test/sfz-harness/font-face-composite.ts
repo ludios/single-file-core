@@ -1,5 +1,3 @@
-// Model-output: Claude Opus 5.5
-// Model-output: Claude Fable 5.1
 // Several @font-face rules that declare the same family with the same style descriptors are one
 // composite face, not a stack where the last rule wins. CSS Fonts 4 §5.2: "When the matched face is
 // a composite face, user agents must use the procedure above on each of the faces in the composite

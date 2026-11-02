@@ -1,5 +1,3 @@
-// Model-output: Claude Fable 5.1
-// Model-output: ChatGPT 6 Astra
 // The archive helper records @import conditions on the URL node for the cascade pass.
 // supports() metadata must use @supports syntax, including parentheses around bare declarations.
 // test/capture/import-inline-wrapping.ts covers the inline helper, the only one capture() reaches;

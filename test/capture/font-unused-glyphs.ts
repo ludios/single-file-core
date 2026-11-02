@@ -1,4 +1,3 @@
-// Model-output: Claude Opus 5.5
 // `removeUnusedGlyphs`: `modules/font-glyphs-minifier.js`, run by `removeUnusedGlyphs` in both processor
 // helpers after the fonts are fetched. A page that embeds a large font for a few characters keeps the
 // whole font: twreporter.org carried two 21 MB Source Han Serif faces for 8 characters. Subsetting a

@@ -1,4 +1,3 @@
-// Model-output: Claude Opus 5.5
 // A frame's content moves into a `srcdoc` attribute when the page is saved as one file, and the
 // `src` it was loaded from was removed with it. That is a visible difference, because a page can
 // style its frames by that attribute: web.dev ships `iframe:not([src]) { display: none }`, which

@@ -1,5 +1,3 @@
-// Model-output: Claude Opus 5.5
-// Model-output: Claude Fable 5.1
 // A page script can build a DOM the HTML parser cannot reproduce — `para.appendChild(div)` puts a
 // block inside a paragraph, and the Times consent dialog does exactly that. SingleFile carries such a
 // nesting with `data-sf-nesting-track-id` attributes and an injected script that moves the elements

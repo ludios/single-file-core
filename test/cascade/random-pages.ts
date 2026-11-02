@@ -1,5 +1,3 @@
-// Model-output: Claude Fable 5.1
-// Model-output: Claude Opus 5.5
 // Random pages through the round trip: generator.ts builds a page from a seed, the browser says
 // how it renders, the capture saves it, and the saved page has to render the same. The hand-written
 // suites pin the constructs someone thought of; this one combines them, which is where a cascade

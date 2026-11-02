@@ -1,5 +1,3 @@
-// Model-output: Claude Opus 5.5
-// Model-output: Claude Fable 5.1
 import { capture, captureArchive, html } from "./common.ts";
 import type { ResourceFetchInit } from "../../core/types.ts";
 

@@ -1,4 +1,3 @@
-// Model-output: Claude Opus 5.5
 // A frame of another origin is sent the capture's options cut down to FRAME_OPTION_NAMES, in
 // processors/frame-tree/content/content-frame-tree.ts, so that it is not handed the credentials
 // of the extension's settings. An option the frame reads but the list omits is undefined in every

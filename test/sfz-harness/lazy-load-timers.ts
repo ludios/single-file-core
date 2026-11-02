@@ -1,5 +1,3 @@
-// Model-output: Claude Opus 5.5
-// Model-output: Claude Fable 5.1
 // Without browser.runtime (single-file-cli), or in the extension once sendMessage throws, the lazy
 // loader keeps its timers itself. Setting a timer of a type replaces the previous one, which is how
 // the wait is pushed back while images keep loading, but the loader stored the callback instead of

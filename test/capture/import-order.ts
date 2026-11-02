@@ -1,5 +1,3 @@
-// Model-output: Claude Opus 5.5
-// Model-output: Claude Fable 5.1
 // An @import'ed stylesheet used to be inserted into the stylesheets map AFTER its own fetch, and the
 // imports of one sheet are resolved under Promise.all, so the map held them in completion order.
 // replaceStylesheets names archive entries stylesheet_<n>.css by walking that map, and the name goes

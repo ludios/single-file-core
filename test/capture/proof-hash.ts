@@ -1,4 +1,3 @@
-// Model-output: Claude Opus 5.5
 // With addProof, the page data carries the SHA-256 of the saved page, which the extension registers
 // as the proof of its existence. A compressed page's hash was that of its HTML before the archive was
 // built, so it matched no file the user had; it is now the hash of the archive's bytes. The control

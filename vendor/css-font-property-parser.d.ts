@@ -1,5 +1,3 @@
-// Model-output: Claude Fable 5.1
-// Model-output: ChatGPT 6 Astra
 // Types for the bundled `font` shorthand parser.
 import type { Raw, Value } from "./css-tree.js";
 

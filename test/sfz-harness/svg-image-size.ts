@@ -1,5 +1,3 @@
-// Model-output: Claude Opus 5.5
-// Model-output: Claude Fable 5.1
 // An SVG <image> without width and height is sized from its image (SVG 2 `auto`), so imageReductionFactor
 // shrank it on screen: a 1200x1300 image saved with factor 2 was displayed at 600x650 in Chromium,
 // Firefox and WebKit. resizeImage now writes the original size as width and height on such an element.

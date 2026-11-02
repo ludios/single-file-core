@@ -1,5 +1,3 @@
-// Model-output: Claude Opus 5.5
-// Model-output: Claude Fable 5.1
 // removeUnusedStyles skips a rule whose selector carries a pseudo-element or a state pseudo-class:
 // analyzeSelector flags it unqueryable and the guard in processSelectors then never calls
 // matchElements, so the selector is neither matched nor queued for removal and the rule survives

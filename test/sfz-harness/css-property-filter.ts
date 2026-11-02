@@ -1,5 +1,3 @@
-// Model-output: Claude Opus 5.5
-// Model-output: Claude Fable 5.1
 // The CSS-removal option runs every declaration through css-tree's lexer and drops the ones it
 // judges invalid. css-tree reports two different failures the same way — a real value mismatch
 // (SyntaxMatchError) and a property it simply has no entry for (SyntaxReferenceError) — so the

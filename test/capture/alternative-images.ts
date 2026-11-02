@@ -1,5 +1,3 @@
-// Model-output: Claude Opus 5.5
-// Model-output: Claude Fable 5.1
 import { createWindow } from "./dom.ts";
 import { capture, helper, html } from "./common.ts";
 import type { TestResource } from "./common.ts";

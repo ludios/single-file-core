@@ -1,4 +1,3 @@
-// Model-output: Claude Opus 5.5
 // With removeHiddenElements, the frame tree marks the frames that show nothing and leaves them out,
 // and the capture saves them empty. preProcessDoc keeps some hidden content all the same, since the
 // saved page can still show it: the content of a details element, and a popover or a dialog a button

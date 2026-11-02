@@ -1,5 +1,3 @@
-// Model-output: Claude Fable 5.1
-// Model-output: Claude Opus 5.5
 // The cascade findings of the September 2026 review in ../SingleFile/ai-code-reviews/astra/, each
 // as the page it was demonstrated on and as the variants its regression-coverage note asks for:
 // F01 scope specificity and proximity, F02 layer order, F03 revert-layer, F04 invalid declarations

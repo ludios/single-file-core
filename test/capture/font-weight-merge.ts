@@ -1,5 +1,3 @@
-// Model-output: Claude Opus 5.5
-// Model-output: Claude Fable 5.1
 // A self-contained file has no indirection for a font payload: var() is not substituted in an
 // @font-face descriptor — measured, the whole rule is dropped and the text falls back — so two rules
 // that name the same bytes at two weights each carry a full base64 copy. An archive shares one entry

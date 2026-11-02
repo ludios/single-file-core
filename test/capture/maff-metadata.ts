@@ -1,5 +1,3 @@
-// Model-output: Claude Opus 5.5
-// Model-output: Claude Fable 5.1
 import "./dom.ts";
 import type { TestResource } from "./common.ts";
 import type { CaptureOptions } from "../../core/types.ts";

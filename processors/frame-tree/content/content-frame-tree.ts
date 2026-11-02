@@ -1,7 +1,3 @@
-// Model-output: Claude Opus 5.5
-// Model-output: Claude Fable 5.1
-// Model-output: Claude Mythos 5.1
-// Model-output: ChatGPT 6 Astra
 /*
  * Copyright 2010-2022 Gildas Lormeau
  * contact : gildas.lormeau <at> gmail.com

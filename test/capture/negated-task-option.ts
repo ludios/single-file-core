@@ -1,4 +1,3 @@
-// Model-output: Claude Opus 5.5
 // A task of the runner can name an option it depends on, and `!name` when it runs only with the
 // option off. executeTask looked `!removeFrames` up with the `!` still in the name, which no option
 // has, so resolveFrameURLs and processFrames ran even when removeFrames was on. Nothing showed in the

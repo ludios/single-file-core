@@ -1,5 +1,3 @@
-// Model-output: Claude Opus 5.5
-// Model-output: Claude Fable 5.1
 // Two @font-face rules naming two URLs that serve the same bytes cost one copy in a plain capture
 // and two in an archive, and the asymmetry was an accident of what the rules end up pointing at.
 // removeAlternativeFonts drops a rule whose font key and src both repeat an earlier one. Inline, the

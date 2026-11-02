@@ -1,4 +1,3 @@
-// Model-output: Claude Opus 5.5
 // The serializer escapes the text of `<style>` and `<script>` so that it cannot close its own
 // element. Only `</` can do that, but `/>` was escaped as well, into `\/>`, and that escape is not
 // idempotent: the escaped text is what the next capture of the saved page reads, and it came out one

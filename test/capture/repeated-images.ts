@@ -1,4 +1,3 @@
-// Model-output: Claude Fable 5.1
 // A url() the page repeats is embedded in full at every use: in stylesheet rules, in a descriptor,
 // in style attributes and in <img> elements. Upstream shares a repeated stylesheet url() through a
 // --sf-img-N custom property on :root when groupDuplicateImages is on, which stops `[style*="url("]`

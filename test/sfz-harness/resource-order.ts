@@ -1,5 +1,3 @@
-// Model-output: Claude Opus 5.5
-// Model-output: Claude Fable 5.1
 // Two captures of an unchanged page produced archives with the same entries in a different order, so
 // an SFZ could never be hashed to answer "did this page change". The names were never the problem:
 // indexResource is assigned synchronously in BatchRequest.run before the first await, in the order the

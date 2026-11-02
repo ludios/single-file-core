@@ -1,5 +1,3 @@
-// Model-output: Claude Opus 5.5
-
 // The bundles of ../SingleFile are built from what strip-types.js makes of the sources: it removes
 // the blanks stripTypeScriptTypes leaves where the types were, so it rewrites the whitespace of
 // every module. Whatever it gives has to mean what the blanked code means, for every module of the

@@ -1,4 +1,3 @@
-// Model-output: Claude Opus 5.5
 import { capture, html } from "./common.ts";
 import type { VideoInfo } from "../../core/types.ts";
 

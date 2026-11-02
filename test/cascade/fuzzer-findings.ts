@@ -1,5 +1,3 @@
-// Model-output: Claude Opus 5.5
-// Model-output: Claude Fable 5.1
 // What random-pages.ts found, each page as it was shrunk, so that the finding stays pinned once
 // the generator moves on. A case is known while the fix is pending; its KNOWN_BUGS switch in
 // generator.ts says whether the random pages still avoid the construct. The pages were found with

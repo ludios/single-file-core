@@ -1,4 +1,3 @@
-// Model-output: Claude Opus 5.5
 import { capture, html } from "./common.ts";
 import type { TestResource } from "./common.ts";
 import type { CaptureOptions } from "../../core/types.ts";

@@ -1,4 +1,3 @@
-// Model-output: Claude Opus 5.5
 // A user script is asked, before the capture, with an event any script of the page can listen to,
 // and may answer with options of its own, which the capture takes. The options it was sent held the
 // credentials of the extension's destinations, and an answer could set any option, so a page could

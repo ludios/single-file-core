@@ -1,4 +1,3 @@
-// Model-output: Claude Opus 5.5
 // removeUnusedFonts keeps a unicode-range face only when the page draws a character in its range, and
 // the characters the browser draws are not always the characters the DOM holds. A list marker is text
 // the DOM does not contain: the digits of an ordered list, the glyph of a `::marker{content:var(--g)}`

@@ -1,4 +1,3 @@
-// Model-output: Claude Opus 5.5
 // removeUnusedFonts tests each unicode-range against the characters of the page before it looks at
 // the characters the browser reports having drawn with each family. The static set is read from the
 // text of the "content" and "quotes" declarations and from the body text, so a glyph set through a

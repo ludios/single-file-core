@@ -1,5 +1,3 @@
-// Model-output: Claude Opus 5.5
-// Model-output: Claude Fable 5.1
 import "./dom.ts";
 
 // imageReductionFactor must not resize the image of a `background` attribute (body, table, cells).

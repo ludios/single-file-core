@@ -1,5 +1,3 @@
-// Model-output: Claude Opus 5.5
-// Model-output: Claude Fable 5.1
 /* global TextEncoder, crypto */
 
 import "./dom.ts";

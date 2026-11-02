@@ -1,5 +1,3 @@
-// Model-output: Claude Opus 5.5
-// Model-output: Claude Fable 5.1
 // resizeImage() falls back to a <canvas> and toBlob when OffscreenCanvas is missing or throws. When
 // the encoder fails, toBlob calls back with null, and the callback threw an Error. That throw runs in
 // the callback, which the browser calls later, not in the Promise executor, so it never rejected the

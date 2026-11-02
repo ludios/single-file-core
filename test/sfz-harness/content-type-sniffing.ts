@@ -1,5 +1,3 @@
-// Model-output: Claude Opus 5.5
-// Model-output: Claude Fable 5.1
 // `core/util.ts` used to trust any Content-Type the server sent and sniff the bytes only when the
 // header was missing or `application/octet-stream`. science.org serves its woff2 files as
 // `text/plain;charset=UTF-8` — 12 of them — and every one was embedded as `data:text/plain`, which

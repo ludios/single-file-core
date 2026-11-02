@@ -1,5 +1,3 @@
-// Model-output: Claude Opus 5.5
-// Model-output: Claude Fable 5.1
 // A browser renders an <img>, a CSS background and a frame document from the body of a response
 // whatever its status: measured in Chrome, every 4xx and 5xx code with a body is decoded, and only
 // 304 (no body) shows nothing. Google's favicon service relies on it, answering 404 with a generic

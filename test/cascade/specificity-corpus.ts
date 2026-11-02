@@ -1,4 +1,3 @@
-// Model-output: Claude Fable 5.1
 // The specificity the unused-styles pass computes, against specificity-corpus.json: the selectors
 // nineteen independently maintained calculators, engines and test suites assert a value for,
 // collected on 2026-10-12 with their sources and licenses recorded in the file. Each case also

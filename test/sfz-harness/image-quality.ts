@@ -1,5 +1,3 @@
-// Model-output: Claude Opus 5.5
-// Model-output: Claude Fable 5.1
 // resizeImage() re-encodes a resized image with OffscreenCanvas.convertToBlob, or with a <canvas>
 // and toBlob when OffscreenCanvas is missing or throws (Firefox, #1831). Neither call passed a
 // quality, and the two APIs do not share a default: in Chromium 151, convertToBlob without a quality

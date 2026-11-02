@@ -1,5 +1,3 @@
-// Model-output: Claude Fable 5.1
-// Model-output: ChatGPT 6 Astra
 // SingleFile node metadata and css-tree declarations missing from the package.
 import type { AtrulePrelude, CssNode, DeclarationList, List, ListItem, ParseOptions, Selector, SelectorList, StyleSheet, Value } from "../vendor/css-tree.js";
 

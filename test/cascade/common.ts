@@ -1,5 +1,3 @@
-// Model-output: Claude Fable 5.1
-// Model-output: Claude Opus 5.5
 // What every suite in this directory does with its cases: one round trip each, a PASS or FAIL
 // line per case in the format test/run.ts counts, and the exit code. A FAIL line is followed by
 // the differences the browser measured, the passes that take the blame, and the directory holding

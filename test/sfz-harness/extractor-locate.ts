@@ -1,5 +1,3 @@
-// Model-output: Claude Opus 5.5
-// Model-output: Claude Fable 5.1
 // §4.5's locate step, run against pages the writer produced, with the bootstrap those pages carry.
 // The bootstrap is lifted out of the page text and evaluated here with the globals it binds from
 // globalThis: a happy-dom document parsed from the page, happy-dom's NodeFilter, the vendor

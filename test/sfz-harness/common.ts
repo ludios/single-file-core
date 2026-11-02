@@ -1,5 +1,3 @@
-// Model-output: Claude Opus 5.5
-// Model-output: Claude Fable 5.1
 import { process } from "../../processors/compression/compression.ts";
 import type { ArchivePageData, CompressionOptions } from "../../processors/compression/compression.ts";
 import { configure, ZipWriter, BlobWriter, TextReader } from "../../vendor/zip/zip.js";

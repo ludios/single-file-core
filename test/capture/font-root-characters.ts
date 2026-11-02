@@ -1,4 +1,3 @@
-// Model-output: Claude Opus 5.5
 // preProcessDoc records the characters drawn with each font family, which removeUnusedFonts tests the
 // unicode-range of the faces against and removeUnusedGlyphs keeps in the fonts it subsets. Upstream
 // 4078513 opened that collection to removeUnusedGlyphs everywhere but in the ::before and ::after of

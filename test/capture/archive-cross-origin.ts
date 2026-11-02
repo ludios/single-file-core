@@ -1,4 +1,3 @@
-// Model-output: Claude Opus 5.5
 // core/lib/processor-helper.ts rewrites every resource URL to a file stored beside the page, and a
 // crossorigin attribute describing the ORIGINAL fetch used to survive that rewrite. It no longer
 // means anything once the URL is local, and it is actively harmful: from a file:// page Chromium

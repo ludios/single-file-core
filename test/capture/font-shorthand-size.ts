@@ -1,5 +1,3 @@
-// Model-output: Claude Opus 5.5
-// Model-output: Claude Fable 5.1
 // The font shorthand names the families a page uses as often as font-family does, and
 // removeUnusedFonts reads it with vendor/css-font-property-parser.js. That parser matched the weight
 // keywords against the raw value of every token, and the raw value of `100%` or `100px` is "100", so

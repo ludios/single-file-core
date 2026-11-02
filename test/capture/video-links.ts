@@ -1,4 +1,3 @@
-// Model-output: Claude Opus 5.5
 import { createWindow } from "./dom.ts";
 import { capture, html, helper } from "./common.ts";
 

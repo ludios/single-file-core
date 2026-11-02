@@ -1,5 +1,3 @@
-// Model-output: Claude Opus 5.5
-// Model-output: Claude Fable 5.1
 // removeUnusedFonts tests each unicode-range against the characters of the page. They were read with
 // charCodeAt, which gives the first UTF-16 code unit, so a character above U+FFFF was seen as its high
 // surrogate: 😀 became U+D83D, a face declaring unicode-range:U+1F600 matched nothing on the page and

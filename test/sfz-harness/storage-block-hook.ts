@@ -1,5 +1,3 @@
-// Model-output: Claude Opus 5.5
-// Model-output: Claude Fable 5.1
 import { stripTypes } from "../../strip-types.js";
 
 // With loadDeferredContentBlockStorage, the page-world hook makes localStorage and indexedDB throw

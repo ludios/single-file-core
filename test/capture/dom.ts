@@ -1,5 +1,3 @@
-// Model-output: Claude Opus 5.5
-// Model-output: Claude Fable 5.1
 // Modules read globals when they are evaluated, so every one of them has to exist before core is
 // imported: core/util.ts captures DOMParser, and processors/hooks/content/content-hooks-frames.ts
 // captures Document, which it checks before asking the page world for the fonts and the worklets it

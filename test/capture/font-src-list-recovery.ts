@@ -1,4 +1,3 @@
-// Model-output: Claude Opus 5.5
 // CSS Fonts 5 parses the `src` descriptor one comma-separated item at a time and drops only the items
 // that fail, so a browser loads `src: url(a.woff) format("woff"), font-display: swap` (a comma typed
 // where a semicolon belonged; every LibeSans rule on liberation.fr is written this way, measured on

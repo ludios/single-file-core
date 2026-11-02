@@ -1,5 +1,3 @@
-// Model-output: Claude Opus 5.5
-// Model-output: Claude Fable 5.1
 // An @import applies at the top of a stylesheet only, before every rule but @charset, the other
 // imports and, before the first import, @layer statements: the browser drops one after a style
 // rule, inside a block, or after a @layer statement that follows an import. The capture inlined, or

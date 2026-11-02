@@ -1,5 +1,3 @@
-// Model-output: Claude Opus 5.5
-// Model-output: Claude Fable 5.1
 // imageReductionFactor resized the images fetched from HTML attributes, but not the snapshots SingleFile
 // takes of <canvas> elements: they were saved as full-size PNG, the format where resizing saves the
 // most. A 1200x1300 canvas saved with factor 2 by the CLI was a 1.6MB PNG before and 324KB after.

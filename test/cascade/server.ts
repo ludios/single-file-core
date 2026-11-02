@@ -1,4 +1,3 @@
-// Model-output: Claude Fable 5.1
 // One http origin on the loopback interface for the pages a suite builds and the saved pages it
 // gets back. A data: URL would do for a page alone, but a stylesheet an @import reaches, a font or
 // an image has to come from somewhere the page can fetch, and the capture's own fetch needs an

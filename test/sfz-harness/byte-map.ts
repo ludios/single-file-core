@@ -1,5 +1,3 @@
-// Model-output: Claude Opus 5.5
-// Model-output: Claude Fable 5.1
 // §8.2 of doc/singlefile-archive.md is a table of byte offsets. Nothing could check it: the
 // specimen it describes is saved from a live URL through the CLI, so it needs a network and a
 // browser and has never existed in this repository. Three of its rows were wrong for an unknown

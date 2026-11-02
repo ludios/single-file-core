@@ -1,5 +1,3 @@
-// Model-output: Claude Opus 5.5
-// Model-output: Claude Fable 5.1
 // getAsync in processors/frame-tree/content/content-frame-tree.ts returns a promise that is resolved
 // once every frame has answered. It started the walk over the frames without handling its promise,
 // so an exception in the walk was reported as an unhandled rejection and getAsync never settled:

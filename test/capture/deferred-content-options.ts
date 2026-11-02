@@ -1,5 +1,3 @@
-// Model-output: Claude Opus 5.5
-// Model-output: Claude Fable 5.1
 import { helper } from "./common.ts";
 import type { LegacyCaptureOptions } from "../../core/helper.ts";
 

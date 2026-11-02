@@ -1,5 +1,3 @@
-// Model-output: Claude Fable 5.1
-// Model-output: ChatGPT 6 Astra
 // Types for the vendored srcset parser.
 
 // A srcset image URL with parsed width, height, and density, or verbatim invalid descriptors.

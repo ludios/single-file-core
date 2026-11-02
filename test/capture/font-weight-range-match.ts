@@ -1,5 +1,3 @@
-// Model-output: Claude Opus 5.5
-// Model-output: Claude Fable 5.1
 // removeUnusedFonts maps every weight the page draws with to the face the browser would pick, then
 // keeps only the faces something landed on. A weight inside a face's declared range was tried last,
 // after the nearest-weight searches of CSS Fonts 4 §5.2, and those always found something when the

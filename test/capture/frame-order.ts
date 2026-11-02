@@ -1,5 +1,3 @@
-// Model-output: Claude Opus 5.5
-// Model-output: Claude Fable 5.1
 // A frame used to be named from `resources.frames.size` at the moment its own capture FINISHED, and
 // processFrames runs the frames under Promise.all, so the frame that finished first took frames/0/.
 // That name goes into the iframe's src in index.html, so it is a difference in what the capture

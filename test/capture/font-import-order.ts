@@ -1,5 +1,3 @@
-// Model-output: Claude Opus 5.5
-// Model-output: Claude Fable 5.1
 // The rules of an @import-ed stylesheet come before the rules that follow the @import in its parent,
 // so a face the parent declares again after the import is the one the browser draws: of two faces
 // with the same descriptors covering the same characters, the later one wins. In an archive

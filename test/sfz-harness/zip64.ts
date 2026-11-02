@@ -1,4 +1,3 @@
-// Model-output: Claude Opus 5.5
 // §5.7 states that the page.pdf central-record injection applies its accounting to the zip64
 // end of central directory record when one is present, and claimed the combination "has been
 // verified on a forced-zip64 build". No such build existed here: the writer has no zip64 lever

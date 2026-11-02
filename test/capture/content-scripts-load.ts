@@ -1,5 +1,3 @@
-// Model-output: Claude Opus 5.5
-// Model-output: Claude Fable 5.1
 // single-file-frames.ts is loaded in every frame of every page, and single-file-bootstrap.ts in every
 // top window, long before anything is saved and on pages that never are. They used to observe the
 // document as soon as they were evaluated, three observers per bundle, so that the listeners a call

@@ -1,4 +1,3 @@
-// Model-output: Claude Opus 5.5
 import { capture, html, helper } from "./common.ts";
 
 const PAGE_URL = "https://example.com/page.html";

@@ -1,5 +1,3 @@
-// Model-output: Claude Fable 5.1
-// Model-output: ChatGPT 6 Astra
 /* global URL */
 
 import { readFileSync, writeFileSync } from "node:fs";

@@ -1,4 +1,3 @@
-// Model-output: Claude Fable 5.1
 // A headless Chrome driven over the DevTools protocol with nothing but Deno's WebSocket. The suites in
 // this directory need a browser's own cascade as their oracle, and this wraps the five or six
 // protocol methods they use rather than pulling in a driver library. The protocol is documented at

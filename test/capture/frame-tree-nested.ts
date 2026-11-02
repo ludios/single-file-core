@@ -1,6 +1,3 @@
-// Model-output: Claude Fable 5.1
-// Model-output: Claude Mythos 5.1
-// Model-output: Claude Opus 5.5
 // A frame asked for its content acknowledges the request to the window that asked it, and sends its
 // answer to the top window. Only the top window armed a timeout for the answer when the
 // acknowledgement arrived: the session a frame opens for the walk over its own frames had timeouts

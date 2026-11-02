@@ -1,5 +1,3 @@
-// Model-output: Claude Opus 5.5
-// Model-output: Claude Fable 5.1
 import { capture, captureArchive, html } from "./common.ts";
 
 const PAGE_URL = "https://example.com/page.html";

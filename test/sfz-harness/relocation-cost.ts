@@ -1,5 +1,3 @@
-// Model-output: Claude Opus 5.5
-// Model-output: Claude Fable 5.1
 // §5.2 of doc/singlefile-archive.md quantifies what relocating the extra-data element costs. The
 // figures it carried until 2026-09-12 came from two live captures and one fixture, and two of the
 // three did not reconstruct: the paragraph subtracted the 17 bytes of terminator and end tags from

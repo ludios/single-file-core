@@ -1,5 +1,3 @@
-// Model-output: Claude Opus 5.5
-// Model-output: Claude Fable 5.1
 // formatFilename truncates an over-long filename to filenameMaxLength and then appends an ellipsis
 // and the extension, but the budget it truncated to only ever subtracted the extension. The
 // ellipsis was never counted, so every truncated filename came out over the limit — by one

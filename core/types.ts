@@ -1,6 +1,3 @@
-// Model-output: Claude Fable 5.1
-// Model-output: ChatGPT 6 Astra
-// Model-output: Claude Opus 5.5
 // Types shared by core modules.
 import type * as cssTree from "../vendor/css-tree.js";
 import type { ProgressEvent, Runner } from "./index.ts";

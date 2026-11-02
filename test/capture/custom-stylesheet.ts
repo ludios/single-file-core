@@ -1,5 +1,3 @@
-// Model-output: Claude Opus 5.5
-// Model-output: Claude Fable 5.1
 import { createWindow } from "./dom.ts";
 
 // customStylesheet is CSS the user wants applied to the page before it is saved: a chat site clamps

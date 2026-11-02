@@ -1,5 +1,3 @@
-// Model-output: Claude Opus 5.5
-// Model-output: Claude Fable 5.1
 // With imageReductionFactor set, resizeImage kept the re-encoded image even when it was larger than
 // the original, so asking for a smaller file could make some images bigger. It happens on small images,
 // where the encoder's fixed overhead outweighs the pixels removed. Measured on 2026-09-27 in Chrome for

@@ -1,4 +1,3 @@
-// Model-output: Claude Fable 5.1
 import "./dom.ts";
 
 // A comment the parser produced never holds "-->", but a script can create one that does, or one

@@ -1,5 +1,3 @@
-// Model-output: Claude Opus 5.5
-// Model-output: Claude Fable 5.1
 // Whether an entry is deflated or stored was decided by its extension alone, and the extension is
 // only a guess: core/index.ts takes it from the content type when the type is in its map and from
 // the URL otherwise. CONTENT_TYPE_EXTENSIONS has no entry for text/javascript, so a module served

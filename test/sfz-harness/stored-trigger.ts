@@ -1,5 +1,3 @@
-// Model-output: Claude Opus 5.5
-// Model-output: Claude Fable 5.1
 import { makePageData, makeOptions, runProcess, mulberry32 } from "./common.ts";
 import type { ArchiveFile } from "../../processors/compression/compression.ts";
 

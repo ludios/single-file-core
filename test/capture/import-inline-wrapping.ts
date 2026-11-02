@@ -1,4 +1,3 @@
-// Model-output: Claude Opus 5.5
 // The inline helper replaces an `@import` with the imported sheet as text, so every condition the
 // import carried has to be written back around that text. `core/lib/processor-helper-inline.ts`
 // looked for a `LayerList` node to find the layer, and css-tree gives none for an `@import`: a named

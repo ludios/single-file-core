@@ -1,4 +1,3 @@
-// Model-output: Claude Opus 5.5
 /*
  * Copyright 2010-2024 Gildas Lormeau
  * contact : gildas.lormeau <at> gmail.com

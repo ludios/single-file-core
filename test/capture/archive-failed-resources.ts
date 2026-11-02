@@ -1,5 +1,3 @@
-// Model-output: Claude Opus 5.5
-// Model-output: Claude Fable 5.1
 // In archive mode a font, a CSS image or a srcset candidate whose fetch failed was still registered
 // as a resource with no content, and the writer turned that into an empty file in the archive, named
 // in manifest.json and referenced by the stylesheet or the srcset. An <img> attribute in the same

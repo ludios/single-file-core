@@ -1,4 +1,3 @@
-// Model-output: Claude Opus 5.5
 // A stylesheet the page's scripts modified is read back through cssText, since its source text no
 // longer says what the browser applies. Firefox clamps a media feature value above the largest float
 // to infinity and serializes it as `(max-width: infinity * 1px)`, which no browser parses, so every

@@ -1,5 +1,3 @@
-// Model-output: Claude Fable 5.1
-// Model-output: Claude Opus 5.5
 // A custom property's computed value is its text as written, only the whitespace around it trimmed,
 // and a style() container query compares that text: `--x: a   b` does not match `style(--x: a b)`.
 // The stylesheets used to be parsed with css-tree's parseCustomProperty option, whose regenerated

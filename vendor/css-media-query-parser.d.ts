@@ -1,5 +1,3 @@
-// Model-output: Claude Fable 5.1
-// Model-output: ChatGPT 6 Astra
 // Types for the bundled media query parser.
 
 export type MediaQueryContainerType = "media-query" | "media-feature-expression";

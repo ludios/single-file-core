@@ -1,4 +1,3 @@
-// Model-output: Claude Opus 5.5
 import { capture, captureArchive, html } from "./common.ts";
 
 // The browser computes the Referer of a request from the referrerpolicy attribute of the element that

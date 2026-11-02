@@ -1,5 +1,3 @@
-// Model-output: Claude Opus 5.5
-// Model-output: Claude Fable 5.1
 // getValidFilename replaced each character class with "[X]+", so a RUN collapsed to one character:
 // "C++" was saved as "C＋" and "Really???" as "Really？". The quantifier was inherited rather than
 // chosen — before a842fe1 (issue #1614) there was a single loop mapping every invalid character to

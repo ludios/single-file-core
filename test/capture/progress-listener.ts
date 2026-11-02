@@ -1,5 +1,3 @@
-// Model-output: Claude Opus 5.5
-// Model-output: Claude Fable 5.1
 import { capture, html } from "./common.ts";
 import type { ProgressEvent } from "../../core/index.ts";
 
