@@ -25,6 +25,8 @@ const VOID_TAG_NAMES = ["AREA", "BASE", "BASEFONT", "BGSOUND", "BR", "COL", "COM
 
 const Node_ELEMENT_NODE = 1;
 const Node_TEXT_NODE = 3;
+const Node_CDATA_SECTION_NODE = 4;
+const Node_PROCESSING_INSTRUCTION_NODE = 7;
 const Node_COMMENT_NODE = 8;
 
 // see https://www.w3.org/TR/html5/syntax.html#optional-tags
@@ -78,12 +80,16 @@ function process(doc: Document, compressHTML?: boolean, omittedEndTagElements?: 
 }
 
 function serialize(node: Node, compressHTML: boolean, omittedEndTagElements: Set<Element>): string {
-	if (node.nodeType == Node_TEXT_NODE) {
+	if (node.nodeType == Node_TEXT_NODE || node.nodeType == Node_CDATA_SECTION_NODE) {
 		return serializeTextNode(node as Text);
 	} else if (node.nodeType == Node_COMMENT_NODE) {
 		return serializeCommentNode(node as Comment);
+	} else if (node.nodeType == Node_PROCESSING_INSTRUCTION_NODE) {
+		return serializeProcessingInstructionNode(node as ProcessingInstruction);
 	} else if (node.nodeType == Node_ELEMENT_NODE) {
 		return serializeElement(node as Element, compressHTML, omittedEndTagElements);
+	} else {
+		return "";
 	}
 }
 
@@ -116,6 +122,11 @@ function escapeCommentData(value: string): string {
 		data += " ";
 	}
 	return data;
+}
+
+function serializeProcessingInstructionNode(processingInstructionNode: ProcessingInstruction): string {
+	const data = processingInstructionNode.data;
+	return "<?" + processingInstructionNode.target + (data ? " " + data : "") + "?>";
 }
 
 function serializeElement(element: Element, compressHTML: boolean, omittedEndTagElements: Set<Element>): string {
