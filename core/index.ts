@@ -152,6 +152,7 @@ const STAGES: { sequential: Task<SyncProcessorAction>[], parallel?: Task[] }[] =
 	sequential: [
 		{ action: "preProcessPage" },
 		{ option: "loadDeferredContentKeepZoomLevel", action: "resetZoomLevel" },
+		{ option: "loadDeferredContentKeepEmulatedScreenSize", action: "resetZoomLevel" },
 		{ action: "replaceStyleContents" },
 		{ action: "replaceInvalidElements" },
 		{ action: "resetCharsetMeta" },

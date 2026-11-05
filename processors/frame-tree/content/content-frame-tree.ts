@@ -76,6 +76,7 @@ const FRAME_OPTION_NAMES: (keyof CaptureOptions)[] = [
 	"loadDeferredContentDispatchScrollEvent",
 	"loadDeferredContentBlockCookies",
 	"loadDeferredContentBlockStorage",
+	"loadDeferredContentKeepEmulatedScreenSize",
 	"removeAlternativeImages",
 	"removeDarkReader"
 ];

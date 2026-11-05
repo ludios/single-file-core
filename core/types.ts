@@ -338,6 +338,7 @@ export interface Config {
 	loadDeferredContentBlockCookies?: boolean;
 	loadDeferredContentBlockStorage?: boolean;
 	loadDeferredContentDispatchScrollEvent?: boolean;
+	loadDeferredContentKeepEmulatedScreenSize?: boolean;
 	loadDeferredContentKeepZoomLevel?: boolean;
 	loadDeferredContentMaxIdleTime?: number;
 	loadDeferredContentMinZoomFactor?: number;
