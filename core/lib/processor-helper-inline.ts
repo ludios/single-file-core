@@ -382,6 +382,7 @@ function getProcessorHelperClass(utilInstance: Util) {
 			await Promise.all(Array.from(resourceElements).map(async (resourceElement: HTMLElement | SVGElement) => {
 				let resourceURL = resourceElement.getAttribute(attributeName);
 				if (resourceURL) {
+					const hash = getURLHash(resourceURL);
 					resourceURL = normalizeURL(resourceURL);
 					let originURL = resourceElement.dataset.singleFileOriginURL;
 					if (options.saveOriginalURLs && !isDataURL(resourceURL)) {
@@ -456,6 +457,10 @@ function getProcessorHelperClass(utilInstance: Util) {
 												});
 											}
 											if (!forbiddenPrefixFound) {
+												const isSVG = content.startsWith(PREFIX_DATA_URI_IMAGE_SVG);
+												if (isSVG && hash) {
+													content = await getSVGFragmentDataURI(content, hash);
+												}
 												resourceElement.setAttribute(attributeName, content);
 											}
 										} else {
