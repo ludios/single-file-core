@@ -75,6 +75,7 @@ const Image = globalThis.Image;
 const OffscreenCanvas = globalThis.OffscreenCanvas;
 const DEFAULT_IMAGE_QUALITY = 0.8;
 const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
+const XMLNS_NAMESPACE = "http://www.w3.org/2000/xmlns/";
 const SKIPPED_TOP_LEVEL_NODE_TYPES = new Set(["Comment", "CDO", "CDC"]);
 const PRELUDE_ENDING_AT_RULE_NAMES = new Set(["media", "supports", "container", "layer", "scope", "starting-style", "font-face", "keyframes", "-webkit-keyframes", "page", "property", "counter-style", "font-feature-values", "font-palette-values", "position-try", "view-transition"]);
 
@@ -1089,7 +1090,7 @@ function getSVGFragmentContent(svgContent: string, hash: string): string | undef
 		}
 		if (fragmentElement) {
 			if (!fragmentElement.hasAttribute("xmlns")) {
-				fragmentElement.setAttribute("xmlns", SVG_NAMESPACE);
+				fragmentElement.setAttributeNS(XMLNS_NAMESPACE, "xmlns", SVG_NAMESPACE);
 			}
 			return fragmentElement.outerHTML;
 		}
