@@ -857,7 +857,6 @@ function compareSpecificities(specificityA: Specificity, specificityB: Specifici
 function analyzeSelector(selector: CssNodeProbe, defaultNamespace: boolean): { hasUnqueryableSelector: boolean, hasNestedUnqueryablePseudoClass: boolean, startsWithCombinator: boolean } {
 	let hasUnqueryableSelector = Boolean(defaultNamespace);
 	let hasNestedUnqueryablePseudoClass = false;
-	let startsWithCombinator = false;
 	let functionalPseudoClassDepth = 0;
 	cssTree.walk(selector, {
 		enter(node) {
@@ -898,7 +897,7 @@ function analyzeSelector(selector: CssNodeProbe, defaultNamespace: boolean): { h
 		}
 	});
 	const firstChild = selector.children.head.data;
-	startsWithCombinator = firstChild && firstChild.type === COMBINATOR_NAME;
+	const startsWithCombinator = firstChild && firstChild.type === COMBINATOR_NAME;
 	return { hasUnqueryableSelector, hasNestedUnqueryablePseudoClass, startsWithCombinator };
 }
 
