@@ -41,6 +41,7 @@ const FONT_KEY_WEIGHT_INDEX = 1;
 const FONT_KEY_STYLE_INDEX = 2;
 const FONT_KEY_STRETCH_INDEX = 4;
 const NESTED_AT_RULE_NAMES = ["media", "supports", "layer", "container"];
+const PREFIX_DATA_URI_IMAGE_SVG = "data:image/svg+xml";
 const PREFIXES_FORBIDDEN_DATA_URI = ["data:text/"];
 const SCRIPT_TAG_FOUND = /<script/gi;
 const NOSCRIPT_TAG_FOUND = /<noscript/gi;
@@ -74,7 +75,9 @@ import {
 	getStylesheetReferrer,
 	resizeImage,
 	toDataURI,
-	isLinkElement
+	isLinkElement,
+	getURLHash,
+	getSVGFragmentDataURI
 } from "./processor-helper-common.ts";
 import type { FontSource, FontStats } from "./processor-helper-common.ts";
 import { getFontWeight } from "./../helper.ts";
@@ -355,8 +358,13 @@ function getProcessorHelperClass(utilInstance: Util) {
 				if (!options.blockImages) {
 					const resourceURL = normalizeURL(originalResourceURL);
 					if (!testIgnoredPath(resourceURL) && testValidURL(resourceURL)) {
-						const { content } = await batchRequest.addURL(resourceURL, { asBinary: true, expectedType: "image", ...getStylesheetReferrer(resourceURL, options) });
+						let { content } = await batchRequest.addURL(resourceURL, { asBinary: true, expectedType: "image", ...getStylesheetReferrer(resourceURL, options) });
 						if (!originalResourceURL.startsWith("#")) {
+							const hash = getURLHash(originalResourceURL);
+							const svgFragment = Boolean(hash) && content.startsWith(PREFIX_DATA_URI_IMAGE_SVG);
+							if (svgFragment) {
+								content = await getSVGFragmentDataURI(content, hash);
+							}
 							if (!isDataURL(resourceURL) && options.saveOriginalURLs) {
 								urlNode.value = "-sf-url-original(" + JSON.stringify(originalResourceURL) + ") " + content;
 							} else {

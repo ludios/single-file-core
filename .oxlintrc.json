@@ -51,6 +51,7 @@
 		},
 		{ "files": ["test/cascade/**"], "globals": { "WebSocket": "readonly", "structuredClone": "readonly" } },
 		{ "files": ["test/capture/font-unused-glyphs.ts"], "globals": { "atob": "readonly", "CompressionStream": "readonly", "DecompressionStream": "readonly" } },
+		{ "files": ["test/capture/svg-sprite-fragments.ts"], "globals": { "atob": "readonly" } },
 		{
 			"files": ["test/cascade/probe.ts"],
 			"globals": { "getComputedStyle": "readonly", "document": "readonly" },

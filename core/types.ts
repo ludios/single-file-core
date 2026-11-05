@@ -77,13 +77,14 @@ export interface WorkletResource extends Resource {
 export type ArchiveFonts = Map<number, BinaryResource>;
 export type InlineFonts = Map<cssTree.Url, string[]>;
 
-// Resource maps keyed by index or frame window ID; TFonts selects the mode's font map.
+// Resource maps keyed by index or frame window ID, an SVG fragment's image by its index and hash;
+// TFonts selects the mode's font map.
 export interface Resources<TFonts = ArchiveFonts | InlineFonts> {
 	fonts: TFonts;
 	worklets: Map<number, WorkletResource>;
 	stylesheets: Map<number, StylesheetResource>;
 	scripts: Map<number, Resource>;
-	images: Map<number, BinaryResource>;
+	images: Map<number | string, BinaryResource>;
 	frames: Map<string, FrameResource>;
 }
 

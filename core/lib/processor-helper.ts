@@ -28,6 +28,8 @@ import * as fontGlyphsMinifier from "./../../modules/font-glyphs-minifier.ts";
 const JSON = globalThis.JSON;
 const FontFace = globalThis.FontFace;
 const Blob = globalThis.Blob;
+const TextDecoder = globalThis.TextDecoder;
+const TextEncoder = globalThis.TextEncoder;
 
 const ABOUT_BLANK_URI = "about:blank";
 const SCRIPT_TAG_FOUND = /<script/gi;
@@ -37,6 +39,7 @@ const EMPTY_URL_SOURCE = /^url\(["']?data:[^,]*,?["']?\)/;
 const LOCAL_SOURCE = "local(";
 const FONT_MAX_LOAD_DELAY = 5000;
 const SCRIPT_EXTENSION = ".js";
+const SVG_EXTENSION = ".svg";
 const LINK_OWN_ATTRIBUTE_NAMES = ["rel", "type", "href", "media"];
 const CROSS_ORIGIN_ATTRIBUTE_NAME = "crossorigin";
 const SOURCE_TAG_NAME = "SOURCE";
@@ -65,7 +68,9 @@ import {
 	getStylesheetReferrer,
 	resizeImage,
 	toDataURI,
-	isLinkElement
+	isLinkElement,
+	getURLHash,
+	getSVGFragmentContent
 } from "./processor-helper-common.ts";
 import type { FontSource, FontStats } from "./processor-helper-common.ts";
 import type { SrcsetCandidate } from "./../../vendor/html-srcset-parser.js";
@@ -390,12 +395,12 @@ function getProcessorHelperClass(utilInstance: Util) {
 			}
 		}
 
-		groupDuplicateImages(doc?: Document, stylesheets?: Stylesheets, styles?: Map<Element, cssTree.DeclarationList>, images?: Map<number, BinaryResource>): void {
+		groupDuplicateImages(doc?: Document, stylesheets?: Stylesheets, styles?: Map<Element, cssTree.DeclarationList>, images?: Map<number | string, BinaryResource>): void {
 			const canonicalNames = new Map<string, string>();
 			const resourcesBySize = new Map<number, BinaryResource[]>();
 			[...images]
 				.filter(([, resource]) => resource.content && resource.content.length)
-				.sort(([indexResource], [otherIndexResource]) => indexResource - otherIndexResource)
+				.sort(([indexResource], [otherIndexResource]) => compareResourceKeys(indexResource, otherIndexResource))
 				.forEach(([indexResource, resource]) => {
 					const sameSizeResources = resourcesBySize.get(resource.content.length) || [];
 					const original = sameSizeResources.find(previousResource => testSameContent(previousResource.content, resource.content));
@@ -441,14 +446,28 @@ function getProcessorHelperClass(utilInstance: Util) {
 					if ((!testIgnoredPath(resourceURL) && testValidURL(resourceURL)) || testGeneratedDataURI(resourceURL, options)) {
 						let { content, indexResource, contentType, extension } = await batchRequest.addURL(resourceURL,
 							{ asBinary: true, expectedType: "image", ...getStylesheetReferrer(resourceURL, options) });
-						const name = this.testEmptyResource(content) ? util.EMPTY_RESOURCE : "images/" + indexResource + extension;
-						if (!isDataURL(resourceURL) && options.saveOriginalURLs) {
-							urlNode.value = "-sf-url-original(" + JSON.stringify(originalResourceURL) + ") " + name;
-						} else {
-							urlNode.value = name;
+						const emptyResource = this.testEmptyResource(content);
+						let name = emptyResource ? util.EMPTY_RESOURCE : "images/" + indexResource + extension;
+						let resourceKey: number | string = indexResource;
+						let urlValue = name;
+						const hash = getURLHash(originalResourceURL);
+						if (hash && !emptyResource && extension == SVG_EXTENSION) {
+							const fragmentContent = getSVGFragmentContent(new TextDecoder().decode(content), hash);
+							if (fragmentContent) {
+								content = new TextEncoder().encode(fragmentContent);
+								resourceKey = indexResource + hash;
+								name = urlValue = "images/" + indexResource + "-" + hash.substring(1).replace(/[^\w-]/g, "_") + extension;
+							} else {
+								urlValue = name + hash;
+							}
 						}
-						if (!this.testEmptyResource(content)) {
-							resources.images.set(indexResource, { name, content, extension, contentType, url: resourceURL });
+						if (!isDataURL(resourceURL) && options.saveOriginalURLs) {
+							urlNode.value = "-sf-url-original(" + JSON.stringify(originalResourceURL) + ") " + urlValue;
+						} else {
+							urlNode.value = urlValue;
+						}
+						if (!emptyResource) {
+							resources.images.set(resourceKey, { name, content, extension, contentType, url: resourceURL });
 						}
 					}
 				} else {
@@ -779,11 +798,19 @@ function getResourceName(value: string): string {
 }
 
 function replaceResourceName(urlNode: cssTree.Url | cssTree.StringNode, canonicalNames: Map<string, string>): void {
+	const hash = getURLHash(urlNode.value.substring(urlNode.value.lastIndexOf(" ") + 1));
+	const value = hash ? urlNode.value.substring(0, urlNode.value.length - hash.length) : urlNode.value;
 	canonicalNames.forEach((canonicalName, name) => {
-		if (urlNode.value == name) {
-			urlNode.value = canonicalName;
-		} else if (urlNode.value.endsWith(" " + name)) {
-			urlNode.value = urlNode.value.substring(0, urlNode.value.length - name.length) + canonicalName;
+		if (value == name) {
+			urlNode.value = canonicalName + hash;
+		} else if (value.endsWith(" " + name)) {
+			urlNode.value = value.substring(0, value.length - name.length) + canonicalName + hash;
 		}
 	});
+}
+
+function compareResourceKeys(resourceKey: number | string, otherResourceKey: number | string): number {
+	const index = parseInt(String(resourceKey), 10);
+	const otherIndex = parseInt(String(otherResourceKey), 10);
+	return index == otherIndex ? String(resourceKey).localeCompare(String(otherResourceKey)) : index - otherIndex;
 }
