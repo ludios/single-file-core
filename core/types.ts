@@ -363,6 +363,7 @@ export interface Config {
 	removedElementsSelector?: string;
 	removeFrames?: boolean;
 	removeHiddenElements?: boolean;
+	removeLinkQueryStrings?: boolean;
 	removeNoScriptTags?: boolean;
 	removeSavedDate?: boolean;
 	removeUnusedFonts?: boolean;
