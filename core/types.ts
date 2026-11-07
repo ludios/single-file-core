@@ -377,6 +377,7 @@ export interface Config {
 	saveFilenameTemplateData?: boolean;
 	saveOriginalURLs?: boolean;
 	saveRawPage?: boolean;
+	selectedElementsSelector?: string;
 	selfExtractingArchive?: boolean;
 	useLegacyCommentHeader?: boolean;
 	userScriptEnabled?: boolean;
@@ -429,7 +430,6 @@ export interface CaptureContext extends Partial<Omit<DocData, "markedElements" |
 	onprogress?: (event: ProgressEvent) => Promise<void> | void;
 	visitDate?: Date;
 	selected?: boolean;
-	selectedElementsSelector?: string;
 	embeddedImage?: Uint8Array;
 	embeddedPdf?: Uint8Array;
 	updatedResources?: Record<string, UpdatedResource>;
