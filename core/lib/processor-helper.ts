@@ -40,6 +40,7 @@ const LOCAL_SOURCE = "local(";
 const FONT_MAX_LOAD_DELAY = 5000;
 const SCRIPT_EXTENSION = ".js";
 const SVG_EXTENSION = ".svg";
+const MAX_FRAGMENT_NAME_LENGTH = 255;
 const LINK_OWN_ATTRIBUTE_NAMES = ["rel", "type", "href", "media"];
 const CROSS_ORIGIN_ATTRIBUTE_NAME = "crossorigin";
 const SOURCE_TAG_NAME = "SOURCE";
@@ -809,9 +810,11 @@ function replaceResourceName(urlNode: cssTree.Url | cssTree.StringNode, canonica
 function getImageResource(content: Uint8Array, indexResource: number, extension: string, hash: string): ImageResource {
 	const name = "images/" + indexResource + extension;
 	if (hash && extension == SVG_EXTENSION) {
-		const fragmentContent = getSVGFragmentContent(new TextDecoder().decode(content), hash);
+		// a character of the id other than a letter, a digit, "_" or "-" is written as its code point
+		// between two "~", so that two ids never share a file name, and a name too long is not used
+		const fragmentName = "images/" + indexResource + "-" + hash.substring(1).replace(/[^\w-]/gu, character => "~" + character.codePointAt(0).toString(16) + "~") + extension;
+		const fragmentContent = fragmentName.length <= MAX_FRAGMENT_NAME_LENGTH && getSVGFragmentContent(new TextDecoder().decode(content), hash);
 		if (fragmentContent) {
-			const fragmentName = "images/" + indexResource + "-" + hash.substring(1).replace(/[^\w-]/g, "_") + extension;
 			return { content: new TextEncoder().encode(fragmentContent), key: indexResource + hash, name: fragmentName, urlValue: fragmentName };
 		} else {
 			return { content, key: indexResource, name, urlValue: name + hash };

@@ -144,6 +144,20 @@ let failed = false;
 	check("the archive holds the tile, the symbol and the sprite", pageData.resources.images.map(resource => resource.name).sort(), ["images/0-bookmark.svg", "images/0-star.svg", "images/0.svg"]);
 }
 
+// The name of a fragment file is made from its id. Every character but a letter, a digit, "_" and
+// "-" used to become "_", so "a.b" and "a_b" were both images/0-a_b.svg, and zip.js refused the
+// second entry, which failed the whole save; an id of 64 KiB failed it too, as an entry name.
+{
+	const ids = ["a.b", "a_b", "é", "è", "x".repeat(300)];
+	const sprite = "<svg xmlns=\"http://www.w3.org/2000/svg\">" + ids.map(id => "<symbol id=\"" + id + "\" viewBox=\"0 0 1 1\"><path id=\"path-" + id + "\"/></symbol>").join("") + "</svg>";
+	const page = html(ids.map((id, index) => "<img id=\"img-" + index + "\" src=\"" + SPRITE_URL + "#" + id + "\">").join(""));
+	const pageData = await captureArchive({ [PAGE_URL]: { body: page }, [SPRITE_URL]: { body: sprite, contentType: SVG_CONTENT_TYPE } }, { url: PAGE_URL, content: page });
+	const names = pageData.resources.images.map(resource => resource.name).toSorted();
+	check("ids that differ only in the characters a name cannot hold get two names", names, ["images/0-a_b.svg", "images/0-a~2e~b.svg", "images/0-~e8~.svg", "images/0-~e9~.svg", "images/0.svg"]);
+	check("each file holds its own symbol", ids.slice(0, 4).map((id, index) => text(pageData.resources, attribute(pageData.content, "img-" + index, "src")).includes("path-" + id)), [true, true, true, true]);
+	check("an id too long for a name keeps the sprite with its hash", attribute(pageData.content, "img-4", "src"), "images/0.svg#" + "x".repeat(300));
+}
+
 if (failed) {
 	Deno.exit(1);
 }
