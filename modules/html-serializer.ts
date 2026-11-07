@@ -124,8 +124,10 @@ function escapeCommentData(value: string): string {
 	return data;
 }
 
+// Parsed as HTML, a processing instruction is a bogus comment, which the first ">" ends, and a script
+// can create one with a ">" in its data, which would let the rest of the data in as markup.
 function serializeProcessingInstructionNode(processingInstructionNode: ProcessingInstruction): string {
-	const data = processingInstructionNode.data;
+	const data = processingInstructionNode.data.replace(/>/g, "&gt;");
 	return "<?" + processingInstructionNode.target + (data ? " " + data : "") + "?>";
 }
 
