@@ -40,6 +40,16 @@ let failed = false;
 	check("and leaves the rest of them", content.includes("body text"), true);
 }
 {
+	// a selection the user made is kept with the elements of the selector: selectElements called
+	// removeUnselectedElements itself, and the task of the selected option ran it again on a page
+	// whose marks the first run had removed, which hid every element of the body
+	const page = html("<header>top</header><main " + SELECTED + "><p " + SELECTED + ">user selection</p><aside>related</aside></main><footer>bottom</footer>");
+	const content = await capture({ [PAGE_URL]: { body: page } }, { url: PAGE_URL, content: page, selected: true, selectedElementsSelector: "footer" });
+	check("with selected, the user's selection is kept", content.includes("user selection"), true);
+	check("and the elements of the selector", content.includes("bottom"), true);
+	check("what neither selects is hidden or removed", content.includes("top") || content.includes("related"), false);
+}
+{
 	const content = await capture(RESOURCES, { url: PAGE_URL, content: PAGE, selectedElementsSelector: "video" });
 	check("control: a selector matching nothing saves the whole page", content.includes("top</header>") && content.includes("related") && content.includes("bottom</footer>"), true);
 }

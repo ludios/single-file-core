@@ -1013,7 +1013,9 @@ class Processor {
 					parentElement = parentElement.parentElement;
 				}
 			});
-			this.removeUnselectedElements();
+			// the task of the selected option, which comes next, removes what is not marked, once for
+			// both options, and the page is then saved as a selection
+			this.options.selected = true;
 		}
 
 		function markElement(element: Element): void {
