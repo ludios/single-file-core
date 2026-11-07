@@ -1581,7 +1581,9 @@ class Processor {
 			const href = element.getAttribute("href").trim();
 			const scheme = href.match(/^([a-z][a-z0-9+.-]*):/i);
 			if (!scheme || HTTP_SCHEMES.includes(scheme[1].toLowerCase())) {
-				element.setAttribute("href", href.replace(/\?[^#]*/, ""));
+				// a "?" after the "#" belongs to the fragment, from which a page routed by its hash reads
+				// its state
+				element.setAttribute("href", href.replace(/^([^#?]*)\?[^#]*/, "$1"));
 			}
 		});
 	}

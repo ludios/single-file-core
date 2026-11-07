@@ -40,6 +40,13 @@ let failed = false;
 	check("and keeps its fragment", href(content, "fragment"), "page.html#section");
 }
 {
+	// a "?" after the "#" is part of the fragment, which was cut at its first "?"
+	const page = html("<a id=\"route\" href=\"#/search?q=1\">route</a><a id=\"both\" href=\"https://example.com/app?sid=1#/r?tab=2\">both</a>");
+	const content = await capture({ [PAGE_URL]: { body: page } }, { url: PAGE_URL, content: page, removeLinkQueryStrings: true });
+	check("a \"?\" in the fragment is kept", href(content, "route"), "#/search?q=1");
+	check("and only the query before the fragment goes", href(content, "both"), "https://example.com/app#/r?tab=2");
+}
+{
 	const content = await capture(RESOURCES, { url: PAGE_URL, content: PAGE });
 	check("control: the queries stay without the option", href(content, "relative"), "https://example.com/dir/other.html?token=abc&amp;x=1");
 	check("control: the signed URL stays without the option", href(content, "absolute"), "https://cdn.example.com/file.pdf?X-Amz-Signature=secret");
