@@ -170,6 +170,19 @@ let failed = false;
 	check("and both imgs name it with their hash", [attribute(pageData.content, "img-sprite", "src"), attribute(pageData.content, "img-copy", "src")], ["images/0.svg#group", "images/0.svg#group"]);
 }
 
+// The images of an archive are listed by index, so that the same page gives the same archive. The
+// list was sorted only when every key was a number, and a fragment's key holds its hash, so with a
+// fragment the images came in the order their requests settled.
+{
+	const page = html("<img src=\"" + SPRITE_URL + "#bookmark\"><img src=\"" + PICTURE_URL + "\">");
+	const names = [];
+	for (const [spriteDelay, pictureDelay] of [[0, 50], [50, 0]]) {
+		const resources = { [PAGE_URL]: { body: page }, [SPRITE_URL]: { body: SPRITE, contentType: SVG_CONTENT_TYPE, delay: spriteDelay }, [PICTURE_URL]: { body: PNG_BYTES, contentType: "image/png", delay: pictureDelay } };
+		names.push((await captureArchive(resources, { url: PAGE_URL, content: page })).resources.images.map(resource => resource.name));
+	}
+	check("the images are listed by index whichever answers first", names, [["images/0-bookmark.svg", "images/1.png"], ["images/0-bookmark.svg", "images/1.png"]]);
+}
+
 if (failed) {
 	Deno.exit(1);
 }

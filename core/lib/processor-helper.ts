@@ -592,8 +592,9 @@ function getProcessorHelperClass(utilInstance: Util) {
 				const unusedResources = Array.from(resourceMap).filter(([, value]) => !textContent.includes(value.name));
 				unusedResources.forEach(([indexResource]) => resourceMap.delete(indexResource));
 				const orderedResources = Array.from(resourceMap);
-				if (orderedResources.every(([indexResource]) => typeof indexResource == "number")) {
-					orderedResources.sort(([indexResource], [otherIndexResource]) => Number(indexResource) - Number(otherIndexResource));
+				// the image of an SVG fragment is keyed by its index and its hash
+				if (resourceType == "images" || orderedResources.every(([indexResource]) => typeof indexResource == "number")) {
+					orderedResources.sort(([indexResource], [otherIndexResource]) => compareResourceKeys(indexResource, otherIndexResource));
 				}
 				resources[resourceType] = orderedResources.map(([, resource]) => resource);
 			});
@@ -829,5 +830,6 @@ function getImageResource(content: Uint8Array, indexResource: number, extension:
 function compareResourceKeys(resourceKey: number | string, otherResourceKey: number | string): number {
 	const index = parseInt(String(resourceKey), 10);
 	const otherIndex = parseInt(String(otherResourceKey), 10);
-	return index == otherIndex ? String(resourceKey).localeCompare(String(otherResourceKey)) : index - otherIndex;
+	// compared by code unit, which does not depend on the locale as localeCompare does
+	return index == otherIndex ? Number(String(resourceKey) > String(otherResourceKey)) - Number(String(resourceKey) < String(otherResourceKey)) : index - otherIndex;
 }
