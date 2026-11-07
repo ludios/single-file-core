@@ -1,4 +1,4 @@
-// `removeUnusedGlyphs`: `modules/font-glyphs-minifier.js`, run by `removeUnusedGlyphs` in both processor
+// `removeUnusedGlyphs`: `modules/font-glyphs-minifier.ts`, run by `removeUnusedGlyphs` in both processor
 // helpers after the fonts are fetched. A page that embeds a large font for a few characters keeps the
 // whole font: twreporter.org carried two 21 MB Source Han Serif faces for 8 characters. Subsetting a
 // font properly means renumbering glyphs through GSUB and GPOS, which is HarfBuzz territory. This pass
@@ -9,8 +9,9 @@
 // components of a kept composite glyph, so ligatures and accented letters built from parts still draw.
 //
 // The font below is built here, glyph by glyph: .notdef, A, B, C as a composite of A, D, the
-// ligature AB that a GSUB lookup produces, and X and x, which every pass keeps. happy-dom carries no font engine, so the checks read the
-// saved font back: which glyphs still hold an outline, what cmap maps, and that GSUB is byte-identical.
+// ligature AB that a GSUB lookup produces, and X and x, which every pass keeps. happy-dom carries
+// no font engine, so the checks read the saved font back: which glyphs still hold an outline, what
+// cmap maps, and that GSUB is byte-identical.
 // The same font is checked in Chromium by hand (scratchpad glyphs/verify.mjs, 2026-10-23): a hollowed
 // Arial, Georgia and Tahoma load, the kept text measures the same width as with the original, and a
 // dropped letter measures as the fallback font.

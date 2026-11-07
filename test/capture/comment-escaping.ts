@@ -5,8 +5,8 @@ import "./dom.ts";
 // comment ended early and the rest of its text came back as markup when the saved page was opened,
 // where the CSP allows inline scripts. Comments are kept by default now, so the data is escaped the
 // way the archive extractor escapes its own, and what was one comment is one comment again. A
-// processing instruction a script creates comes back as a bogus comment, which the first ">" ends,
-// so a ">" in its data is written as "&gt;".
+// processing instruction a script creates ends at the first ">" once parsed again, as one or, in
+// older parsers and in happy-dom, as a bogus comment, so a ">" in its data is written as "&gt;".
 const { process } = await import("../../modules/html-serializer.ts");
 
 const CASES: [string, string][] = [

@@ -3,8 +3,9 @@ import "./dom.ts";
 // selectedElementsSelector is "save selection" for a caller with no user: the elements matching
 // the selector are marked the way the content script marks a selection, with their descendants and
 // their ancestors, and removeUnselectedElements then keeps them, hides what comes before and removes
-// what comes after. It runs before removedElementsSelector, so a selector that removes part of what
-// was kept still applies. A selector matching nothing, or one the parser rejects, saves the whole page.
+// what comes after. removedElementsSelector has already run, in preProcessPage, so what it removes is
+// gone from what is kept as well. A selector matching nothing, or one the parser rejects, saves the
+// whole page.
 import { capture, html, helper } from "./common.ts";
 
 const SELECTED = helper.SELECTED_CONTENT_ATTRIBUTE_NAME;

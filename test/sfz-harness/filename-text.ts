@@ -1,9 +1,9 @@
-// How a filename template shapes the text it is given. Each whitespace character of a title ends up
-// as a space in the filename, and a run keeps its length (#2042 undid the collapse of 3ea174d): with
-// the default tables, a tab or a newline is a control character, replaced first, so a run of them is
-// one "_", and a no-break space and an em space are spaces. %titlecase<> upper-cases the first letter of each
-// word and leaves the other letters as they are: a word starts after anything but a letter, a digit
-// or an apostrophe, so "d'été" and "2nd" stay one word each.
+// How a filename template shapes the text it is given. The invalid characters of a title are
+// replaced first: with the default tables, a tab or a newline is a control character, so a run of
+// them is one "_". Each whitespace character left then ends up as a space, and a run keeps its length
+// (#2042 undid the collapse of 3ea174d), a no-break space and an em space included. %titlecase<>
+// upper-cases the first letter of each word and leaves the other letters as they are: a word starts
+// after anything but a letter, a digit or an apostrophe, so "d'été" and "2nd" stay one word each.
 
 import "./bare-globals.ts";
 const { evalTemplate, formatFilename } = await import("../../modules/template-formatter.ts");
