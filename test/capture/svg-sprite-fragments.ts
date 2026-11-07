@@ -158,6 +158,18 @@ let failed = false;
 	check("an id too long for a name keeps the sprite with its hash", attribute(pageData.content, "img-4", "src"), "images/0.svg#" + "x".repeat(300));
 }
 
+// Two copies of one sprite, each kept whole with its hash: groupDuplicateImages, which every archive
+// runs, drops the second file and has to point its img at the first one, hash included. The
+// attributes were looked up by their whole value, so the img kept the name of the dropped file.
+{
+	const copyURL = "https://example.com/copy.svg";
+	const page = html("<img id=\"img-sprite\" src=\"" + SPRITE_URL + "#group\"><img id=\"img-copy\" src=\"" + copyURL + "#group\">");
+	const resources = { [PAGE_URL]: { body: page }, [SPRITE_URL]: { body: SPRITE, contentType: SVG_CONTENT_TYPE }, [copyURL]: { body: SPRITE, contentType: SVG_CONTENT_TYPE } };
+	const pageData = await captureArchive(resources, { url: PAGE_URL, content: page });
+	check("one copy of the sprite is kept", pageData.resources.images.map(resource => resource.name), ["images/0.svg"]);
+	check("and both imgs name it with their hash", [attribute(pageData.content, "img-sprite", "src"), attribute(pageData.content, "img-copy", "src")], ["images/0.svg#group", "images/0.svg#group"]);
+}
+
 if (failed) {
 	Deno.exit(1);
 }

@@ -433,8 +433,11 @@ function getProcessorHelperClass(utilInstance: Util) {
 					IMAGE_ATTRIBUTE_NAMES.forEach(attributeName => {
 						const value = element.getAttribute(attributeName);
 						if (value !== null) {
-							if (canonicalNames.has(value)) {
-								element.setAttribute(attributeName, canonicalNames.get(value));
+							// a sprite kept whole keeps its hash after the name
+							const hash = getURLHash(value);
+							const name = value.substring(0, value.length - hash.length);
+							if (canonicalNames.has(name)) {
+								element.setAttribute(attributeName, canonicalNames.get(name) + hash);
 							} else if (attributeName == SRCSET_ATTRIBUTE_NAME) {
 								const srcset = util.parseSrcset(value);
 								if (srcset.some(srcsetValue => canonicalNames.has(srcsetValue.url))) {
