@@ -31,7 +31,7 @@ import {
 import { serialize as serializeSrcset } from "./../../vendor/html-srcset-parser.js";
 import { getNestedChildren } from "./../../modules/css-nested-rules.ts";
 import { decodeName } from "./../../modules/css-identifier.ts";
-import type { Atrule, CssNode, Declaration, DeclarationList, FunctionNode, List, ListItem, StyleSheet, Url, Value } from "./../../vendor/css-tree.js";
+import type { Atrule, CssNode, DeclarationList, FunctionNode, List, StyleSheet, Url, Value } from "./../../vendor/css-tree.js";
 import type { SrcsetCandidate } from "./../../vendor/html-srcset-parser.js";
 import type { AdditionalPageData, BinaryResource, CanvasInfo, CaptureOptions, CssNodeProbe, FrameData, PageData, Resources, StylesheetInfo, StylesheetReferrer, Stylesheets } from "./../types.ts";
 import type { FetchResponse, Util } from "./../util.ts";
@@ -584,6 +584,8 @@ abstract class ProcessorHelperCommon {
 
 	async removeAlternativeFonts(doc: Document, stylesheets: Stylesheets, fonts: Resources["fonts"], fontTests: Map<string, boolean>): Promise<FontStats> {
 		const fontsDetails = this.createFontsDetailsInfo();
+		// Share parsing across sheets, but release embedded payloads when this pass finishes.
+		const sourceLists = new Map<string, string[]>();
 		const stats = { rules: { processed: 0, discarded: 0 }, fonts: { processed: 0, discarded: 0 } };
 		const ruleScopes = new Map<Atrule, Element>();
 		getStylesheetsInCascadeOrder(stylesheets).forEach(({ stylesheetInfo, index: sheetIndex }) => {
@@ -598,9 +600,9 @@ abstract class ProcessorHelperCommon {
 					if (stylesheetInfo.mediaText && stylesheetInfo.mediaText != MEDIA_ALL) {
 						const mediaFontsDetails = this.createFontsDetailsInfo();
 						fontsDetails.medias.set("media-" + sheetIndex + "-" + stylesheetInfo.mediaText, mediaFontsDetails);
-						this.getFontsDetails(doc, cssRules, sheetIndex, mediaFontsDetails);
+						this.getFontsDetails(doc, cssRules, sheetIndex, mediaFontsDetails, sourceLists);
 					} else {
-						this.getFontsDetails(doc, cssRules, sheetIndex, fontsDetails);
+						this.getFontsDetails(doc, cssRules, sheetIndex, fontsDetails, sourceLists);
 					}
 				}
 			}
@@ -625,18 +627,26 @@ abstract class ProcessorHelperCommon {
 	}
 
 	markRepeatedFontFaceRules(fontsDetails: FontsDetails, ruleScopes: Map<Atrule, Element>, scopeIds: Map<Element, number>): void {
-		const lastRules = new Map<string, Atrule>();
+		const lastRules = new Map<string, Map<string, Atrule>>();
 		fontsDetails.fonts.forEach((fontInfo, ruleData) => {
 			const scope = ruleScopes.get(ruleData);
 			if (scope && !scopeIds.has(scope)) {
 				scopeIds.set(scope, scopeIds.size + 1);
 			}
-			const ruleKey = (scope ? scopeIds.get(scope) : 0) + " " + this.getFontKey(ruleData) + " " + this.getPropertyValue(ruleData, "src");
-			const previousRuleData = lastRules.get(ruleKey);
+			// Keep large source strings out of compound keys without weakening exact-source equality.
+			const ruleKey = (scope ? scopeIds.get(scope) : 0) + " " + this.getFontKey(ruleData);
+			let sourceRules = lastRules.get(ruleKey);
+			if (!sourceRules) {
+				sourceRules = new Map();
+				lastRules.set(ruleKey, sourceRules);
+			}
+			// Preserve the old concatenated key's coercion, including an absent src.
+			const sourceKey = String(this.getPropertyValue(ruleData, "src"));
+			const previousRuleData = sourceRules.get(sourceKey);
 			if (previousRuleData) {
 				fontsDetails.repeatedFonts.add(previousRuleData);
 			}
-			lastRules.set(ruleKey, ruleData);
+			sourceRules.set(sourceKey, ruleData);
 		});
 		fontsDetails.medias.forEach(mediaFontsDetails => this.markRepeatedFontFaceRules(mediaFontsDetails, ruleScopes, scopeIds));
 		fontsDetails.supports.forEach(supportsFontsDetails => this.markRepeatedFontFaceRules(supportsFontsDetails, ruleScopes, scopeIds));
@@ -679,7 +689,7 @@ abstract class ProcessorHelperCommon {
 		removedRules.forEach(cssRule => cssRules.remove(cssRule));
 	}
 
-	getFontsDetails(doc: Document, cssRules: List<CssNode>, sheetIndex: number, mediaFontsDetails: FontsDetails): void {
+	getFontsDetails(doc: Document, cssRules: List<CssNode>, sheetIndex: number, mediaFontsDetails: FontsDetails, sourceLists = new Map<string, string[]>()): void {
 		let mediaIndex = 0, supportsIndex = 0, layerIndex = 0;
 		cssRules.forEach(ruleData => {
 			if (ruleData.type == "Atrule" && ruleData.name == "media" && ruleData.block && ruleData.block.children && ruleData.prelude) {
@@ -687,36 +697,44 @@ abstract class ProcessorHelperCommon {
 				const fontsDetails = this.createFontsDetailsInfo();
 				mediaFontsDetails.medias.set("media-" + sheetIndex + "-" + mediaIndex + "-" + mediaText, fontsDetails);
 				mediaIndex++;
-				this.getFontsDetails(doc, ruleData.block.children, sheetIndex, fontsDetails);
+				this.getFontsDetails(doc, ruleData.block.children, sheetIndex, fontsDetails, sourceLists);
 			} else if (ruleData.type == "Atrule" && ruleData.name == "supports" && ruleData.block && ruleData.block.children && ruleData.prelude) {
 				const supportsText = cssTree.generate(ruleData.prelude);
 				const fontsDetails = this.createFontsDetailsInfo();
 				mediaFontsDetails.supports.set("supports-" + sheetIndex + "-" + supportsIndex + "-" + supportsText, fontsDetails);
 				supportsIndex++;
-				this.getFontsDetails(doc, ruleData.block.children, sheetIndex, fontsDetails);
+				this.getFontsDetails(doc, ruleData.block.children, sheetIndex, fontsDetails, sourceLists);
 			} else if (ruleData.type == "Atrule" && ruleData.name == "layer" && ruleData.block && ruleData.block.children && ruleData.prelude) {
 				const layerText = cssTree.generate(ruleData.prelude);
 				const fontsDetails = this.createFontsDetailsInfo();
 				mediaFontsDetails.layers.set("layer-" + sheetIndex + "-" + layerIndex + "-" + layerText, fontsDetails);
 				layerIndex++;
-				this.getFontsDetails(doc, ruleData.block.children, sheetIndex, fontsDetails);
+				this.getFontsDetails(doc, ruleData.block.children, sheetIndex, fontsDetails, sourceLists);
 			} else if (ruleData.type == "Atrule" && ruleData.name == "font-face" && ruleData.block && ruleData.block.children) {
-				const fontInfo: FontSource[] = [];
-				mediaFontsDetails.fonts.set(ruleData, fontInfo);
 				const src = this.getPropertyValue(ruleData, "src");
-				if (src) {
-					const fontSources = src.match(REGEXP_URL_FUNCTION);
-					if (fontSources) {
-						fontSources.forEach(fontSource => {
-							const source = fontSource.match(REGEXP_FONT_SRC)[1];
-							const sourceIndex = fontInfo.findIndex(entry => entry.src == source);
-							if (sourceIndex != -1) {
-								fontInfo.splice(sourceIndex, 1);
-							}
-							fontInfo.unshift({ src: source });
-						});
+				// Reuse the source list for this exact src text; otherwise split its url()/local()
+				// entries once, so repeated faces do not reparse the same embedded font payload.
+				let fontInfo = sourceLists.get(src);
+				if (!fontInfo) {
+					fontInfo = [];
+					if (src) {
+						const fontSources = src.match(REGEXP_URL_FUNCTION);
+						if (fontSources) {
+							fontSources.forEach(fontSource => {
+								const source = fontSource.match(REGEXP_FONT_SRC)[1];
+								// Keep the last occurrence of each source, in reverse CSS order,
+								// matching the later selector's backwards scan and final reversal.
+								if (fontInfo.includes(source)) {
+									fontInfo.splice(fontInfo.indexOf(source), 1);
+								}
+								fontInfo.unshift(source);
+							});
+						}
 					}
+					sourceLists.set(src, fontInfo);
 				}
+				// Selection reverses and edits these lists; rules must not mutate the cached list.
+				mediaFontsDetails.fonts.set(ruleData, fontInfo.map(source => ({ src: source })));
 			}
 		});
 	}
@@ -774,25 +792,24 @@ abstract class ProcessorHelperCommon {
 	}
 
 	getPropertyValue(ruleData: Atrule, propertyName: string): string {
-		let property: ListItem<Declaration>;
+		let value: string;
 		if (ruleData.block.children) {
-			property = ruleData.block.children.filter((node): node is Declaration => {
-				try {
-					return node.type == "Declaration" && node.property == propertyName && !cssTree.generate(node.value).match(/\\9$/);
-					// eslint-disable-next-line no-unused-vars
-				} catch (error) {
-					return node.type == "Declaration" && node.property == propertyName;
+			ruleData.block.children.forEach(node => {
+				if (node.type == "Declaration" && node.property == propertyName) {
+					try {
+						// Reuse the IE-hack check's serialization: src can contain megabytes of font data.
+						const generated = cssTree.generate(node.value);
+						if (!generated.match(/\\9$/)) {
+							value = generated;
+						}
+					} catch {
+						// A broken last declaration still overrides earlier ones, as before.
+						value = undefined;
+					}
 				}
-			}).tail;
+			});
 		}
-		if (property) {
-			try {
-				return cssTree.generate(property.data.value);
-				// eslint-disable-next-line no-unused-vars
-			} catch (error) {
-				// ignored
-			}
-		}
+		return value;
 	}
 }
 
@@ -808,11 +825,17 @@ function getFontContentTypes(fonts: Resources["fonts"]): Map<string, string> {
 	return contentTypes;
 }
 
-// Fills in each source's URL, format, tech and content type from its src text.
-function processFontDetails(fontsDetails: FontsDetails, fontContentTypes: Map<string, string>): void {
+// Fills in each source's URL, format, tech and content type from its src text. Resource metadata
+// belongs to this capture; cached records never carry a rule's mutable valid flag.
+function processFontDetails(fontsDetails: FontsDetails, fontContentTypes: Map<string, string>, sourceDetails = new Map<string, FontSource>()): void {
 	fontsDetails.fonts.forEach(fontInfo => {
 		fontInfo.forEach(source => {
 			const { src } = source;
+			// Clone on both paths so one rule's fallback result cannot affect another rule.
+			if (sourceDetails.has(src)) {
+				Object.assign(source, sourceDetails.get(src));
+				return;
+			}
 			const fontFormatMatch = src.match(REGEXP_FONT_FORMAT_VALUE);
 			const fontTechMatch = src.match(REGEXP_FONT_TECH_VALUE);
 			let fontFormat: string, fontTech: string;
@@ -849,11 +872,12 @@ function processFontDetails(fontsDetails: FontsDetails, fontContentTypes: Map<st
 			source.format = fontFormat;
 			source.tech = fontTech;
 			source.contentType = fontContentTypes.get(fontUrl);
+			sourceDetails.set(src, { ...source });
 		});
 	});
-	fontsDetails.medias.forEach(mediaFontsDetails => processFontDetails(mediaFontsDetails, fontContentTypes));
-	fontsDetails.supports.forEach(supportsFontsDetails => processFontDetails(supportsFontsDetails, fontContentTypes));
-	fontsDetails.layers.forEach(layerFontsDetails => processFontDetails(layerFontsDetails, fontContentTypes));
+	fontsDetails.medias.forEach(mediaFontsDetails => processFontDetails(mediaFontsDetails, fontContentTypes, sourceDetails));
+	fontsDetails.supports.forEach(supportsFontsDetails => processFontDetails(supportsFontsDetails, fontContentTypes, sourceDetails));
+	fontsDetails.layers.forEach(layerFontsDetails => processFontDetails(layerFontsDetails, fontContentTypes, sourceDetails));
 }
 
 function getUpdatedResourceContent(resourceURL: string, options: CaptureOptions): string {
