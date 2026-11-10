@@ -28,6 +28,7 @@ import { getInstance } from "./core/util.ts";
 import * as zip from "./vendor/zip/zip.js";
 import { extract } from "./processors/compression/compression-extract.ts";
 import { display } from "./processors/compression/compression-display.ts";
+import * as notes from "./core/notes.ts";
 import type { CaptureOptions } from "./core/types.ts";
 
 const util = getInstance();
@@ -57,6 +58,7 @@ const helper = {
 	extract,
 	display,
 	formatFilename,
+	notes,
 	INFOBAR_TAGNAME: infobar.INFOBAR_TAGNAME,
 	NESTING_TRACK_ID_ATTRIBUTE_NAME: util.NESTING_TRACK_ID_ATTRIBUTE_NAME
 };

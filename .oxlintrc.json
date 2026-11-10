@@ -67,7 +67,7 @@
 		{ "files": ["processors/compression/compression-display.*"], "globals": { "setTimeout": "readonly" } },
 		{ "files": ["processors/compression/compression-extract.*"], "globals": { "zip": "readonly", "Blob": "readonly", "btoa": "readonly", "URL": "readonly" } },
 		{ "files": ["processors/compression/compression-packager.ts"], "globals": { "URL": "readonly" } },
-		{ "files": ["single-file-infobar.ts"], "globals": { "document": "readonly" } },
+		{ "files": ["single-file-infobar.ts", "single-file-notes.ts"], "globals": { "document": "readonly" } },
 		{ "files": ["zip-build/rollup.config.js"], "globals": { "URL": "readonly" } },
 		{
 			"files": ["processors/hooks/content/content-hooks-frames-web.ts", "test/sfz-harness/*-hook.ts"],
