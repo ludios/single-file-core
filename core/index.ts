@@ -1033,16 +1033,50 @@ class Processor {
 		// of its own, and a removed one takes them along.
 		function removeUnmarkedElements(element: Element): void {
 			let selectedElementFound = false;
-			Array.from(element.children).forEach(node => {
-				const isSelectedElement = node.getAttribute(util.SELECTED_CONTENT_ATTRIBUTE_NAME) == "";
+			const childElements = Array.from(element.children);
+			const shadowRootElement = childElements.find(node => isUnmarkedShadowRoot(node));
+			const partiallySelected = childElements.some(node => node != shadowRootElement && !isMarked(node));
+			if (shadowRootElement && partiallySelected) {
+				markAssignedSlots(element, shadowRootElement, childElements);
+			}
+			childElements.forEach(node => {
+				const isSelectedElement = isMarked(node);
 				selectedElementFound = selectedElementFound || isSelectedElement;
-				if (isSelectedElement) {
+				if (node == shadowRootElement) {
+					if (partiallySelected) {
+						removeUnmarkedElements(node);
+					}
+				} else if (isSelectedElement) {
 					node.removeAttribute(util.SELECTED_CONTENT_ATTRIBUTE_NAME);
 					removeUnmarkedElements(node);
 				} else if (selectedElementFound) {
 					removeNode(node);
 				} else {
 					hideNode(node);
+				}
+			});
+		}
+
+		function isMarked(element: Element): boolean {
+			return element.getAttribute(util.SELECTED_CONTENT_ATTRIBUTE_NAME) == "";
+		}
+
+		function isUnmarkedShadowRoot(element: Element): boolean {
+			return element.tagName.toUpperCase() == "TEMPLATE" && element.hasAttribute(SHADOWROOT_ATTRIBUTE_NAME) && !isMarked(element);
+		}
+
+		function markAssignedSlots(hostElement: Element, shadowRootElement: Element, childElements: Element[]): void {
+			const slotNames = new Set(childElements.filter(isMarked).map(childElement => childElement.getAttribute("slot") || ""));
+			if (Array.from(hostElement.childNodes).some(node => node.nodeType == 3 && node.textContent.trim())) {
+				slotNames.add("");
+			}
+			shadowRootElement.querySelectorAll("slot").forEach(slotElement => {
+				if (slotElement.closest("[" + SHADOWROOT_ATTRIBUTE_NAME + "]") == shadowRootElement && slotNames.has(slotElement.getAttribute("name") || "")) {
+					let element: Element = slotElement;
+					while (element && element != shadowRootElement) {
+						element.setAttribute(util.SELECTED_CONTENT_ATTRIBUTE_NAME, "");
+						element = element.parentElement;
+					}
 				}
 			});
 		}
