@@ -66,6 +66,7 @@ import {
 	getCharset,
 	getUrlFunctions,
 	getImportFunctions,
+	closeStylesheetContent,
 	isDataURL,
 	replaceOriginalURLs,
 	testIgnoredPath,
@@ -240,21 +241,23 @@ function getProcessorHelperClass(utilInstance: Util) {
 							if (content.data && content.data.match(/^<!doctype /i)) {
 								content.data = "";
 							}
+							const importedLayerName = getImportedLayerName(node);
+							const mediaQueryListNode = cssTree.find(node, node => node.type == "MediaQueryList");
+							const importedSupportsCondition = getImportedSupportsCondition(node);
+							// closed as the file was written, before css-tree closes its blocks and keeps the rest raw
+							content.data = closeStylesheetContent(content.data || "", Boolean(importedLayerName !== null || mediaQueryListNode || importedSupportsCondition));
 							// the sheet's own imports are resolved before its conditions wrap it and put them in a block
 							let importedStylesheet = this.parseStylesheet(content.data);
 							const ancestorStyleSheets = new Set(importedStyleSheets);
 							ancestorStyleSheets.add(resourceURL);
 							await this.resolveImportURLs(importedStylesheet, resourceURL, options, workStylesheet, ancestorStyleSheets, { stylesheetURL: resourceURL, stylesheetReferrerPolicy: content.referrerPolicy });
 							content.data = cssTree.generate(importedStylesheet);
-							const importedLayerName = getImportedLayerName(node);
 							if (importedLayerName !== null) {
 								content.data = this.wrapLayer(content.data, importedLayerName);
 							}
-							const mediaQueryListNode = cssTree.find(node, node => node.type == "MediaQueryList");
 							if (mediaQueryListNode) {
 								content.data = this.wrapMediaQuery(content.data, cssTree.generate(mediaQueryListNode));
 							}
-							const importedSupportsCondition = getImportedSupportsCondition(node);
 							if (importedSupportsCondition) {
 								content.data = "@supports " + importedSupportsCondition + " { " + content.data + " }";
 							}
