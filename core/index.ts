@@ -1036,14 +1036,15 @@ class Processor {
 			const childElements = Array.from(element.children);
 			const shadowRootElement = childElements.find(node => isUnmarkedShadowRoot(node));
 			const partiallySelected = childElements.some(node => node != shadowRootElement && !isMarked(node));
-			if (shadowRootElement && partiallySelected) {
-				markAssignedSlots(element, shadowRootElement, childElements);
+			const shadowRootSelected = Boolean(shadowRootElement && shadowRootElement.querySelector("[" + util.SELECTED_CONTENT_ATTRIBUTE_NAME + "]"));
+			if (shadowRootElement && (partiallySelected || shadowRootSelected)) {
+				markAssignedSlots(element, shadowRootElement, childElements, shadowRootSelected);
 			}
 			childElements.forEach(node => {
 				const isSelectedElement = isMarked(node);
 				selectedElementFound = selectedElementFound || isSelectedElement;
 				if (node == shadowRootElement) {
-					if (partiallySelected) {
+					if (partiallySelected || shadowRootSelected) {
 						removeUnmarkedElements(node);
 					}
 				} else if (isSelectedElement) {
@@ -1065,9 +1066,9 @@ class Processor {
 			return element.tagName.toUpperCase() == "TEMPLATE" && element.hasAttribute(SHADOWROOT_ATTRIBUTE_NAME) && !isMarked(element);
 		}
 
-		function markAssignedSlots(hostElement: Element, shadowRootElement: Element, childElements: Element[]): void {
+		function markAssignedSlots(hostElement: Element, shadowRootElement: Element, childElements: Element[], shadowRootSelected: boolean): void {
 			const slotNames = new Set(childElements.filter(isMarked).map(childElement => childElement.getAttribute("slot") || ""));
-			if (Array.from(hostElement.childNodes).some(node => node.nodeType == 3 && node.textContent.trim())) {
+			if (!shadowRootSelected && Array.from(hostElement.childNodes).some(node => node.nodeType == 3 && node.textContent.trim())) {
 				slotNames.add("");
 			}
 			shadowRootElement.querySelectorAll("slot").forEach(slotElement => {
