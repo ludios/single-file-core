@@ -45,6 +45,9 @@ const helper = {
 	extractInfobarData(doc: Document): infobar.InfobarData {
 		return infobar.extractInfobarData(doc);
 	},
+	updateInfobarContent(doc: Document, infobarContent: string): boolean {
+		return infobar.updateInfobarContent(doc, infobarContent);
+	},
 	displayIcon(doc: Document, useShadowRoot?: boolean, options: CaptureOptions = {}): void {
 		return infobar.displayIcon(doc, useShadowRoot, options);
 	},

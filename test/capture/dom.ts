@@ -46,6 +46,30 @@ Object.assign(globalThis, { DOMParser: window.DOMParser, Document: window.Docume
 // by the DOMParser above, not to this window, and happy-dom answers for it all the same.
 Object.assign(globalThis, { getComputedStyle: (element: Element) => window.getComputedStyle(element) });
 
+// core/infobar.ts finds the comment SingleFile writes at the top of a saved page with
+// document.evaluate("//comment()", …, FIRST_ORDERED_NODE_TYPE), which gives the first comment of the
+// document in document order, whether it is a child of the document or of an element. happy-dom
+// has no XPath at all. Only that expression is answered here, any other one throws so that a new
+// use in core is noticed. The method goes on the prototype of a parsed document: the documents
+// of the DOMParser do not inherit from window.Document.prototype.
+Object.assign(globalThis, { Node: window.Node, XPathResult: { FIRST_ORDERED_NODE_TYPE: 9 } });
+Object.getPrototypeOf(new window.DOMParser().parseFromString("", "text/html")).evaluate = function (expression: string, contextNode: Node, resolver: XPathNSResolver, type: number): Pick<XPathResult, "singleNodeValue"> {
+	if (expression != "//comment()" || type != globalThis.XPathResult.FIRST_ORDERED_NODE_TYPE) {
+		throw new Error("document.evaluate is not shimmed for " + expression);
+	}
+	return { singleNodeValue: findFirstComment(contextNode) };
+};
+
+function findFirstComment(node: Node): Node | null {
+	for (const childNode of node.childNodes) {
+		const comment = childNode.nodeType == window.Node.COMMENT_NODE ? childNode : findFirstComment(childNode);
+		if (comment) {
+			return comment;
+		}
+	}
+	return null;
+}
+
 // core reads the referrerPolicy IDL property, which a browser reflects "limited to only known values":
 // matched case-insensitively, never trimmed, and "" for anything else. Measured in Chrome on
 // "No-Referrer", " origin " and "bogus": "no-referrer", "", "". happy-dom returns the raw attribute
