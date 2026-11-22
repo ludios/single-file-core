@@ -419,7 +419,7 @@ function isShadowRootRuleUnmatched(ruleData: cssTree.Rule, roots: Set<Element>, 
 		return false;
 	}
 	for (let selector = (ruleData.prelude as cssTree.SelectorList).children.head; selector; selector = selector.next) {
-		if (!hasChildNodes(selector.data) || !isShadowRootSelectorQueryable(selector.data)) {
+		if (!hasChildNodes(selector.data) || !isShadowRootSelectorQueryable(selector.data) || analyzeSelector(selector.data, false).hasNestedUnqueryablePseudoClass) {
 			return false;
 		}
 		const matchedRoots = getMatchedShadowRoots(getShadowRootSelectorText(sanitizeSelector(selector, docContext), docContext), docContext);
@@ -460,7 +460,9 @@ function isShadowRootSelectorQueryable(selector: cssTree.CssNode): boolean {
 				}
 			} else if (node.type === NESTING_SELECTOR_TYPE) {
 				queryable = false;
-			} else if (node.type === COMBINATOR_NAME && functionalPseudoClassDepth && SIBLING_COMBINATOR_NAMES.has(node.name)) {
+			} else if (node.type === COMBINATOR_NAME && (notPseudoClassDepth || (functionalPseudoClassDepth && SIBLING_COMBINATOR_NAMES.has(node.name)))) {
+				// in the document, the content of a <template> has the ancestors of its host too, which
+				// can only make a combinator inside :not() match less
 				queryable = false;
 			}
 		},

@@ -173,6 +173,20 @@ const MATCHES = { ".used": ["a"], ".used-in-b": ["b"], ".elsewhere": ["c"], ".in
 	check("control: the copy of the document loses it", !documentResults[0].includes("color:red}.in") && documentResults[0].includes(".in-document{color:red}"), documentResults[0]);
 }
 
+// The document is not the shadow tree. In it, a <template> has the ancestors of its host as well,
+// which inside :not() can only make a combinator match less (`:not(.dark *)` matches nothing under
+// <html class="dark">, where the shadow tree has no .dark to look up to), and its states are the
+// states of the moment of the capture: as in the document pass, a state inside a functional
+// pseudo-class keeps the rule.
+{
+	const { result } = run(".unused:not(.dark *){color:red}.unused:not(body>.x){color:red}input:not(:checked){color:red}.unused:has(:checked){color:red}.unused:not(.z){color:red}", MATCHES);
+	check("a descendant combinator inside :not() keeps the rule", result.includes(".unused:not(.dark *)"), result);
+	check("a child combinator inside :not() keeps the rule", result.includes(".unused:not(body>.x)"), result);
+	check("a state inside :not() keeps the rule", result.includes("input:not(:checked)"), result);
+	check("a state inside :has() keeps the rule", result.includes(".unused:has(:checked)"), result);
+	check("control: a :not() of a compound still goes", !result.includes(".unused:not(.z)"), result);
+}
+
 if (failures) {
 	console.log("FAILED");
 	Deno.exit(1);
