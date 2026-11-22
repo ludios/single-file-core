@@ -70,6 +70,26 @@ function findFirstComment(node: Node): Node | null {
 	return null;
 }
 
+// With blockScripts, core removes the event handler attributes it finds by enumerating the "on"
+// properties of an element with for…in (getOnEventAttributeNames in core/index.ts). A browser's
+// handlers are WebIDL attributes, so they enumerate: measured in Chrome, onclick is enumerable on
+// HTMLElement.prototype and an SVG <animate> lists 113 of them. happy-dom has the properties as
+// class accessors, which for…in skips, so core found none and no handler was ever removed here.
+// They are made enumerable on the prototypes of a parsed document's elements, HTML and SVG.
+{
+	const parsedDoc = new window.DOMParser().parseFromString("", "text/html");
+	[parsedDoc.body, parsedDoc.createElementNS("http://www.w3.org/2000/svg", "animate")].forEach(element => {
+		for (let prototype = Object.getPrototypeOf(element); prototype; prototype = Object.getPrototypeOf(prototype)) {
+			Object.getOwnPropertyNames(prototype).filter(name => name.startsWith("on")).forEach(name => {
+				const descriptor = Object.getOwnPropertyDescriptor(prototype, name);
+				if (descriptor.configurable && !descriptor.enumerable) {
+					Object.defineProperty(prototype, name, { ...descriptor, enumerable: true });
+				}
+			});
+		}
+	});
+}
+
 // core reads the referrerPolicy IDL property, which a browser reflects "limited to only known values":
 // matched case-insensitively, never trimmed, and "" for anything else. Measured in Chrome on
 // "No-Referrer", " origin " and "bogus": "no-referrer", "", "". happy-dom returns the raw attribute
