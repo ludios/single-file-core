@@ -198,6 +198,7 @@ const STAGES: { sequential: Task<SyncProcessorAction>[], parallel?: Task[] }[] =
 	]
 }, {
 	sequential: [
+		{ option: "blockScripts", action: "removeInsertedScripts" },
 		{ action: "groupDuplicateFonts" },
 		{ action: "groupDuplicateImages" }
 	],
@@ -1202,21 +1203,16 @@ class Processor {
 	}
 
 	removeEmbedScripts(): void {
-		this.doc.querySelectorAll("*").forEach(element => {
-			Array.from(element.attributes).forEach(attribute => {
-				const localName = attribute.localName || attribute.name;
-				const attributeName = localName.toLowerCase();
-				if (this.onEventAttributeNames.has(attributeName)) {
-					element.removeAttributeNS(attribute.namespaceURI, localName);
-				} else if (SCRIPT_URI_ATTRIBUTE_NAMES.includes(attributeName) && isScriptURI(attribute.value)) {
-					element.setAttributeNS(attribute.namespaceURI, attribute.name, DISABLED_SCRIPT_URI);
-				}
-			});
-		});
-		const scriptElements = this.doc.querySelectorAll("script:not([type=\"application/ld+json\"]):not([" + SCRIPT_OPTIONS + "])");
-		this.stats.set("discarded", "scripts", scriptElements.length);
-		this.stats.set("processed", "scripts", scriptElements.length);
-		scriptElements.forEach(element => removeElement(element));
+		const scriptsCount = removeScripts(this.doc, this.onEventAttributeNames);
+		this.stats.set("discarded", "scripts", scriptsCount);
+		this.stats.set("processed", "scripts", scriptsCount);
+	}
+
+	// The SVG files a <use> references are inlined with the page resources, after removeEmbedScripts.
+	removeInsertedScripts(): void {
+		const scriptsCount = removeScripts(this.doc, this.onEventAttributeNames);
+		this.stats.add("discarded", "scripts", scriptsCount);
+		this.stats.add("processed", "scripts", scriptsCount);
 	}
 
 	removeDiscardedResources(): void {
@@ -2261,6 +2257,25 @@ function createPlaceholderElement(element: Element): Element {
 		placeholderElement.setAttribute("type", "hidden");
 	}
 	return placeholderElement;
+}
+
+// Removes the scripts, the event handler attributes and the javascript: URLs of a document, and
+// returns how many scripts it removed.
+function removeScripts(doc: Document, onEventAttributeNames: Set<string>): number {
+	doc.querySelectorAll("*").forEach(element => {
+		Array.from(element.attributes).forEach(attribute => {
+			const localName = attribute.localName || attribute.name;
+			const attributeName = localName.toLowerCase();
+			if (onEventAttributeNames.has(attributeName)) {
+				element.removeAttributeNS(attribute.namespaceURI, localName);
+			} else if (SCRIPT_URI_ATTRIBUTE_NAMES.includes(attributeName) && isScriptURI(attribute.value)) {
+				element.setAttributeNS(attribute.namespaceURI, attribute.name, DISABLED_SCRIPT_URI);
+			}
+		});
+	});
+	const scriptElements = doc.querySelectorAll("script:not([type=\"application/ld+json\"]):not([" + SCRIPT_OPTIONS + "])");
+	scriptElements.forEach(element => removeElement(element));
+	return scriptElements.length;
 }
 
 function isScriptURI(value: string): boolean {
