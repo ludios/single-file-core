@@ -64,6 +64,11 @@ check("a block end closing nothing is left alone in an import with no condition"
 check("a block end closing nothing does not close the block of a conditional import", await inline("p{color:red}} p{color:blue} span{color:blue}", " print"),
 	"@media print{p{color:red}] p{color:blue}span{color:blue}}");
 check("what a conditional import leaves open is closed inside its block", await inline("p{color:red} span:is(.a", " layer(a)"), "@layer a{p{color:red}span:is(.a){}}");
+// The block can be the one of an ancestor: a sheet imported with no condition by a sheet imported
+// for print is pasted into that sheet, which is then wrapped, so its stray `}` closed the block of
+// the print import all the same, and the rules after it applied on screen.
+check("a block end closing nothing does not close the block of a conditional ancestor import", await inline("@import url(nested.css); span{color:blue}", " print", "p{color:red}} p{color:blue}"),
+	"@media print{p{color:red}] p{color:blue}span{color:blue}}");
 
 if (failed) {
 	console.log("FAILED");
@@ -73,13 +78,13 @@ console.log("OK");
 
 // Returns what the import became: the saved stylesheet without the rule that follows the import,
 // or the whole stylesheet when that rule is not at its end, which fails the check.
-async function inline(imported: string, prelude = ""): Promise<string> {
+async function inline(imported: string, prelude = "", nestedImported = NESTED_IMPORTED): Promise<string> {
 	const head = "<style>@import url(\"" + IMPORT_URL + "\")" + prelude + ";\n" + FOLLOWING_RULE + "</style>";
 	const page = html("<p>body</p><span>text</span>", head);
 	const content = await capture({
 		[PAGE_URL]: { body: page },
 		[IMPORT_URL]: { body: imported, contentType: "text/css" },
-		[NESTED_IMPORT_URL]: { body: NESTED_IMPORTED, contentType: "text/css" }
+		[NESTED_IMPORT_URL]: { body: nestedImported, contentType: "text/css" }
 	}, { url: PAGE_URL, content: page });
 	const css = (content.match(/<style>([\s\S]*?)<\/style>/) || [])[1];
 	return css && css.endsWith(FOLLOWING_RULE) ? css.substring(0, css.length - FOLLOWING_RULE.length) : css;

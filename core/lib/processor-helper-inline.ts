@@ -217,7 +217,8 @@ function getProcessorHelperClass(utilInstance: Util) {
 			});
 		}
 
-		async resolveImportURLs(stylesheet: cssTree.StyleSheet, baseURI: string, options: CaptureOptions, workStylesheet: HTMLStyleElement, importedStyleSheets: Set<string> = new Set(), stylesheetReferrer?: StylesheetReferrer): Promise<boolean> {
+		// wrapped: the stylesheet goes into the block of a conditional import, maybe an ancestor's
+		async resolveImportURLs(stylesheet: cssTree.StyleSheet, baseURI: string, options: CaptureOptions, workStylesheet: HTMLStyleElement, importedStyleSheets: Set<string> = new Set(), stylesheetReferrer?: StylesheetReferrer, wrapped = false): Promise<boolean> {
 			let importFound: boolean;
 			this.removeIgnoredPreludeRules(stylesheet);
 			this.resolveStylesheetURLs(stylesheet, baseURI, workStylesheet, stylesheetReferrer, options.stylesheetReferrers);
@@ -244,13 +245,14 @@ function getProcessorHelperClass(utilInstance: Util) {
 							const importedLayerName = getImportedLayerName(node);
 							const mediaQueryListNode = cssTree.find(node, node => node.type == "MediaQueryList");
 							const importedSupportsCondition = getImportedSupportsCondition(node);
+							const nested = wrapped || Boolean(importedLayerName !== null || mediaQueryListNode || importedSupportsCondition);
 							// closed as the file was written, before css-tree closes its blocks and keeps the rest raw
-							content.data = closeStylesheetContent(content.data || "", Boolean(importedLayerName !== null || mediaQueryListNode || importedSupportsCondition));
+							content.data = closeStylesheetContent(content.data || "", nested);
 							// the sheet's own imports are resolved before its conditions wrap it and put them in a block
 							let importedStylesheet = this.parseStylesheet(content.data);
 							const ancestorStyleSheets = new Set(importedStyleSheets);
 							ancestorStyleSheets.add(resourceURL);
-							await this.resolveImportURLs(importedStylesheet, resourceURL, options, workStylesheet, ancestorStyleSheets, { stylesheetURL: resourceURL, stylesheetReferrerPolicy: content.referrerPolicy });
+							await this.resolveImportURLs(importedStylesheet, resourceURL, options, workStylesheet, ancestorStyleSheets, { stylesheetURL: resourceURL, stylesheetReferrerPolicy: content.referrerPolicy }, nested);
 							content.data = cssTree.generate(importedStylesheet);
 							if (importedLayerName !== null) {
 								content.data = this.wrapLayer(content.data, importedLayerName);
