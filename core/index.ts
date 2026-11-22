@@ -1644,7 +1644,8 @@ class Processor {
 			const content = styleElement.textContent;
 			if (content && util.isCSSStyleElement(styleElement)) {
 				const shadowRootElement = styleElement.closest("[" + SHADOWROOT_ATTRIBUTE_NAME + "]");
-				const hostElement = shadowRootElement && shadowRootElement.parentElement;
+				// the copies of the components are told apart for the minifier only, which prunes each one
+				const hostElement = this.options.removeUnusedStyles && shadowRootElement ? shadowRootElement.parentElement : null;
 				const groupKey = (hostElement ? hostElement.localName : "") + STYLESHEET_GROUP_KEY_SEPARATOR + content;
 				if (!styleElementGroups.has(groupKey)) {
 					styleElementGroups.set(groupKey, []);
