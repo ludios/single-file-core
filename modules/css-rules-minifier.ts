@@ -155,7 +155,7 @@ interface ScopeContext {
 	hasNestedUnqueryablePseudoClass: boolean;
 }
 
-// A shadow root stylesheet no other shadow root shares, and the templates of the shadow roots it styles.
+// The one parsed copy of a stylesheet the shadow roots of a component share, and their templates.
 interface ShadowRootStylesheet {
 	stylesheet: cssTree.StyleSheet;
 	roots: Set<Element>;

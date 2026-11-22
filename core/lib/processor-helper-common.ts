@@ -840,13 +840,13 @@ function getFontContentTypes(fonts: Resources["fonts"]): Map<string, string> {
 	return contentTypes;
 }
 
-// Fills in each source's URL, format, tech and content type from its src text. Resource metadata
-// belongs to this capture; cached records never carry a rule's mutable valid flag.
+// Fills in each source's URL, format and tech from its src text, and its content type from the fonts
+// of this capture. A src text is read once per pass and its details are copied into every source
+// naming it, so the valid flag a rule's source gets later is its own.
 function processFontDetails(fontsDetails: FontsDetails, fontContentTypes: Map<string, string>, sourceDetails = new Map<string, FontSource>()): void {
 	fontsDetails.fonts.forEach(fontInfo => {
 		fontInfo.forEach(source => {
 			const { src } = source;
-			// Clone on both paths so one rule's fallback result cannot affect another rule.
 			if (sourceDetails.has(src)) {
 				Object.assign(source, sourceDetails.get(src));
 				return;

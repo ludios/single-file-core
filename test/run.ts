@@ -110,8 +110,8 @@ async function findSuites(): Promise<string[]> {
 async function runSuite(suite: string): Promise<{ code: number, ok: boolean, output: string, failedLines: string, passed: number, failed: number, skipped: string }> {
 	const command = new Deno.Command(Deno.execPath(), {
 		// --allow-env is for happy-dom, which pulls ws, whose buffer-util.js reads process.env at
-		// module scope. Nothing in a suite needs it; widen no further than this, except for the
-		// directories named in EXTRA_PERMISSIONS.
+		// module scope, and for the settings css-generated-stylesheets.ts reads; widen no further than
+		// this, except for the directories named in EXTRA_PERMISSIONS.
 		args: ["run", "--allow-read", "--allow-env", ...(EXTRA_PERMISSIONS[suite.split("/")[0]] || []), new URL(suite, import.meta.url).pathname],
 		stdout: "piped",
 		stderr: "piped"
