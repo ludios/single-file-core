@@ -122,7 +122,7 @@ The code outside vendor/ and the build directories is TypeScript, checked weakly
 
 # Before committing
 
-`../SingleFile` bundles this checkout, linked as `single-file-core`; when an entry point or the module layout changes, check that its `./build.sh` still builds. Install with `pnpm install --config.resolution-mode=lowest-direct --config.lockfile=false` (the tests pin happy-dom 20.14.5), then run:
+`../SingleFile` bundles this checkout, linked as `single-file-core`; when an entry point or the module layout changes, check that its `./build.sh` still builds. Install with `pnpm install --config.resolution-mode=lowest-direct --config.lockfile=false` (the tests pin happy-dom 21.0.4), then run:
 
 	deno run --allow-read --allow-run test/run.ts
 	pnpm check

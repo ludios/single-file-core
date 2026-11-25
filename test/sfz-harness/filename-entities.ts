@@ -4,7 +4,7 @@
 // an ampersand there is structural. Decoding a clean title changes nothing.
 
 import "./bare-globals.ts";
-import { Window } from "npm:happy-dom@20.14.5";
+import { Window } from "npm:happy-dom@21.0.4";
 import type { PageInfo } from "../../core/types.ts";
 const { formatFilename } = await import("../../modules/template-formatter.ts");
 
