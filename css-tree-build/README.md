@@ -56,9 +56,10 @@ git diff --exit-code ../vendor/css-tree.js ../vendor/css-tree.d.ts
 An empty diff means the checked-in files match what the sources produce. The
 GitHub Actions workflow `.github/workflows/vendor.yml` runs the same steps on
 every push. Without npm, `pnpm import` writes a `pnpm-lock.yaml` from the
-`package-lock.json` but resolves `source-map-js` to 1.2.2 where the lock has
-1.2.1, which renames the minified identifiers: pin it with an `overrides` entry
-in `pnpm-workspace.yaml` before `pnpm install`, and commit neither file.
+`package-lock.json` for `pnpm install`; it once resolved `source-map-js` to a
+newer version than the lock had, which renames the minified identifiers, so
+check the versions it chose (an `overrides` entry in `pnpm-workspace.yaml` pins
+one), and commit neither file.
 
 The patches are applied to the readable npm sources by an esbuild plugin in
 `build.js`, each guarded by exact occurrence counts: if a css-tree update
