@@ -506,11 +506,18 @@ abstract class ProcessorHelperCommon {
 	// text is its computed value, which a style() container query compares whitespace included, and a
 	// parsed value is regenerated with that whitespace collapsed. A value holding a url() is parsed
 	// still, so that its resource is embedded, and so is the fallback of a var(), which css-tree also
-	// leaves raw without the parseCustomProperty option.
+	// leaves raw without the parseCustomProperty option. Content too large for css-tree to parse is
+	// read as empty, so that the page is saved without it rather than not at all.
 	parseStylesheet(content: string): StyleSheet;
 	parseStylesheet(content: string, context: "declarationList"): DeclarationList;
 	parseStylesheet(content: string, context = "stylesheet"): StyleSheet | DeclarationList {
-		const stylesheet = cssTree.parse(content, { context }) as StyleSheet | DeclarationList;
+		let stylesheet: StyleSheet | DeclarationList;
+		try {
+			stylesheet = cssTree.parse(content, { context }) as StyleSheet | DeclarationList;
+			// eslint-disable-next-line no-unused-vars
+		} catch (error) {
+			return cssTree.parse("", { context }) as StyleSheet | DeclarationList;
+		}
 		cssTree.walk(stylesheet, {
 			visit: "Raw",
 			enter(node, item, list) {
