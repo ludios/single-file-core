@@ -605,6 +605,22 @@ const DARK_READER_ATTRIBUTE_PREFIX = "data-darkreader-";
 const DARK_READER_ORIGINAL_CONTENT_ATTRIBUTE = DARK_READER_ATTRIBUTE_PREFIX + "original-content";
 const DARK_READER_PROPERTY_PREFIX = "--darkreader-";
 const SCRIPT_OPTIONS = "data-single-file-options";
+const PAGE_FILENAME_OPTION_NAMES: readonly (keyof CaptureOptions)[] = [
+	"saveUrl",
+	"saveDate",
+	"visitDate",
+	"filenameTemplate",
+	"filenameReplacedCharacters",
+	"filenameReplacementCharacter",
+	"filenameReplacementCharacters",
+	"filenameMaxLengthUnit",
+	"filenameMaxLength",
+	"replaceEmojisInFilename",
+	"referrer",
+	"title",
+	"info"
+];
+const PAGE_FORMAT_OPTION_NAMES: readonly (keyof CaptureOptions)[] = ["compressContent", "selfExtractingArchive", "disableCompression", "extractDataFromPage"];
 const JAVASCRIPT_URI_PROTOCOL = "javascript:";
 const DISABLED_SCRIPT_URI = "javascript:void(0)";
 const SCRIPT_URI_ATTRIBUTE_NAMES = ["href", "src", "action", "formaction", "data"];
@@ -944,16 +960,24 @@ class Processor {
 	loadOptionsFromPage(): void {
 		const optionsElement = this.doc.body.querySelector("script[type=\"application/json\"][" + SCRIPT_OPTIONS + "]");
 		if (optionsElement) {
-			const options = JSON.parse(optionsElement.textContent);
-			Object.keys(options).forEach(option => this.options[option] = options[option]);
-			this.options.saveDate = new Date(this.options.saveDate);
-			this.options.visitDate = new Date(this.options.visitDate);
+			const options = parsePageOptions(optionsElement);
+			if (options) {
+				PAGE_FILENAME_OPTION_NAMES.filter(name => name in options).forEach((name: string) => this.options[name] = options[name]);
+				this.options.saveDate = new Date(this.options.saveDate);
+				this.options.visitDate = new Date(this.options.visitDate);
+			}
 		}
 	}
 
 	saveFilenameTemplateData(): void {
 		const optionsElement = this.doc.querySelector("script[" + SCRIPT_OPTIONS + "][type=\"application/json\"]");
-		if (!optionsElement) {
+		if (optionsElement) {
+			const options = parsePageOptions(optionsElement);
+			if (options) {
+				PAGE_FORMAT_OPTION_NAMES.forEach(name => options[name] = this.options[name]);
+				optionsElement.textContent = JSON.stringify(options);
+			}
+		} else {
 			const optionsElement = this.doc.createElement("script");
 			optionsElement.type = "application/json";
 			optionsElement.setAttribute(SCRIPT_OPTIONS, "");
@@ -2450,6 +2474,18 @@ function getExpectedParagraphTrackId(trackedElements: Map<string, Element>, trac
 
 function getParentTrackId(trackId: string): string {
 	return trackId.split(".").slice(0, -1).join(".");
+}
+
+function parsePageOptions(optionsElement: Element): Record<string, unknown> | undefined {
+	try {
+		const options: unknown = JSON.parse(optionsElement.textContent);
+		if (options && typeof options == "object" && !Array.isArray(options)) {
+			return options as Record<string, unknown>;
+		}
+		// eslint-disable-next-line no-unused-vars
+	} catch (error) {
+		// ignored
+	}
 }
 
 function testValidPath(resourceURL: string): boolean {
