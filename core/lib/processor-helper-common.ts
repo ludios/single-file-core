@@ -74,6 +74,8 @@ const Uint8Array = globalThis.Uint8Array;
 const Image = globalThis.Image;
 const OffscreenCanvas = globalThis.OffscreenCanvas;
 const DEFAULT_IMAGE_QUALITY = 0.8;
+const UNLINKED_IMAGE_TAG_NAMES = ["OBJECT", "EMBED"];
+const LINKED_IMAGES_CSP_SOURCES = " http: https:";
 const BASE64_DATA_URI_MARKER = ";base64,";
 const PNG_CONTENT_TYPE = "image/png";
 const JPEG_CONTENT_TYPE = "image/jpeg";
@@ -118,6 +120,9 @@ export {
 	testIgnoredPath,
 	testValidPath,
 	testValidURL,
+	getLinkedImageURL,
+	isLinkedImageURL,
+	getLinkedImagesCSPSources,
 	resizeImage,
 	toDataURI,
 	getReferrerPolicy,
@@ -188,7 +193,7 @@ abstract class ProcessorHelperCommon {
 	abstract processWorklet(scriptElement: HTMLScriptElement, resourceURL: string, workletOptions: unknown, options: CaptureOptions, charset: string, batchRequest: BatchRequest, resources?: Resources): Promise<void>;
 	abstract generateStylesheetContent(stylesheet: CssNode, options: CaptureOptions): string;
 	abstract getAdditionalPageData(doc: Document, content: string, resources: Resources): AdditionalPageData;
-	abstract setMetaCSP(metaElement: HTMLMetaElement): void;
+	abstract setMetaCSP(metaElement: HTMLMetaElement, options: CaptureOptions): void;
 	abstract removeUnusedStylesheets(doc: Document): void;
 	abstract groupDuplicateFonts(stylesheets: Stylesheets, fonts: Resources["fonts"], options: CaptureOptions): void;
 	abstract removeUnusedGlyphs(stylesheets: Stylesheets, fonts: Resources["fonts"], options: CaptureOptions): Promise<void>;
@@ -332,7 +337,19 @@ abstract class ProcessorHelperCommon {
 			if (options.saveOriginalURLs && !isDataURL(originSrcset)) {
 				resourceElement.setAttribute("data-sf-original-srcset", originSrcset);
 			}
-			if (!options.blockImages) {
+			if (options.blockImages && options.linkBlockedImages) {
+				const newSrcset = srcset
+					.map(srcsetValue => Object.assign({}, srcsetValue, { url: getLinkedImageURL(resourceElement, normalizeURL(srcsetValue.url), baseURI, options) }))
+					.filter(srcsetValue => srcsetValue.url)
+					.map(srcsetValue => serializeSrcset([srcsetValue]))
+					.join(", ");
+				if (newSrcset) {
+					resourceElement.setAttribute("srcset", newSrcset);
+				} else {
+					resourceElement.removeAttribute("srcset");
+					resourceElement.removeAttribute("sizes");
+				}
+			} else if (!options.blockImages) {
 				const srcsetValues = await Promise.all(srcset.map(async srcsetValue => {
 					let resourceURL = normalizeURL(srcsetValue.url);
 					if (!testIgnoredPath(resourceURL)) {
@@ -1285,6 +1302,29 @@ function replaceOriginalURLs(stylesheetContent: string): string {
 
 function testIgnoredPath(resourceURL: string): boolean {
 	return resourceURL && (resourceURL.startsWith(DATA_URI_PREFIX) || resourceURL == ABOUT_BLANK_URI);
+}
+
+function getLinkedImageURL(resourceElement: Element, resourceURL: string, baseURI: string, options: CaptureOptions): string {
+	if (options.blockImages && options.linkBlockedImages && !UNLINKED_IMAGE_TAG_NAMES.includes(resourceElement.tagName.toUpperCase()) && testValidPath(resourceURL) && !testIgnoredPath(resourceURL)) {
+		let linkedImageURL;
+		try {
+			linkedImageURL = util.resolveURL(resourceURL, baseURI);
+			// eslint-disable-next-line no-unused-vars
+		} catch (error) {
+			// ignored
+		}
+		if (isLinkedImageURL(linkedImageURL, options)) {
+			return linkedImageURL;
+		}
+	}
+}
+
+function isLinkedImageURL(resourceURL: string, options: CaptureOptions): boolean {
+	return Boolean(options.blockImages && options.linkBlockedImages && resourceURL && resourceURL.match(HTTP_URI_PREFIX) && testValidURL(resourceURL));
+}
+
+function getLinkedImagesCSPSources(options: CaptureOptions): string {
+	return options.blockImages && options.linkBlockedImages ? LINKED_IMAGES_CSP_SOURCES : "";
 }
 
 function testValidPath(resourceURL: string): boolean {

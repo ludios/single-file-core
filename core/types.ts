@@ -333,6 +333,8 @@ export interface Config {
 	insertSingleFileComment?: boolean;
 	insertTextBody?: boolean;
 	keepPrintStyleSheets?: boolean;
+	// with blockImages, an image is written with its absolute http(s) URL rather than emptied
+	linkBlockedImages?: boolean;
 	loadDeferredContent?: boolean;
 	loadDeferredContentBeforeFrames?: boolean;
 	loadDeferredContentBlockCookies?: boolean;
