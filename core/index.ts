@@ -185,6 +185,7 @@ const STAGES: { sequential: Task<SyncProcessorAction>[], parallel?: Task[] }[] =
 	]
 }, {
 	sequential: [
+		{ option: "applyPrintStylesheets", action: "applyPrintStylesheets" },
 		{ option: "removeUnusedStyles", action: "removeUnusedStyles" },
 		{ option: "removeAlternativeMedias", action: "removeAlternativeMedias" },
 		{ option: "removeUnusedFonts", action: "removeUnusedFonts" }
@@ -254,6 +255,9 @@ class Runner {
 		this.options.updatedResources = this.options.updatedResources || {};
 		this.options.fontTests = new Map();
 		this.options.stylesheetReferrers = new Map();
+		if (this.options.applyPrintStylesheets) {
+			this.options.removeHiddenElements = false;
+		}
 		if (root && !this.options.saveFilenameTemplateData && (this.options.openEditor || /{digest-sha-\d/.test(this.options.filenameTemplate))) {
 			this.options.saveFilenameTemplateData = true;
 			this.options.omitReferrerInTemplateData = !/{url-referrer/.test(this.options.filenameTemplate);
@@ -1938,6 +1942,10 @@ class Processor {
 
 	removeUnusedFonts(): void {
 		util.removeUnusedFonts(this.doc, this.stylesheets, this.styles, this.options);
+	}
+
+	applyPrintStylesheets(): void {
+		util.applyPrintMedias(this.stylesheets);
 	}
 
 	removeAlternativeMedias(): void {

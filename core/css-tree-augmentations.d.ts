@@ -1,5 +1,5 @@
 // SingleFile node metadata and css-tree declarations missing from the package.
-import type { AtrulePrelude, CssNode, DeclarationList, List, ListItem, ParseOptions, Selector, SelectorList, StyleSheet, Value } from "../vendor/css-tree.js";
+import type { AtrulePrelude, Condition, CssNode, DeclarationList, List, ListItem, MediaQueryList, ParseOptions, Selector, SelectorList, StyleSheet, Value } from "../vendor/css-tree.js";
 
 // Imported rules and conditions attached to an @import URL or string node for the cascade pass.
 // anonymousLayerSegments identifies an anonymous layer declared by a bare `layer` keyword.
@@ -40,6 +40,14 @@ declare module "../vendor/css-tree.js" {
 		layerSegments?: string[];
 	}
 
+	// A media query holds its modifier, its media type and its condition, each null when absent
+	// (lib/syntax/node/MediaQuery.js), where the package declares children.
+	interface MediaQuery {
+		modifier: string | null;
+		mediaType: string | null;
+		condition: Condition | null;
+	}
+
 	// Literal parse contexts select the return type; other contexts keep the package's union.
 	interface ParseFunction {
 		(source: string, options: ParseOptions & { context: "stylesheet" }): StyleSheet;
@@ -48,5 +56,6 @@ declare module "../vendor/css-tree.js" {
 		(source: string, options: ParseOptions & { context: "declarationList" }): DeclarationList;
 		(source: string, options: ParseOptions & { context: "value" }): Value;
 		(source: string, options: ParseOptions & { context: "atrulePrelude" }): AtrulePrelude;
+		(source: string, options: ParseOptions & { context: "mediaQueryList" }): MediaQueryList;
 	}
 }

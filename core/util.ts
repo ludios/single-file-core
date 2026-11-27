@@ -210,6 +210,9 @@ function getInstance(utilOptions?: UtilOptions) {
 		minifyMedias(stylesheets: Stylesheets, options: CaptureOptions): { processed: number, discarded: number } {
 			return modules.mediasAltMinifier.process(stylesheets, options);
 		},
+		applyPrintMedias(stylesheets: Stylesheets): void {
+			return modules.printMedias.process(stylesheets);
+		},
 		parseSrcset(srcset: string): SrcsetCandidate[] {
 			return vendor.srcsetParser.process(srcset);
 		},

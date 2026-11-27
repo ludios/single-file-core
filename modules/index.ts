@@ -23,6 +23,7 @@
 
 import * as fontsMinifier from "./css-fonts-minifier.ts";
 import * as mediasAltMinifier from "./css-medias-alt-minifier.ts";
+import * as printMedias from "./css-print-medias.ts";
 import * as cssRulesMinifier from "./css-rules-minifier.ts";
 import * as htmlMinifier from "./html-minifier.ts";
 import * as serializer from "./html-serializer.ts";
@@ -31,6 +32,7 @@ import * as templateFormatter from "./template-formatter.ts";
 export {
 	fontsMinifier,
 	mediasAltMinifier,
+	printMedias,
 	cssRulesMinifier,
 	htmlMinifier,
 	serializer,

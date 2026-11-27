@@ -289,6 +289,8 @@ export interface Config {
 	acceptHeaders?: Record<string, string>;
 	addProof?: boolean;
 	animateInfobar?: boolean;
+	// the page is saved as it is printed; hidden elements are then kept
+	applyPrintStylesheets?: boolean;
 	autoSaveExternalSave?: boolean;
 	backgroundSave?: boolean;
 	// the block settings of the media types are also read as "block" + the resource type + "s"
