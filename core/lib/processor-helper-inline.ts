@@ -52,6 +52,9 @@ const LOCAL_SOURCE = "local(";
 const FONT_MAX_LOAD_DELAY = 5000;
 const DUPLICATE_STYLESHEET_ATTRIBUTE_NAME = "data-sf-duplicate-stylesheet-ref";
 const LAYER_KEYWORD = "layer";
+const NAMESPACE_KEYWORD = "namespace";
+const STATEMENT_KEYWORDS = ["charset", "import", LAYER_KEYWORD];
+const ID_ATTRIBUTE_NAME = "id";
 const LINK_FETCH_ATTRIBUTE_NAMES = ["rel", "href", "type", "media", "as", "crossorigin", "integrity",
 	"referrerpolicy", "hreflang", "sizes", "imagesrcset", "imagesizes", "fetchpriority"];
 
@@ -101,6 +104,9 @@ type FontFaceInfo = { ruleData: cssTree.Atrule; cssRule: cssTree.ListItem<cssTre
 type FontFaceGroup = { fontFace: FontFaceInfo; range: [number, number] }[];
 type FontFamilyInfo = { name: string; groups: Map<string, FontFaceGroup>; mergeable: boolean };
 type InlineResources = Resources<InlineFonts>;
+// A run of rules of one imported sheet, with the namespace rules of that sheet and the conditions of
+// the imports leading to it.
+type StylesheetPart = { namespaces: string[]; wrappers: cssTree.Atrule[]; rules: cssTree.CssNode[] };
 
 function getProcessorHelperClass(utilInstance: Util) {
 	util = utilInstance;
@@ -119,14 +125,17 @@ function getProcessorHelperClass(utilInstance: Util) {
 			stylesheets.set(element, stylesheetInfo);
 			if (!options.inlineStylesheetsRefs.has(element)) {
 				if (!options.blockStylesheets || (options.keepPrintStyleSheets && stylesheetInfo.mediaText == "print")) {
+					let importFound: boolean;
 					if (isLinkElement(element)) {
-						stylesheet = await this.resolveLinkStylesheetURLs(element, element.href, baseURI, options, workStyleElement);
+						({ stylesheet, importFound } = await this.resolveLinkStylesheetURLs(element, element.href, baseURI, options, workStyleElement));
 					} else {
 						stylesheet = this.parseStylesheet(element.textContent);
-						const importFound = await this.resolveImportURLs(stylesheet, baseURI, options, workStyleElement);
-						if (importFound) {
-							stylesheet = this.parseStylesheet(cssTree.generate(stylesheet));
-						}
+						importFound = await this.resolveImportURLs(stylesheet, baseURI, options, workStyleElement);
+					}
+					if (importFound) {
+						const flattenedStylesheets = flattenImportedStylesheets(stylesheet).map(content => this.parseStylesheet(content));
+						stylesheet = flattenedStylesheets.pop();
+						this.insertPrecedingStylesheets(element, stylesheetInfo, flattenedStylesheets, stylesheets, options);
 					}
 				}
 				if (stylesheet && stylesheet.children) {
@@ -143,6 +152,35 @@ function getProcessorHelperClass(utilInstance: Util) {
 				} else {
 					stylesheets.delete(element);
 				}
+			}
+		}
+
+		insertPrecedingStylesheets(element: HTMLStyleElement | HTMLLinkElement, stylesheetInfo: StylesheetInfo, precedingStylesheets: cssTree.StyleSheet[], stylesheets: Stylesheets, options: CaptureOptions): void {
+			if (precedingStylesheets.length) {
+				const duplicateElements: Element[] = [];
+				options.inlineStylesheets.forEach(({ styleElement }, index) => {
+					if (styleElement === element) {
+						options.inlineStylesheetsRefs.forEach((refIndex, refElement) => {
+							if (refIndex === index) {
+								duplicateElements.push(refElement);
+							}
+						});
+					}
+				});
+				precedingStylesheets.forEach(stylesheet => {
+					this.replacePseudoClassDefined(stylesheet);
+					const styleElement = insertPrecedingStyleElement(element);
+					stylesheets.set(styleElement, Object.assign({}, stylesheetInfo, { stylesheet }));
+					if (duplicateElements.length) {
+						const index = options.inlineStylesheets.size;
+						options.inlineStylesheets.set(index, { styleElement, content: this.generateStylesheetContent(stylesheet, options) });
+						duplicateElements.forEach(duplicateElement => {
+							const duplicateStyleElement = insertPrecedingStyleElement(duplicateElement);
+							stylesheets.set(duplicateStyleElement, Object.assign({}, stylesheets.get(duplicateElement)));
+							options.inlineStylesheetsRefs.set(duplicateStyleElement, index);
+						});
+					}
+				});
 			}
 		}
 
@@ -256,17 +294,35 @@ function getProcessorHelperClass(utilInstance: Util) {
 							const ancestorStyleSheets = new Set(importedStyleSheets);
 							ancestorStyleSheets.add(resourceURL);
 							await this.resolveImportURLs(importedStylesheet, resourceURL, options, workStylesheet, ancestorStyleSheets, { stylesheetURL: resourceURL, stylesheetReferrerPolicy: content.referrerPolicy }, nested);
-							content.data = cssTree.generate(importedStylesheet);
+							// the conditions are parsed around an empty block, which then takes the rules of the
+							// sheet, so that the sheets it imports stay StyleSheet nodes for flattenImportedStylesheets
+							let wrapperContent = "";
+							let importWrapperCount = 0;
 							if (importedLayerName !== null) {
-								content.data = this.wrapLayer(content.data, importedLayerName);
+								wrapperContent = this.wrapLayer(wrapperContent, importedLayerName);
+								importWrapperCount++;
 							}
 							if (mediaQueryListNode) {
-								content.data = this.wrapMediaQuery(content.data, cssTree.generate(mediaQueryListNode));
+								const mediaQuery = cssTree.generate(mediaQueryListNode);
+								wrapperContent = this.wrapMediaQuery(wrapperContent, mediaQuery);
+								if (mediaQuery) {
+									importWrapperCount++;
+								}
 							}
 							if (importedSupportsCondition) {
-								content.data = "@supports " + importedSupportsCondition + " { " + content.data + " }";
+								wrapperContent = "@supports " + importedSupportsCondition + " { " + wrapperContent + " }";
+								importWrapperCount++;
 							}
-							importedStylesheet = this.parseStylesheet(content.data);
+							if (importWrapperCount) {
+								const wrapperStylesheet = this.parseStylesheet(wrapperContent);
+								let wrapperRule = wrapperStylesheet.children.head.data as cssTree.Atrule;
+								for (let indexWrapper = 1; indexWrapper < importWrapperCount; indexWrapper++) {
+									wrapperRule = wrapperRule.block.children.head.data as cssTree.Atrule;
+								}
+								wrapperRule.block.children = importedStylesheet.children;
+								importedStylesheet = wrapperStylesheet;
+							}
+							importedStylesheet.importWrapperCount = importWrapperCount;
 							for (let keyName of Object.keys(importedStylesheet)) {
 								node[keyName] = importedStylesheet[keyName];
 							}
@@ -278,7 +334,7 @@ function getProcessorHelperClass(utilInstance: Util) {
 			return importFound;
 		}
 
-		async resolveLinkStylesheetURLs(element: HTMLLinkElement, resourceURL: string, baseURI: string, options: CaptureOptions, workStylesheet: HTMLStyleElement): Promise<cssTree.StyleSheet> {
+		async resolveLinkStylesheetURLs(element: HTMLLinkElement, resourceURL: string, baseURI: string, options: CaptureOptions, workStylesheet: HTMLStyleElement): Promise<{ stylesheet?: cssTree.StyleSheet, importFound?: boolean }> {
 			resourceURL = normalizeURL(resourceURL);
 			if (resourceURL && resourceURL != baseURI && resourceURL != ABOUT_BLANK_URI) {
 				const content = await util.getContent(resourceURL, {
@@ -312,13 +368,11 @@ function getProcessorHelperClass(utilInstance: Util) {
 				if (content.data && content.data.match(/^<!doctype /i)) {
 					content.data = "";
 				}
-				let stylesheet = this.parseStylesheet(content.data);
+				const stylesheet = this.parseStylesheet(content.data);
 				const importFound = await this.resolveImportURLs(stylesheet, resourceURL, options, workStylesheet, undefined, { stylesheetURL: resourceURL, stylesheetReferrerPolicy: content.referrerPolicy });
-				if (importFound) {
-					stylesheet = this.parseStylesheet(cssTree.generate(stylesheet));
-				}
-				return stylesheet;
+				return { stylesheet, importFound };
 			}
+			return {};
 		}
 
 		processFrame(frameElement: Element, pageData: PageData, options: CaptureOptions): void {
@@ -790,6 +844,93 @@ function getProcessorHelperClass(utilInstance: Util) {
 			return true;
 		}
 	};
+}
+
+function flattenImportedStylesheets(stylesheet: cssTree.StyleSheet): string[] {
+	if (cssTree.find(stylesheet, isNamespaceRule)) {
+		const parts: StylesheetPart[] = [];
+		collectStylesheetParts(stylesheet.children, [], parts);
+		const groups: { namespaces: string, content: string }[] = [];
+		parts.forEach(part => {
+			const namespaces = part.namespaces.join("");
+			let group = groups[groups.length - 1];
+			if (!group || group.namespaces != namespaces) {
+				group = { namespaces, content: namespaces };
+				groups.push(group);
+			}
+			group.content += generateStylesheetPart(part);
+		});
+		if (groups.length) {
+			return groups.map(group => group.content);
+		}
+	}
+	return [cssTree.generate(stylesheet)];
+}
+
+function collectStylesheetParts(children: cssTree.List<cssTree.CssNode>, wrappers: cssTree.Atrule[], parts: StylesheetPart[]): void {
+	const namespaces: string[] = [];
+	let namespacesAllowed = true, part: StylesheetPart;
+	children.forEach(ruleData => {
+		const importedStylesheet = ruleData.type == "StyleSheet" && getImportedStylesheet(ruleData);
+		if (importedStylesheet) {
+			part = null;
+			collectStylesheetParts(importedStylesheet.children, wrappers.concat(importedStylesheet.wrappers), parts);
+		} else if (namespacesAllowed && isNamespaceRule(ruleData)) {
+			namespaces.push(cssTree.generate(ruleData));
+		} else {
+			namespacesAllowed = namespacesAllowed && isStatementRule(ruleData);
+			if (!part) {
+				part = { namespaces, wrappers, rules: [] };
+				parts.push(part);
+			}
+			part.rules.push(ruleData);
+		}
+	});
+}
+
+function getImportedStylesheet(stylesheet: cssTree.StyleSheet): { children: cssTree.List<cssTree.CssNode>, wrappers: cssTree.Atrule[] } {
+	const wrappers: cssTree.Atrule[] = [];
+	let children = stylesheet.children;
+	for (let indexWrapper = 0; indexWrapper < stylesheet.importWrapperCount; indexWrapper++) {
+		const ruleData = children.size == 1 && children.head.data;
+		if (ruleData && ruleData.type == "Atrule" && ruleData.block) {
+			wrappers.push(ruleData);
+			children = ruleData.block.children;
+		} else {
+			return null;
+		}
+	}
+	return { children, wrappers };
+}
+
+function generateStylesheetPart({ wrappers, rules }: StylesheetPart): string {
+	let content = rules.map(ruleData => cssTree.generate(ruleData)).join("");
+	for (let indexWrapper = wrappers.length - 1; indexWrapper >= 0; indexWrapper--) {
+		const { name, prelude } = wrappers[indexWrapper];
+		content = "@" + name + (prelude ? " " + cssTree.generate(prelude) : "") + "{" + content + "}";
+	}
+	return content;
+}
+
+function isNamespaceRule(ruleData: cssTree.CssNode): boolean {
+	return ruleData.type == "Atrule" && !ruleData.block && ruleData.name.toLowerCase() == NAMESPACE_KEYWORD;
+}
+
+function isStatementRule(ruleData: cssTree.CssNode): boolean {
+	return ruleData.type == "Atrule" && !ruleData.block && STATEMENT_KEYWORDS.includes(ruleData.name.toLowerCase());
+}
+
+function insertPrecedingStyleElement(element: Element): HTMLStyleElement {
+	const styleElement = element.ownerDocument.createElement("style");
+	const linkElement = isLinkElement(element);
+	Array.from(element.attributes).forEach(({ name, value }) => {
+		const attributeName = name.toLowerCase();
+		if (attributeName != ID_ATTRIBUTE_NAME && !(linkElement && LINK_FETCH_ATTRIBUTE_NAMES.includes(attributeName))) {
+			styleElement.setAttribute(name, value);
+		}
+	});
+	element.parentNode.insertBefore(styleElement, element);
+	return styleElement;
 }
 
 function getImportedLayerName(importNode: cssTree.Atrule): string {

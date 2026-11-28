@@ -35,6 +35,11 @@ declare module "../vendor/css-tree.js" {
 	interface Declaration {
 		order?: number;
 	}
+	// The number of conditions (layer, media, supports) an inlined import wraps around the rules of
+	// the sheet it imports.
+	interface StyleSheet {
+		importWrapperCount?: number;
+	}
 	// The layer names an `@layer` or `@import ... layer(...)` declares, split on the dots.
 	interface Atrule {
 		layerSegments?: string[];

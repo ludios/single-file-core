@@ -25,7 +25,7 @@ import {
 	getProcessorHelperClass,
 	cssTree
 } from "./processor-helper.ts";
-import type { CaptureOptions, ContentFetchOptions, FrameData, ImageInfo, Manifest, ManifestData, ManifestEntry, ManifestFrame, PageData, Resources, Stylesheets } from "./types.ts";
+import type { CaptureOptions, ContentFetchOptions, FrameData, ImageInfo, Manifest, ManifestData, ManifestEntry, ManifestFrame, PageData, Resources, StylesheetKey, Stylesheets } from "./types.ts";
 import type { ProcessorHelperCommon } from "./lib/processor-helper-common.ts";
 import type { Util } from "./util.ts";
 
@@ -1712,6 +1712,18 @@ class Processor {
 			};
 			await this.processorHelper.resolveStylesheets(element, stylesheetInfo, this.stylesheets, this.baseURI, options, this.workStyleElement, this.resources);
 		}));
+		const resolvedElements = new Set<StylesheetKey>(stylesheetElements);
+		if (Array.from(this.stylesheets.keys()).some(element => !resolvedElements.has(element))) {
+			const stylesheets = new Map(this.stylesheets);
+			this.stylesheets.clear();
+			this.doc.querySelectorAll("style, link[rel*=stylesheet]").forEach(element => {
+				if (stylesheets.has(element)) {
+					this.stylesheets.set(element, stylesheets.get(element));
+					stylesheets.delete(element);
+				}
+			});
+			stylesheets.forEach((stylesheetInfo, element) => this.stylesheets.set(element, stylesheetInfo));
+		}
 		if (this.options.rootDocument) {
 			const newResources = Object.keys(this.options.updatedResources)
 				.filter(url => this.options.updatedResources[url].type == "stylesheet" && !this.options.updatedResources[url].retrieved)
