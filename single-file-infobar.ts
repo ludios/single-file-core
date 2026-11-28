@@ -23,7 +23,7 @@
 
 /* global document */
 
-import { appendInfobar, refreshInfobarInfo, extractInfobarData } from "./core/infobar.ts";
+import { appendInfobar, refreshInfobarInfo, extractInfobarData, INFOBAR_TAGNAME } from "./core/infobar.ts";
 import type { InfobarOptions } from "./core/infobar.ts";
 import type { CaptureOptions } from "./core/types.ts";
 
@@ -77,6 +77,11 @@ import type { CaptureOptions } from "./core/types.ts";
 				infoData.infobarPositionLeft = options.infobarPositionLeft;
 				appendInfobar(document, infoData, true);
 				refreshInfobarInfo(document, infoData);
+			} else {
+				const infobarElement = document.querySelector(INFOBAR_TAGNAME);
+				if (infobarElement) {
+					infobarElement.remove();
+				}
 			}
 		}
 	}
