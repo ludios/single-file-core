@@ -8,6 +8,9 @@
 
 // the names read there that are not settings: fixInvalidNesting's own arguments
 const NOT_SETTINGS = new Set(["mergeCopies", "recreateOnly", "rootElement"]);
+// the settings of a selection, which a frame is not sent: core saves a frame whole, so the frame
+// collects the fonts of all its elements
+const NOT_SENT = new Set(["selected", "selectedElementsSelector"]);
 
 let failed = false;
 
@@ -29,7 +32,7 @@ const readNames = [...new Set([preProcessSource, frameTreeSource, lazyLoaderSour
 
 check("the list is found", sentNames.size > 10, true);
 check("preProcessDoc is found", preProcessSource.length > 1000, true);
-check("every option a frame reads is sent to it", readNames.filter(name => !sentNames.has(name) && !NOT_SETTINGS.has(name)).join(", "), "");
+check("every option a frame reads is sent to it", readNames.filter(name => !sentNames.has(name) && !NOT_SETTINGS.has(name) && !NOT_SENT.has(name)).join(", "), "");
 
 if (failed) {
 	console.log("FAILED");

@@ -247,6 +247,12 @@ interface ElementsInfo {
 }
 
 // A stylesheet with its original key and position, retained during cascade ordering.
+// The content of a selection: the elements a selector names, with their ancestors and descendants,
+// or, without elements, those marked as selected.
+interface SelectedContent {
+	elements?: Set<Element>;
+}
+
 interface StylesheetEntry {
 	stylesheetInfo: StylesheetInfo;
 	key: StylesheetKey | number;
@@ -476,7 +482,7 @@ function preProcessDocAsDisplayed(doc: Document, win: Window & typeof globalThis
 		} catch (error) {
 			// ignored
 		}
-		elementsInfo = getElementsInfo(win, doc, doc.documentElement, options);
+		elementsInfo = getElementsInfo(win, doc, doc.documentElement, options, undefined, undefined, undefined, getSelectedContent(doc, options));
 		markDisabledStylesheets(doc, elementsInfo.markedElements);
 		if ((options.removeUnusedFonts || options.removeUnusedGlyphs) && doc.defaultView) {
 			getRootElementUsedFonts(win, doc.documentElement, elementsInfo);
@@ -902,7 +908,7 @@ function fixInvalidNesting(document, NESTING_TRACK_ID_ATTRIBUTE_NAME, preventCle
 }
 
 // oxlint-disable-next-line oxc/only-used-in-recursion -- adoptedStyleSheetsCache is only passed down
-function getElementsInfo(win: Window & typeof globalThis, doc: Document, element: Element | ShadowRoot, options: CaptureOptions, data: ElementsInfo = { usedFonts: new Map(), usedFontsCharacters: new Map(), canvases: [], images: [], posters: [], videos: [], shadowRoots: [], markedElements: [] }, adoptedStyleSheetsCache: Map<CSSStyleSheet, string> = new Map(), ascendantHidden?: boolean): ElementsInfo {
+function getElementsInfo(win: Window & typeof globalThis, doc: Document, element: Element | ShadowRoot, options: CaptureOptions, data: ElementsInfo = { usedFonts: new Map(), usedFontsCharacters: new Map(), canvases: [], images: [], posters: [], videos: [], shadowRoots: [], markedElements: [] }, adoptedStyleSheetsCache: Map<CSSStyleSheet, string> = new Map(), ascendantHidden?: boolean, selectedContent?: SelectedContent): ElementsInfo {
 	if (element.childNodes) {
 		const elements = Array.from(element.childNodes).filter(node => (node instanceof win.HTMLElement) || (node instanceof win.SVGElement) || (node instanceof globalThis.HTMLElement) || (node instanceof globalThis.SVGElement));
 		elements.forEach((element: Element) => {
@@ -932,7 +938,7 @@ function getElementsInfo(win: Window & typeof globalThis, doc: Document, element
 							data.markedElements.push(element);
 						}
 					}
-					if ((options.removeUnusedFonts || options.removeUnusedGlyphs) && doc.defaultView && !headChild) {
+					if ((options.removeUnusedFonts || options.removeUnusedGlyphs) && doc.defaultView && !headChild && testSelectedContent(element, selectedContent)) {
 						const elementCharacters = getElementCharacters(win, element, computedStyle);
 						getUsedFont(computedStyle, data.usedFonts, data.usedFontsCharacters, elementCharacters);
 						const beforeStyle = getComputedStyle(win, element, ":before");
@@ -1009,7 +1015,7 @@ function getElementsInfo(win: Window & typeof globalThis, doc: Document, element
 					// ignored
 				}
 			}
-			getElementsInfo(win, doc, element, options, data, adoptedStyleSheetsCache, elementHidden);
+			getElementsInfo(win, doc, element, options, data, adoptedStyleSheetsCache, elementHidden, selectedContent);
 			if (!options.autoSaveExternalSave && options.removeHiddenElements && ascendantHidden) {
 				if (elementKept || element.getAttribute(KEPT_CONTENT_ATTRIBUTE_NAME) == "") {
 					if (element.parentElement) {
@@ -1291,6 +1297,41 @@ function getFullWidthCharacters(characters: string): string {
 		}
 	}
 	return result;
+}
+
+function getSelectedContent(doc: Document, options: CaptureOptions): SelectedContent {
+	if (doc.body) {
+		if (options.selected && doc.body.hasAttribute(SELECTED_CONTENT_ATTRIBUTE_NAME)) {
+			return {};
+		} else if (options.selectedElementsSelector) {
+			let selectedElements: Element[] = [];
+			try {
+				selectedElements = Array.from(doc.body.querySelectorAll(options.selectedElementsSelector));
+				// eslint-disable-next-line no-unused-vars
+			} catch (error) {
+				// ignored
+			}
+			if (selectedElements.length) {
+				const elements = new Set<Element>();
+				selectedElements.forEach(selectedElement => {
+					elements.add(selectedElement);
+					selectedElement.querySelectorAll("*").forEach(element => elements.add(element));
+					let parentElement = selectedElement.parentElement;
+					while (parentElement) {
+						elements.add(parentElement);
+						parentElement = parentElement.parentElement;
+					}
+				});
+				return { elements };
+			}
+		}
+	}
+}
+
+function testSelectedContent(element: Element, selectedContent: SelectedContent): boolean {
+	return !selectedContent ||
+		(selectedContent.elements ? selectedContent.elements.has(element) : element.hasAttribute(SELECTED_CONTENT_ATTRIBUTE_NAME)) ||
+		Boolean(element.closest("svg") && element.closest("text, foreignObject"));
 }
 
 // getElementsInfo iterates the children of the element it is given, so the root is never visited.
