@@ -33,6 +33,7 @@ const Intl = globalThis.Intl;
 const URLSearchParams = globalThis.URLSearchParams;
 const navigator = globalThis.navigator;
 
+const SINGLE_FILE_URL = "https://www.getsinglefile.com";
 const REGEXP_ESCAPE = /([{}()^$&.*?/+|[\\\\]|\]|-)/g;
 const REGEXP_ENTITY = /&(#\d+|#[xX][\da-fA-F]+|[a-zA-Z][a-zA-Z\d]*);/g;
 const NAMED_ENTITIES = {
@@ -16996,6 +16997,9 @@ async function evalTemplate(template = "", options: CaptureOptions, content?: st
 		"profile-name": { getter: () => options.profileName },
 		"filename-extension": { getter: () => getFilenameExtension(options) },
 		"save-action": { getter: () => options.selected ? "selection" : "page" },
+		"singlefile-url": { getter: () => SINGLE_FILE_URL, dontReplaceSlash: dontReplaceSlashIfUndefined },
+		"singlefile-name": { getter: () => options.applicationName },
+		"singlefile-version": { getter: () => options.applicationVersion },
 		"options-json": { getter: () => JSON.stringify(getFilteredOptions(options)) },
 		"options-text": { getter: () => optionsToText(getFilteredOptions(options)) }
 	};

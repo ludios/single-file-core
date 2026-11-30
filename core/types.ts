@@ -448,6 +448,9 @@ export interface CaptureContext extends Partial<Omit<DocData, "markedElements" |
 	bookmarkFolders?: string[];
 	originalUrl?: string;
 	profileName?: string;
+	// who calls core, as {singlefile-name} and {singlefile-version} give it
+	applicationName?: string;
+	applicationVersion?: string;
 	keepFilename?: boolean;
 	infobarContent?: string;
 	// no setting of the extension's: removeUnusedStyles then keeps the custom properties nothing reads,
