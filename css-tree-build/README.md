@@ -41,7 +41,9 @@ the nesting level of the ident, which unlike the patch reads `prop: { … }` as
 a rule rather than a declaration.
 Since that
 version, a source longer than 134,217,727 UTF-16 code units throws a
-`RangeError` instead of corrupting the token stream.
+`RangeError` instead of corrupting the token stream. Since 4.1.5, the token
+buffers grow with the number of tokens instead of the length of the source
+(https://github.com/eslint/csstree/pull/185).
 
 This directory rebuilds the file deterministically. All dependencies are
 pinned to exact versions by `package.json` and `package-lock.json`:
