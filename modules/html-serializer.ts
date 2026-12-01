@@ -22,6 +22,7 @@
  */
 
 const VOID_TAG_NAMES = ["AREA", "BASE", "BASEFONT", "BGSOUND", "BR", "COL", "COMMAND", "EMBED", "FRAME", "HR", "IMG", "INPUT", "KEYGEN", "LINK", "META", "PARAM", "SOURCE", "TRACK", "WBR"];
+const HTML_PARSER_NAMESPACE_URIS = ["http://www.w3.org/1999/xhtml", "http://www.w3.org/2000/svg", "http://www.w3.org/1998/Math/MathML"];
 
 const Node_ELEMENT_NODE = 1;
 const Node_TEXT_NODE = 3;
@@ -211,6 +212,7 @@ function startsWithSpaceChar(textContent: string): boolean {
 
 // The upper-cased tag name of an element, or of an entry of the omitted-tag tables; undefined for
 // a node of another kind, which the end-tag tests pass as the next sibling.
-function getTagName(node: { tagName?: string }): string {
-	return node.tagName && node.tagName.toUpperCase();
+function getTagName(node: { tagName?: string, prefix?: string | null, localName?: string, namespaceURI?: string | null }): string {
+	const tagName = node.prefix && node.localName && HTML_PARSER_NAMESPACE_URIS.includes(node.namespaceURI) ? node.localName : node.tagName;
+	return tagName && tagName.toUpperCase();
 }
