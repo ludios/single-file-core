@@ -182,6 +182,8 @@ export interface ImageInfo {
 	size?: { pxWidth: number; pxHeight: number };
 	// the data-src preProcessPage promoted to src of an image a lazy loader never loaded
 	src?: string;
+	// loaded with no size, as an image the browser could not decode, so it shows broken in the page
+	broken?: boolean;
 }
 
 // The one image removeAlternativeImages leaves an img: of the source set the browser displayed
