@@ -512,10 +512,13 @@ async function getFailedFetchResponse(resourceURL: string, options: ContentFetch
 }
 
 // Builds the response of a fetch from its body: the bytes decoded as text, or as binary, the bytes
-// themselves or a data URI of them in the inline mode. Without a body, the inline mode gets an
-// empty resource.
+// themselves or a data URI of them in the inline mode. Without a body, or with an empty binary
+// body, the inline mode gets an empty resource.
 async function getFetchResponse(resourceURL: string, options: ContentFetchOptions, buffer?: ArrayBuffer, charset?: string, contentType?: string): Promise<FetchResponse> {
 	let data: string | Uint8Array<ArrayBuffer>;
+	if (buffer && options.asBinary && !buffer.byteLength) {
+		buffer = null;
+	}
 	if (buffer) {
 		if (options.asBinary) {
 			if (options.inline) {
