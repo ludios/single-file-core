@@ -1099,6 +1099,9 @@ function getResourcesInfo(win: Window, doc: Document, element: Element, options:
 		if (!elementHidden && imageElement.complete && imageElement.currentSrc && imageElement.currentSrc != EMPTY_RESOURCE && !imageElement.naturalWidth && !imageElement.naturalHeight) {
 			imageData.broken = true;
 		}
+		if (!elementHidden && imageElement.complete && imageElement.naturalWidth && imageElement.naturalHeight) {
+			imageData.naturalSize = { width: imageElement.naturalWidth, height: imageElement.naturalHeight };
+		}
 		data.images.push(imageData);
 		imageElement.setAttribute(IMAGE_ATTRIBUTE_NAME, String(data.images.length - 1));
 		data.markedElements.push(imageElement);

@@ -184,6 +184,8 @@ export interface ImageInfo {
 	src?: string;
 	// loaded with no size, as an image the browser could not decode, so it shows broken in the page
 	broken?: boolean;
+	// the size of the loaded image, which an image the capture could not save keeps
+	naturalSize?: { width: number; height: number };
 }
 
 // The one image removeAlternativeImages leaves an img: of the source set the browser displayed
