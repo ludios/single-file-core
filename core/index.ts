@@ -636,7 +636,6 @@ const UTF8_CHARSET = "utf-8";
 const TAINTED_CANVAS_WARNING_MESSAGE = "SingleFile: canvas elements tainted by a cross-origin resource, dropped from the page:";
 const EMPTY_RESOURCE = "data:,";
 const BROKEN_IMAGE_ATTRIBUTE_NAME = "data-sf-broken";
-const EMPTY_SRCSET_REGEXP = /^(\s*data:,(\s+[\d.]+[wx])?\s*,?)+$/;
 const SVG_KEPT_CONTENT_SELECTOR = "style, link, filter[id], clipPath[id], mask[id], linearGradient[id], radialGradient[id], pattern[id], marker[id]";
 const SVG_REFERENCE_ATTRIBUTE_NAMES = ["href", "xlink:href"];
 const ID_LIST_ATTRIBUTE_NAMES = ["aria-labelledby", "aria-describedby"];
@@ -2258,30 +2257,19 @@ class Processor {
 		if (this.options.images && !this.options.saveRawPage && !this.options.blockImages) {
 			this.doc.querySelectorAll("img[" + util.IMAGE_ATTRIBUTE_NAME + "]").forEach(imgElement => {
 				const imageData = this.getImageData(imgElement);
-				if (imageData && imageData.naturalSize && !imageData.broken) {
-					const src = imgElement.getAttribute("src");
-					const srcset = imgElement.getAttribute("srcset");
-					const emptySrc = src == null || src == EMPTY_RESOURCE;
-					if (emptySrc && isEmptySrcset(srcset) && (src != null || srcset != null)) {
-						const { width, height } = imageData.naturalSize;
-						imgElement.setAttribute("src", "data:image/svg+xml,<svg xmlns=\"" + SVG_NAMESPACE_URI + "\" width=\"" + width + "\" height=\"" + height + "\"></svg>");
-						imgElement.removeAttribute("srcset");
-						imgElement.removeAttribute("sizes");
-						const parentElement = imgElement.parentElement;
-						if (parentElement && parentElement.tagName.toUpperCase() == "PICTURE") {
-							parentElement.querySelectorAll(":scope > source").forEach(sourceElement => {
-								if (isEmptySrcset(sourceElement.getAttribute("srcset"))) {
-									sourceElement.remove();
-								}
-							});
-						}
+				if (imageData && imageData.naturalSize && !imageData.broken && imgElement.getAttribute("src") == EMPTY_RESOURCE && imgElement.getAttribute("srcset") == null) {
+					const { width, height } = imageData.naturalSize;
+					imgElement.setAttribute("src", "data:image/svg+xml,<svg xmlns=\"" + SVG_NAMESPACE_URI + "\" width=\"" + width + "\" height=\"" + height + "\"></svg>");
+					const parentElement = imgElement.parentElement;
+					if (parentElement && parentElement.tagName.toUpperCase() == "PICTURE") {
+						parentElement.querySelectorAll(":scope > source").forEach(sourceElement => {
+							if (sourceElement.getAttribute("srcset") == null) {
+								sourceElement.remove();
+							}
+						});
 					}
 				}
 			});
-		}
-
-		function isEmptySrcset(srcset: string): boolean {
-			return srcset == null || EMPTY_SRCSET_REGEXP.test(srcset);
 		}
 	}
 

@@ -547,7 +547,7 @@ function getProcessorHelperClass(utilInstance: Util) {
 		async processImageSrcset(resourceURL: string, srcsetValue: SrcsetCandidate, options: CaptureOptions, resources: InlineResources, batchRequest: BatchRequest<string>, resourceElement: Element): Promise<string> {
 			let { content } = await batchRequest.addURL(resourceURL, { asBinary: true, expectedType: "image", referrerPolicy: getReferrerPolicy(resourceElement) });
 			const forbiddenPrefixFound = PREFIXES_FORBIDDEN_DATA_URI.filter(prefixDataURI => content.startsWith(prefixDataURI)).length;
-			if (forbiddenPrefixFound) {
+			if (forbiddenPrefixFound || this.testEmptyResource(content)) {
 				return "";
 			}
 			if (options.imageReductionFactor > 1) {

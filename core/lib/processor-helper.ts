@@ -571,11 +571,12 @@ function getProcessorHelperClass(utilInstance: Util) {
 				const dataURI = await resizeImage(resourceElement.ownerDocument, await toDataURI(new Blob([content], { type: contentType })), options, resourceElement);
 				content = (await util.getContent(dataURI, { asBinary: true })).data;
 			}
-			const name = this.testEmptyResource(content) ? util.EMPTY_RESOURCE : "images/" + indexResource + extension;
-			if (!this.testEmptyResource(content)) {
-				resources.images.set(indexResource, { name, content, extension, contentType, url: resourceURL });
-			}
 			resourceElement.removeAttribute(CROSS_ORIGIN_ATTRIBUTE_NAME);
+			if (this.testEmptyResource(content)) {
+				return "";
+			}
+			const name = "images/" + indexResource + extension;
+			resources.images.set(indexResource, { name, content, extension, contentType, url: resourceURL });
 			return serializeSrcset([Object.assign({}, srcsetValue, { url: name })]);
 		}
 

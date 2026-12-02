@@ -384,6 +384,9 @@ abstract class ProcessorHelperCommon {
 				} else {
 					resourceElement.removeAttribute("srcset");
 					resourceElement.removeAttribute("sizes");
+					if (resourceElement.tagName.toUpperCase() == "IMG" && resourceElement.getAttribute("src") == null) {
+						resourceElement.setAttribute("src", util.EMPTY_RESOURCE);
+					}
 				}
 			} else {
 				resourceElement.removeAttribute("srcset");
