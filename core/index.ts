@@ -218,6 +218,7 @@ const STAGES: { sequential: Task<SyncProcessorAction>[], parallel?: Task[] }[] =
 	sequential: [
 		{ action: "replaceStylesheets" },
 		{ action: "replaceStyleAttributes" },
+		{ action: "removeEmptyMediaSources" },
 		{ action: "removeEmptyMediaAutoplay" },
 		{ action: "insertHiddenNodeStyle" },
 		{ option: "compressHTML", action: "compressHTML" },
@@ -1328,6 +1329,14 @@ class Processor {
 				this.doc.head.insertBefore(styleElement, this.doc.head.firstChild);
 			}
 		}
+	}
+
+	removeEmptyMediaSources(): void {
+		this.doc.querySelectorAll("video > source:not([src]), audio > source:not([src])").forEach(element => {
+			if (!element.hasAttribute("data-sf-original-src")) {
+				element.remove();
+			}
+		});
 	}
 
 	removeEmptyMediaAutoplay(): void {
