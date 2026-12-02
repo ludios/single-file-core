@@ -1096,7 +1096,7 @@ function getResourcesInfo(win: Window, doc: Document, element: Element, options:
 		if (!elementHidden && options.removeAlternativeImages) {
 			imageData.kept = getKeptImage(win, imageElement, imageData.currentSrc);
 		}
-		if (!elementHidden && imageElement.complete && imageElement.currentSrc && !imageElement.naturalWidth && !imageElement.naturalHeight) {
+		if (!elementHidden && imageElement.complete && imageElement.currentSrc && imageElement.currentSrc != EMPTY_RESOURCE && !imageElement.naturalWidth && !imageElement.naturalHeight) {
 			imageData.broken = true;
 		}
 		data.images.push(imageData);
