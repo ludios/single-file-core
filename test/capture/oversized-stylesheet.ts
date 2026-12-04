@@ -77,6 +77,20 @@ for (const [label, run] of [["inline", runInline], ["archive", runArchive]] as [
 	}
 }
 
+// removeDarkReader parses the style attributes holding a property of Dark Reader before that, to
+// remove the property: the same attribute failed the save there.
+{
+	const declaration = "--darkreader-text:red;";
+	const page = html("<p style=\"" + declaration.repeat(Math.ceil((PARSER_LIMIT + 1) / declaration.length)) + "\">text</p>", "<meta name=\"darkreader\" content=\"x\">");
+	let error: Error;
+	try {
+		await capture({ [PAGE_URL]: { body: page } }, { url: PAGE_URL, content: page, removeDarkReader: true });
+	} catch (captureError) {
+		error = captureError;
+	}
+	check("the page is saved with a style attribute of Dark Reader over the limit", error ? error.name + ": " + error.message : "saved", "saved");
+}
+
 if (failed) {
 	console.log("FAILED");
 	Deno.exit(1);

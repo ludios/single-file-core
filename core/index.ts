@@ -2114,7 +2114,7 @@ class Processor {
 				});
 			});
 			this.doc.querySelectorAll("[style*=\"" + DARK_READER_PROPERTY_PREFIX + "\"]").forEach(element => {
-				const declarationList = cssTree.parse(element.getAttribute("style"), { context: "declarationList" });
+				const declarationList = this.processorHelper.parseStylesheet(element.getAttribute("style"), "declarationList");
 				declarationList.children = declarationList.children.filter(declaration => !(declaration.type == "Declaration" && declaration.property.startsWith(DARK_READER_PROPERTY_PREFIX)));
 				if (declarationList.children.isEmpty) {
 					element.removeAttribute("style");
