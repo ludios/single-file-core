@@ -77,6 +77,18 @@ const processor = createProcessor({ [PAGE_URL]: { body: HIDDEN_PAGE } }, { url: 
 await processor.run();
 check("hidden elements are kept when the class is used directly", /data-kept/.test((await processor.getPageData()).content), true);
 
+// The fonts a page uses, and the characters it draws with them, are measured on the screen, where
+// the print rules do not apply: a font only they name lost its @font-face, and the saved page showed
+// the print layout in a fallback font. The passes removing fonts and glyphs are switched off too.
+{
+	const content = page("<style>@font-face{font-family:PrintFont;src:url(\"https://example.com/p.woff2\")} @media print{p{font-family:PrintFont}}</style>");
+	const saved = await capture({
+		[PAGE_URL]: { body: content },
+		"https://example.com/p.woff2": { body: "FONT", contentType: "font/woff2" }
+	}, { url: PAGE_URL, content, removeUnusedStyles: false, applyPrintStylesheets: true, removeUnusedFonts: true, removeUnusedGlyphs: true, usedFonts: [["screenfont", "400", "normal", "normal"]] });
+	check("a font only the print rules use is kept", /@font-face\{font-family:PrintFont/.test(saved), true);
+}
+
 if (failed) {
 	console.log("FAILED");
 	Deno.exit(1);

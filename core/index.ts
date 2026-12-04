@@ -260,7 +260,10 @@ class Runner {
 		this.options.fontTests = new Map();
 		this.options.stylesheetReferrers = new Map();
 		if (this.options.applyPrintStylesheets) {
+			// what is hidden and the fonts drawn are measured on the screen, not in print
 			this.options.removeHiddenElements = false;
+			this.options.removeUnusedFonts = false;
+			this.options.removeUnusedGlyphs = false;
 		}
 		if (root && !this.options.saveFilenameTemplateData && (this.options.openEditor || /{digest-sha-\d/.test(this.options.filenameTemplate))) {
 			this.options.saveFilenameTemplateData = true;
