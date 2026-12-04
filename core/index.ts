@@ -2521,7 +2521,7 @@ function removeScripts(doc: Document, onEventAttributeNames: Set<string>): numbe
 			}
 		});
 	});
-	const scriptElements = doc.querySelectorAll("script:not([type=\"application/ld+json\"]):not([" + SCRIPT_OPTIONS + "])");
+	const scriptElements = doc.querySelectorAll("script:not([type=\"application/ld+json\"]):not([" + SCRIPT_OPTIONS + "][type=\"application/json\"])");
 	scriptElements.forEach(element => removeElement(element));
 	return scriptElements.length;
 }

@@ -111,6 +111,15 @@ let failed = false;
 	check("a title does not end the element written the first time", firstSave.content.includes("<script>alert(1)"), false);
 }
 
+// blockScripts keeps the element of the filename data, which is JSON; a script of the page carrying
+// the attribute without being JSON ran in the saved page all the same
+{
+	const { pageData } = await run(html("<script data-single-file-options>document.title = 'ran'</script><p>page</p>"), { blockScripts: true });
+	check("a script carrying the attribute of the filename data is removed", pageData.content.includes("document.title"), false);
+	const { pageData: kept } = await run(pageWith({ saveUrl: ORIGINAL_URL, saveDate: SAVE_TIME, visitDate: SAVE_TIME }), { blockScripts: true });
+	check("control: the JSON element of the filename data is kept", OPTIONS_ELEMENT.test(kept.content), true);
+}
+
 // an element that does not hold JSON does not prevent the page from being saved
 {
 	const { options, pageData } = await run(html("<script type=\"application/json\" data-single-file-options>{not json</script><p>page</p>"), { filenameTemplate: "from-the-profile" });
