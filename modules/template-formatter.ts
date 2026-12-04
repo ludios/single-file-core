@@ -35,6 +35,14 @@ const navigator = globalThis.navigator;
 
 const SINGLE_FILE_URL = "https://www.getsinglefile.com";
 const REGEXP_ESCAPE = /([{}()^$&.*?/+|[\\\\]|\]|-)/g;
+const PUNYCODE_PREFIX = "xn--";
+const PUNYCODE_BASE = 36;
+const PUNYCODE_MIN_THRESHOLD = 1;
+const PUNYCODE_MAX_THRESHOLD = 26;
+const PUNYCODE_SKEW = 38;
+const PUNYCODE_DAMP = 700;
+const PUNYCODE_INITIAL_BIAS = 72;
+const PUNYCODE_INITIAL_CODE_POINT = 128;
 const REGEXP_IP_ADDRESS = /^(\d+\.){3}\d+$|^\[.*\]$/;
 const REGEXP_ENTITY = /&(#\d+|#[xX][\da-fA-F]+|[a-zA-Z][a-zA-Z\d]*);/g;
 const NAMED_ENTITIES = {
@@ -1934,7 +1942,7 @@ const EMOJIS = Object.keys(EMOJI_NAMES);
 
 // https://publicsuffix.org/list/public_suffix_list.dat
 
-const PUBLIC_SUFFIX_LIST = `
+const PUBLIC_SUFFIXES = new Set(`
 // This Source Code Form is subject to the terms of the Mozilla Public
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
@@ -16885,7 +16893,7 @@ virtualserver.io
 enterprisecloud.nu
 
 // ===END PRIVATE DOMAINS===
-`.split("\n").filter(line => !line.startsWith("//") && line.trim().length > 0).sort((lineLeft, lineRight) => lineRight.length - lineLeft.length);
+`.split("\n").filter(line => !line.startsWith("//") && line.trim().length > 0));
 
 export { formatFilename, evalTemplate };
 
@@ -16939,12 +16947,13 @@ async function evalTemplate(template = "", options: CaptureOptions, content?: st
 	const bookmarkFolder = (options.bookmarkFolders && options.bookmarkFolders.join("/")) || "";
 	const dontReplaceSlashIfUndefined = dontReplaceSlash === undefined ? true : dontReplaceSlash;
 	const isIPAddress = REGEXP_IP_ADDRESS.test(url.hostname);
-	const urlSuffix = isIPAddress ? undefined : PUBLIC_SUFFIX_LIST.find(urlTopLevelDomainName => url.hostname.endsWith("." + urlTopLevelDomainName) && urlTopLevelDomainName);
-	const urlDomainName = urlSuffix ? url.hostname.substring(0, url.hostname.length - urlSuffix.length - 1) : url.hostname;
+	const urlHostname = isIPAddress ? url.hostname : decodeHostname(url.hostname);
+	const urlSuffix = isIPAddress ? undefined : getPublicSuffix(urlHostname);
+	const urlDomainName = urlSuffix ? urlHostname.substring(0, urlHostname.length - urlSuffix.length - 1) : urlHostname;
 	const indexLastDotCharacter = isIPAddress ? -1 : urlDomainName.lastIndexOf(".");
 	let urlSubDomains = urlDomainName.substring(0, indexLastDotCharacter == -1 ? 0 : indexLastDotCharacter);
 	const urlDomain = urlDomainName.substring(urlSubDomains.length ? urlSubDomains.length + 1 : 0);
-	const urlRoot = urlSuffix ? urlDomain + "." + urlSuffix : url.hostname;
+	const urlRoot = urlSuffix ? urlDomain + "." + urlSuffix : urlHostname;
 	if (urlSubDomains.startsWith("www.")) {
 		urlSubDomains = urlSubDomains.substring(4);
 	} else if (urlSubDomains == "www") {
@@ -16960,8 +16969,8 @@ async function evalTemplate(template = "", options: CaptureOptions, content?: st
 		"page-creator": { getter: () => decodeEntities(options.info.creator) },
 		"page-publisher": { getter: () => decodeEntities(options.info.publisher) },
 		"url-hash": { getter: () => decodeComponent(url.hash.substring(1)) },
-		"url-host": { getter: () => url.host.replace(/\/$/, "") },
-		"url-hostname": { getter: () => url.hostname.replace(/\/$/, "") },
+		"url-host": { getter: () => url.port ? urlHostname + ":" + url.port : urlHostname },
+		"url-hostname": { getter: () => urlHostname },
 		"url-hostname-suffix": { getter: () => urlSuffix },
 		"url-hostname-domain": { getter: () => urlDomain },
 		"url-hostname-root": { getter: () => urlRoot },
@@ -16969,8 +16978,8 @@ async function evalTemplate(template = "", options: CaptureOptions, content?: st
 		"url-href": { getter: () => urlHref, dontReplaceSlash: dontReplaceSlashIfUndefined },
 		"url-href-digest-sha-1": { getter: urlHref ? async () => digest("SHA-1", urlHref) : "" },
 		"url-href-flat": { getter: () => decode(url.href), dontReplaceSlash: false },
-		"url-referrer": { getter: () => decode(options.referrer), dontReplaceSlash: dontReplaceSlashIfUndefined },
-		"url-referrer-flat": { getter: () => decode(options.referrer), dontReplaceSlash: false },
+		"url-referrer": { getter: () => decode(options.referrer || ""), dontReplaceSlash: dontReplaceSlashIfUndefined },
+		"url-referrer-flat": { getter: () => decode(options.referrer || ""), dontReplaceSlash: false },
 		"url-password": { getter: () => decodeComponent(url.password) },
 		"url-pathname": { getter: () => decode(url.pathname).replace(/^\//, "").replace(/\/$/, ""), dontReplaceSlash: dontReplaceSlashIfUndefined },
 		"url-pathname-flat": { getter: () => decode(url.pathname), dontReplaceSlash: false },
@@ -16981,7 +16990,7 @@ async function evalTemplate(template = "", options: CaptureOptions, content?: st
 		"url-original": { getter: () => options.originalUrl },
 		"tab-id": { getter: () => String(options.tabId) },
 		"tab-index": { getter: () => String(options.tabIndex) },
-		"url-last-segment": { getter: () => decode(getLastSegment(url)) },
+		"url-last-segment": { getter: () => decode(getLastSegment(url, urlHostname)) },
 		"url-filename": {
 			getter: () => {
 				const pathname = url.pathname;
@@ -17298,6 +17307,89 @@ function decode(value: string): string {
 	}
 }
 
+function getPublicSuffix(hostname: string): string {
+	const labels = hostname.split(".");
+	for (let indexLabel = 0; indexLabel < labels.length; indexLabel++) {
+		const name = labels.slice(indexLabel).join(".");
+		const parentName = labels.slice(indexLabel + 1).join(".");
+		if (PUBLIC_SUFFIXES.has("!" + name)) {
+			return parentName;
+		}
+		if (indexLabel && (PUBLIC_SUFFIXES.has(name) || PUBLIC_SUFFIXES.has("*." + parentName))) {
+			return name;
+		}
+	}
+}
+
+function decodeHostname(hostname: string): string {
+	return hostname.split(".").map(label => {
+		if (label.startsWith(PUNYCODE_PREFIX)) {
+			try {
+				return decodePunycode(label.substring(PUNYCODE_PREFIX.length));
+				// eslint-disable-next-line no-unused-vars
+			} catch (error) {
+				return label;
+			}
+		} else {
+			return label;
+		}
+	}).join(".");
+}
+
+function decodePunycode(input: string): string {
+	const codePoints: number[] = [];
+	const indexDelimiter = Math.max(input.lastIndexOf("-"), 0);
+	for (let indexInput = 0; indexInput < indexDelimiter; indexInput++) {
+		codePoints.push(input.charCodeAt(indexInput));
+	}
+	let codePoint = PUNYCODE_INITIAL_CODE_POINT, bias = PUNYCODE_INITIAL_BIAS, position = 0;
+	let indexInput = indexDelimiter ? indexDelimiter + 1 : 0;
+	while (indexInput < input.length) {
+		const previousPosition = position;
+		let weight = 1;
+		for (let step = PUNYCODE_BASE; ; step += PUNYCODE_BASE) {
+			const digit = getPunycodeDigit(input.charCodeAt(indexInput));
+			indexInput++;
+			position += digit * weight;
+			const threshold = Math.min(Math.max(step - bias, PUNYCODE_MIN_THRESHOLD), PUNYCODE_MAX_THRESHOLD);
+			if (digit < threshold) {
+				break;
+			}
+			weight *= PUNYCODE_BASE - threshold;
+		}
+		const length = codePoints.length + 1;
+		bias = adaptPunycodeBias(position - previousPosition, length, previousPosition == 0);
+		codePoint += Math.floor(position / length);
+		position %= length;
+		codePoints.splice(position, 0, codePoint);
+		position++;
+	}
+	return String.fromCodePoint(...codePoints);
+}
+
+function getPunycodeDigit(charCode: number): number {
+	if (charCode >= 48 && charCode <= 57) {
+		return charCode - 22;
+	} else if (charCode >= 97 && charCode <= 122) {
+		return charCode - 97;
+	} else if (charCode >= 65 && charCode <= 90) {
+		return charCode - 65;
+	} else {
+		throw new Error("Invalid Punycode digit");
+	}
+}
+
+function adaptPunycodeBias(delta: number, length: number, firstTime: boolean): number {
+	let step = 0;
+	delta = firstTime ? Math.floor(delta / PUNYCODE_DAMP) : delta >> 1;
+	delta += Math.floor(delta / length);
+	while (delta > ((PUNYCODE_BASE - PUNYCODE_MIN_THRESHOLD) * PUNYCODE_MAX_THRESHOLD) >> 1) {
+		delta = Math.floor(delta / (PUNYCODE_BASE - PUNYCODE_MIN_THRESHOLD));
+		step += PUNYCODE_BASE;
+	}
+	return step + Math.floor((PUNYCODE_BASE - PUNYCODE_MIN_THRESHOLD + 1) * delta / (delta + PUNYCODE_SKEW));
+}
+
 function decodeComponent(value: string): string {
 	try {
 		return decodeURIComponent(value);
@@ -17336,12 +17428,12 @@ function getReferencedCharacter(codePoint: number): string {
 	return codePoint > 0 && codePoint <= 0x10FFFF && (codePoint < 0xD800 || codePoint > 0xDFFF) ? String.fromCodePoint(codePoint) : "\uFFFD";
 }
 
-function getLastSegment(url: URL): string {
+function getLastSegment(url: URL, hostname: string): string {
 	const lastSegment = url.pathname.split("/").filter(segment => segment).pop();
 	if (lastSegment) {
 		return url.pathname.endsWith("/") ? lastSegment : removeExtension(lastSegment);
 	} else {
-		return url.hostname;
+		return hostname;
 	}
 }
 
