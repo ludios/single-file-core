@@ -1001,13 +1001,13 @@ class Processor {
 			const options = parsePageOptions(optionsElement);
 			if (options) {
 				PAGE_FORMAT_OPTION_NAMES.forEach(name => options[name] = this.options[name]);
-				optionsElement.textContent = JSON.stringify(options);
+				optionsElement.textContent = stringifyPageOptions(options);
 			}
 		} else {
 			const optionsElement = this.doc.createElement("script");
 			optionsElement.type = "application/json";
 			optionsElement.setAttribute(SCRIPT_OPTIONS, "");
-			optionsElement.textContent = JSON.stringify({
+			optionsElement.textContent = stringifyPageOptions({
 				saveUrl: this.options.saveUrl,
 				saveDate: this.options.saveDate.getTime(),
 				visitDate: (this.options.visitDate || this.options.saveDate).getTime(),
@@ -2709,6 +2709,12 @@ function parsePageOptions(optionsElement: Element): Record<string, unknown> | un
 	} catch (error) {
 		// ignored
 	}
+}
+
+// The serializer writes the text of a JSON script as it is, so a "<" is escaped: a string of the page,
+// a title or the JSON read back from the element, would otherwise end the element and add markup.
+function stringifyPageOptions(options: Record<string, unknown>): string {
+	return JSON.stringify(options).replace(/</g, "\\u003c");
 }
 
 function testValidPath(resourceURL: string): boolean {

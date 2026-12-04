@@ -96,6 +96,21 @@ let failed = false;
 	check("it keeps the template of the first save", data.filenameTemplate, "name");
 }
 
+// The element is written again, and the serializer writes its text as it is: the "<" a page escapes
+// in its JSON was written back literally, so a string holding "</script>" ended the element and
+// what followed it became markup of the saved page, a script among it, whatever blockScripts said.
+// A title holding one did the same in the element written for a page saved the first time.
+{
+	const injected = "</script><script>alert(1)</script>";
+	const page = "<script type=\"application/json\" data-single-file-options>" + JSON.stringify({ saveUrl: ORIGINAL_URL, saveDate: SAVE_TIME, visitDate: SAVE_TIME, filenameTemplate: "name", title: injected }).replace(/</g, "\\u003c") + "</script><p>page</p>";
+	const { pageData } = await run(html(page), { saveFilenameTemplateData: true, blockScripts: true });
+	check("a string of the page does not end the element written again", pageData.content.includes("<script>alert(1)"), false);
+	const element = OPTIONS_ELEMENT.exec(pageData.content);
+	check("the string is still read from it", element && parseJSON(element[1]).title, injected);
+	const { pageData: firstSave } = await run(html("<p>page</p>", "<title>" + injected.replace(/</g, "&lt;") + "</title>"), { saveFilenameTemplateData: true, blockScripts: true, title: injected });
+	check("a title does not end the element written the first time", firstSave.content.includes("<script>alert(1)"), false);
+}
+
 // an element that does not hold JSON does not prevent the page from being saved
 {
 	const { options, pageData } = await run(html("<script type=\"application/json\" data-single-file-options>{not json</script><p>page</p>"), { filenameTemplate: "from-the-profile" });
@@ -108,6 +123,14 @@ if (failed) {
 	Deno.exit(1);
 }
 console.log("OK");
+
+function parseJSON(text: string): Record<string, unknown> {
+	try {
+		return JSON.parse(text);
+	} catch {
+		return {};
+	}
+}
 
 function pageWith(data: Record<string, unknown>): string {
 	return html("<script type=\"application/json\" data-single-file-options>" + JSON.stringify(data) + "</script><p>page</p>");
