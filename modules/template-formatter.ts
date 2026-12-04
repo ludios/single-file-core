@@ -17038,28 +17038,36 @@ async function evalTemplate(template = "", options: CaptureOptions, content?: st
 		},
 		"if-equals": (value, otherValue = "", trueValue, falseValue) => value == otherValue ? trueValue : falseValue,
 		"if-not-equals": (value, otherValue = "", trueValue, falseValue) => value != otherValue ? trueValue : falseValue,
-		"if-contains": (value, otherValue, trueValue, falseValue) => otherValue && value.includes(otherValue) ? trueValue : falseValue,
-		"if-not-contains": (value, otherValue, trueValue, falseValue) => otherValue && !value.includes(otherValue) ? trueValue : falseValue,
+		"if-contains": (value, otherValue = "", trueValue, falseValue) => value.includes(otherValue) ? trueValue : falseValue,
+		"if-not-contains": (value, otherValue = "", trueValue, falseValue) => !value.includes(otherValue) ? trueValue : falseValue,
 		"switch": (value, ...cases) => {
 			const defaultValue = cases.length % 2 ? cases.pop() : undefined;
 			const index = cases.findIndex((caseValue, caseIndex) => caseIndex % 2 == 0 && (caseValue || "") == value);
 			return index == -1 ? defaultValue : cases[index + 1];
 		},
-		"substring": (value, start, end) => value.substring(start, end),
+		"substring": (value: string, start: string, end: string) => {
+			const characters = Array.from(value);
+			const indexStart = getCharacterIndex(start, 0, characters.length);
+			const indexEnd = getCharacterIndex(end, characters.length, characters.length);
+			return characters.slice(Math.min(indexStart, indexEnd), Math.max(indexStart, indexEnd)).join("");
+		},
 		"lowercase": value => value.toLowerCase(),
 		"uppercase": value => value.toUpperCase(),
-		"capitalize": value => value.charAt(0).toUpperCase() + value.slice(1),
+		"capitalize": (value: string) => {
+			const [firstCharacter = "", ...otherCharacters] = Array.from(value);
+			return firstCharacter.toUpperCase() + otherCharacters.join("");
+		},
 		"titlecase": value => value.replace(/(^|[^\p{L}\p{N}'’])(\p{L})/gu, (match, separator, letter) => separator + letter.toUpperCase()),
-		"replace": (value, searchValue, replaceValue = "") => searchValue ? replaceAll(value, searchValue, replaceValue) : value,
+		"replace": (value, searchValue, replaceValue = "") => searchValue ? replaceAll(value, searchValue, () => replaceValue) : value,
 		"trim": value => value.trim(),
 		"trim-left": value => value.trimLeft(),
 		"trim-right": value => value.trimRight(),
-		"pad-left": (value, length, padString) => length > 0 ? value.padStart(length, padString) : value,
-		"pad-right": (value, length, padString) => length > 0 ? value.padEnd(length, padString) : value,
+		"pad-left": (value, length, padString) => getPadding(value, length, padString) + value,
+		"pad-right": (value, length, padString) => value + getPadding(value, length, padString),
 		"repeat": (value, count) => count > 0 ? value.repeat(count) : "",
-		"index-of": (value, searchValue, fromIndex) => value.indexOf(searchValue, fromIndex),
-		"last-index-of": (value, searchValue, fromIndex) => value.lastIndexOf(searchValue, fromIndex),
-		"length": value => value.length,
+		"index-of": (value, searchValue, fromIndex) => getCharacterCount(value, value.indexOf(searchValue, getCodeUnitIndex(value, fromIndex))),
+		"last-index-of": (value, searchValue, fromIndex) => getCharacterCount(value, value.lastIndexOf(searchValue, getCodeUnitIndex(value, fromIndex))),
+		"length": value => Array.from(value).length,
 		"url-search-name": (index = 0) => params[index] && params[index][0],
 		"url-search-value": (index = 0) => params[index] && params[index][1],
 		"url-search-named-value": name => {
@@ -17256,12 +17264,13 @@ async function evalTemplate(template = "", options: CaptureOptions, content?: st
 	}
 }
 
-function replaceAll(string: string, search: string, replacement: string): string {
+function replaceAll(string: string, search: string, replacement: string | (() => string)): string {
 	if (typeof string.replaceAll == "function") {
-		return string.replaceAll(search, replacement);
+		// a cast, since the overloads of replaceAll and replace take a string or a function, not either
+		return string.replaceAll(search, replacement as () => string);
 	} else {
 		const searchRegExp = new RegExp(search.replace(REGEXP_ESCAPE, "\\$1"), "g");
-		return string.replace(searchRegExp, replacement);
+		return string.replace(searchRegExp, replacement as () => string);
 	}
 }
 
@@ -17396,6 +17405,34 @@ function adaptPunycodeBias(delta: number, length: number, firstTime: boolean): n
 		step += PUNYCODE_BASE;
 	}
 	return step + Math.floor((PUNYCODE_BASE - PUNYCODE_MIN_THRESHOLD + 1) * delta / (delta + PUNYCODE_SKEW));
+}
+
+function getCharacterIndex(value: string, defaultIndex: number, maxIndex: number): number {
+	const index = value === undefined ? defaultIndex : Math.trunc(Number(value)) || 0;
+	return Math.min(Math.max(index, 0), maxIndex);
+}
+
+function getCodeUnitIndex(value: string, characterIndex: string): number {
+	if (characterIndex === undefined) {
+		return undefined;
+	} else {
+		const characters = Array.from(value);
+		return characters.slice(0, getCharacterIndex(characterIndex, 0, characters.length)).join("").length;
+	}
+}
+
+function getCharacterCount(value: string, codeUnitIndex: number): number {
+	return codeUnitIndex == -1 ? -1 : Array.from(value.substring(0, codeUnitIndex)).length;
+}
+
+function getPadding(value: string, length: string, padString = " "): string {
+	const padCharacters = Array.from(padString);
+	const paddingLength = Math.trunc(Number(length)) - Array.from(value).length;
+	if (paddingLength > 0) {
+		return Array.from(padString.repeat(Math.ceil(paddingLength / padCharacters.length))).slice(0, paddingLength).join("");
+	} else {
+		return "";
+	}
 }
 
 function decodeComponent(value: string): string {
