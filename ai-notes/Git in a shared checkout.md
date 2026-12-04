@@ -1,0 +1,15 @@
+# Git in a shared checkout
+
+AGENTS.md's "Using git safely" is the rule. These incidents, from 2026-10-12 when three or four sessions committed here at once, explain it and add to it.
+
+- Anything staged goes into whichever session commits next: files one session had staged landed in another's 146e0871b967.
+- `git commit -- PATH` takes the whole file, so another session's uncommitted hunks went into 57548fcf0924 and left the suite red at that commit. That is why the patch recipe cuts out hunks that aren't yours.
+- A commit built in a private index (`GIT_INDEX_FILE`, `commit-tree`, `update-ref`) moved the branch without updating the shared index, so the next ordinary commit (93131d8e3989) put its files back and undid 874032944e5b. Whenever you move a ref with plumbing, point the shared index's entries for the changed files at the new blobs (`git update-index --cacheinfo 100644,BLOB,PATH`).
+- Another session's commit can reshape a function between your read and a scripted edit (c0449587b07f did). Re-read right before, and make the script assert its exact matches.
+- Never `git stash`, not even in a worktree: every worktree shares one stash list, and two agents once popped each other's entries.
+- Rewrite history only when the user asks; otherwise make a follow-up commit, even for your own mistake. A rewrite that leaves the working tree and other sessions' edits alone: replay the range with `commit-tree` (each commit's tree, its message from `git cat-file commit X | sed '1,/^$/d'`, `GIT_AUTHOR_*`), build any changed tree in a private `GIT_INDEX_FILE`, then `git update-ref refs/heads/prime NEW OLD` as a compare-and-swap. Move every other branch that points into the range too (including one checked out in another worktree), or a later rebase there replays the old commits.
+- When another session rewrote prime with `--update-refs`, a worktree branch sitting on a rewritten commit moved with it. Check `git merge-base HEAD prime` before choosing between `git rebase prime` and `git rebase --onto prime OLD`.
+- When fast-forwarding prime is refused because another session has uncommitted edits to a file the new commits touch: `git update-ref refs/heads/prime NEW OLD`, `git checkout NEW -- CLEAN_FILES`, `git diff OLD NEW -- DIRTY_FILE | git apply`, then `git update-index --cacheinfo` the dirty file to NEW's blob, so that the index matches HEAD and their eventual commit keeps the new hunks.
+- Commit file renames alone, with no content changes, and fix the references in the next commit, so that `git log --follow` and blame follow them; say in the first message that the tree doesn't run at that commit. The user asked for this during the .js to .ts conversion.
+- Astra (codex) reads AGENTS.md and will commit and start reviews on its own; a comment-rewording task once did both. Tell it not to run git, commit or start reviews, and to edit only the listed files. ai-code-reviews/any-types/astra-brief-1e.md has a brief with such limits.
+- For the `Session-file:` trailer, find this session's file with `rg -l 'PHRASE FROM YOUR FIRST PROMPT' ~/.claude/projects/-home-at-code-chrome-single-file-core/*.jsonl`.
