@@ -33,7 +33,7 @@ let failed = false;
 	check("and hidden", page.includes(HIDING_RULE), true);
 }
 
-// An image that was broken on the page shows as broken (see broken-images.js), it is not replaced.
+// An image that was broken on the page shows as broken (see broken-images.ts), it is not replaced.
 {
 	const page = await capturePage("<img id=\"broken\" src=\"lost.png\" " + IMAGE_ATTRIBUTE_NAME + "=\"0\">", [{ currentSrc: "https://example.com/lost.png", broken: true }]);
 	check("a broken image is left as it is", getAttribute(page, "broken", "src"), "data:,");

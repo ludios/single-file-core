@@ -211,7 +211,8 @@ function startsWithSpaceChar(textContent: string): boolean {
 }
 
 // The upper-cased tag name of an element, or of an entry of the omitted-tag tables; undefined for
-// a node of another kind, which the end-tag tests pass as the next sibling.
+// a node of another kind, which the end-tag tests pass as the next sibling. A prefixed element of the
+// XHTML, SVG or MathML namespace gives its local name, which the HTML parser puts back in its namespace.
 function getTagName(node: { tagName?: string, prefix?: string | null, localName?: string, namespaceURI?: string | null }): string {
 	const tagName = node.prefix && node.localName && HTML_PARSER_NAMESPACE_URIS.includes(node.namespaceURI) ? node.localName : node.tagName;
 	return tagName && tagName.toUpperCase();

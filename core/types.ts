@@ -182,7 +182,7 @@ export interface ImageInfo {
 	size?: { pxWidth: number; pxHeight: number };
 	// the data-src preProcessPage promoted to src of an image a lazy loader never loaded
 	src?: string;
-	// loaded with no size, as an image the browser could not decode, so it shows broken in the page
+	// complete, with a source, and no natural size: the page shows it broken
 	broken?: boolean;
 	// the size of the loaded image, which an image the capture could not save keeps
 	naturalSize?: { width: number; height: number };

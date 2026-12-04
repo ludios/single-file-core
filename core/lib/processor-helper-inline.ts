@@ -104,8 +104,8 @@ type FontFaceInfo = { ruleData: cssTree.Atrule; cssRule: cssTree.ListItem<cssTre
 type FontFaceGroup = { fontFace: FontFaceInfo; range: [number, number] }[];
 type FontFamilyInfo = { name: string; groups: Map<string, FontFaceGroup>; mergeable: boolean };
 type InlineResources = Resources<InlineFonts>;
-// A run of rules of one imported sheet, with the namespace rules of that sheet and the conditions of
-// the imports leading to it.
+// A run of rules of one sheet, the importing sheet or one it imports, with the namespace rules of that
+// sheet and the conditions of the imports leading to it.
 type StylesheetPart = { namespaces: string[]; wrappers: cssTree.Atrule[]; rules: cssTree.CssNode[] };
 
 function getProcessorHelperClass(utilInstance: Util) {

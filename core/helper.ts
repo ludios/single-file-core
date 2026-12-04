@@ -246,13 +246,13 @@ interface ElementsInfo {
 	invokedIds?: Set<string>;
 }
 
-// A stylesheet with its original key and position, retained during cascade ordering.
 // The content of a selection: the elements a selector names, with their ancestors and descendants,
 // or, without elements, those marked as selected.
 interface SelectedContent {
 	elements?: Set<Element>;
 }
 
+// A stylesheet with its original key and position, retained during cascade ordering.
 interface StylesheetEntry {
 	stylesheetInfo: StylesheetInfo;
 	key: StylesheetKey | number;

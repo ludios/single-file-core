@@ -28,18 +28,17 @@ declaration, or kept as raw text where that failed, although a nested
 conditional rule holds rules as well as declarations. The patch passes the
 option on as `media.js` does. Not reported upstream yet.
 
-Four earlier patches are gone since 4.1.4, which has them: the token offset
-field widened from 24 to 27 bits (a stylesheet larger than 16MB never finished
-parsing, see https://github.com/gildas-lormeau/SingleFile/issues/1962), the
-`balance` buffer cleared only over the part in use (every parse paid for the
-largest source ever parsed), both fixed by
-https://github.com/eslint/csstree/pull/179, and `url()` encoding and decoding
-that append whole runs instead of one character at a time, and a nested rule
-whose selector starts like a declaration, `em :not(#i3), a:is(.b) { … }` or
-`em::before { … }`, read as a rule by a scan of the tokens after the colon at
-the nesting level of the ident, which unlike the patch reads `prop: { … }` as
-a rule rather than a declaration.
-Since that
+Four earlier patches are gone since 4.1.4, which has the first three and a fix
+of its own for the fourth: the token offset field widened from 24 to 27 bits
+(a stylesheet larger than 16MB never finished parsing, see
+https://github.com/gildas-lormeau/SingleFile/issues/1962), the `balance`
+buffer cleared only over the part in use (every parse paid for the largest
+source ever parsed), both fixed by https://github.com/eslint/csstree/pull/179,
+`url()` encoding and decoding that append whole runs instead of one character
+at a time, and a nested rule whose selector starts like a declaration, `em
+:not(#i3), a:is(.b) { … }` or `em::before { … }`, read as a rule: 4.1.4 scans
+the tokens after the colon at the nesting level of the ident, and unlike the
+patch reads `prop: { … }` as a rule rather than a declaration. Since that
 version, a source longer than 134,217,727 UTF-16 code units throws a
 `RangeError` instead of corrupting the token stream. Since 4.1.5, the token
 buffers grow with the number of tokens instead of the length of the source
@@ -58,7 +57,9 @@ git diff --exit-code ../vendor/css-tree.js ../vendor/css-tree.d.ts
 An empty diff means the checked-in files match what the sources produce. The
 GitHub Actions workflow `.github/workflows/vendor.yml` runs the same steps on
 every push. Without npm, `pnpm import` writes a `pnpm-lock.yaml` from the
-`package-lock.json` for `pnpm install`; it once resolved `source-map-js` to a
+`package-lock.json` for `pnpm install`, which exits with ERR_PNPM_IGNORED_BUILDS
+on the build script of esbuild once the packages are installed (`node build.js`
+works all the same); `pnpm import` once resolved `source-map-js` to a
 newer version than the lock had, which renames the minified identifiers, so
 check the versions it chose (an `overrides` entry in `pnpm-workspace.yaml` pins
 one), and commit neither file.

@@ -65,6 +65,7 @@ any check failed.
 | `charset-round-trip.ts` | That the encoding tables §8.4 prints still describe the WHATWG index: which 20 of the 38 encodings carry all 256 byte values through a decode injectively, the sizes of the reverse tables they need, and the five windows-1252 positions a platform codec of the same name leaves undefined. It also re-derives the reverse table the extractor ships as a literal, which no build step checks and which corrupts one byte per occurrence when wrong. |
 | `css-fonts-minifier.ts` | That `removeUnusedFonts` reads the font families it prunes on correctly: a `var()` family resolved from the values the document declares and not only from the ones the body inherits, every font kept when the value is genuinely undetermined, and a multi-word family name that does not also claim a font named after its own tail. |
 | `font-face-composite.ts` | That several `@font-face` rules declaring the same family with the same style descriptors are one composite face and not a stack where the last rule wins, which is what CSS Fonts 4 §5.2 and §4.5.1 say: both members are kept with their own sources, faces split by `unicode-range` are all kept, an outright duplicate rule is emitted once, and a source repeated inside one rule is listed once, at the position of its later declaration. |
+| `undated-archive.ts` | That with `removeSavedDate` a ZIP file, a self-extracting file and an archive of several pages carry no date: every entry is dated 1 January 1980, no extended timestamp is written, the manifest has no `archiveTime`, and two saves of the same page at different dates give the same bytes (SingleFile#1918). |
 
 ## The tools
 
@@ -77,7 +78,6 @@ this directory IS run, so a new file is either a suite or a line in that list.
 | `smoke.ts` | Build one archive and print its size, chosen rung and first 200 bytes. |
 | `search-triggers.ts` | Search seeds for page data that triggers a given condition. Its results are `trigger-seeds.json`. |
 | `gen-e2e-page.ts` | Write a page fixture to disk for end-to-end use. |
-| `undated-archive.ts` | That with `removeSavedDate` a ZIP file, a self-extracting file and an archive of several pages carry no date: every entry is dated 1 January 1980, no extended timestamp is written, the manifest has no `archiveTime`, and two saves of the same page at different dates give the same bytes (SingleFile#1918). |
 
 `common.ts` builds the synthetic page data and options; `dom-stub.ts` supplies the
 minimum DOM the compression code touches, because Deno has no `DOMParser`. Import it
