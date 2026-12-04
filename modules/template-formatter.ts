@@ -16940,7 +16940,7 @@ async function formatFilename(content: string, doc: Document, options: CaptureOp
 
 async function evalTemplate(template = "", options: CaptureOptions, content?: string, doc?: Document, context: { dontReplaceSlash?: boolean, currentDate?: Date } = {}): Promise<string> {
 	const { dontReplaceSlash } = context;
-	context.currentDate = new Date();
+	context.currentDate = options.saveDate || new Date();
 	const url = new URL(options.saveUrl || options.url);
 	const urlHref = decode(url.href);
 	const params = Array.from(new URLSearchParams(url.search));
@@ -17142,8 +17142,9 @@ async function evalTemplate(template = "", options: CaptureOptions, content?: st
 			setOption(options, "hour", hour);
 			setOption(options, "minute", minute);
 			setOption(options, "second", second);
-			setOption(options, "hour12", hour12);
-			options.hour12 = hour12 == "true";
+			if (hour12 == "true" || hour12 == "false") {
+				options.hour12 = hour12 == "true";
+			}
 			setOption(options, "timeZone", timeZone);
 			setOption(options, "fractionalSecondDigits", fractionalSecondDigits);
 			setOption(options, "timeZoneName", timeZoneName);
@@ -17174,10 +17175,10 @@ async function evalTemplate(template = "", options: CaptureOptions, content?: st
 	functions["url-search-value"].dontReplaceSlash = Boolean(dontReplaceSlash);
 	functions["url-search-named-value"].dontReplaceSlash = Boolean(dontReplaceSlash);
 	functions["url-search"].dontReplaceSlash = Boolean(dontReplaceSlash);
-	functions["date-locale"].dontReplaceSlash = true;
-	functions["time-locale"].dontReplaceSlash = true;
-	functions["datetime-locale"].dontReplaceSlash = true;
-	functions["datetime-custom"].dontReplaceSlash = true;
+	functions["date-locale"].dontReplaceSlash = Boolean(dontReplaceSlash);
+	functions["time-locale"].dontReplaceSlash = Boolean(dontReplaceSlash);
+	functions["datetime-locale"].dontReplaceSlash = Boolean(dontReplaceSlash);
+	functions["datetime-custom"].dontReplaceSlash = Boolean(dontReplaceSlash);
 	if (doc) {
 		functions["page-element-text"] = (selector) => {
 			const element = doc.querySelector(selector);
@@ -17224,7 +17225,8 @@ async function evalTemplate(template = "", options: CaptureOptions, content?: st
 		getVariableValue(name, lengthData) {
 			const variable = variables[name];
 			if (variable) {
-				return getValue(variable.getter, variable.dontReplaceSlash, options.filenameReplacementCharacter, lengthData);
+				const dontReplaceVariableSlash = variable.dontReplaceSlash === undefined ? Boolean(dontReplaceSlash) : variable.dontReplaceSlash;
+				return getValue(variable.getter, dontReplaceVariableSlash, options.filenameReplacementCharacter, lengthData);
 			} else {
 				return "";
 			}
