@@ -68,6 +68,13 @@ let failed = false;
 	check("the element after the selected container is removed", content.includes("<footer"), false);
 	check("the selection marks are removed", content.includes(SELECTED), false);
 }
+// A saved selection saved again keeps its one copy of the stylesheet: the check for it looked at the
+// first element of the head, where the charset meta is, and added a copy on every save.
+{
+	const saved = await capture(RESOURCES, { url: PAGE_URL, content: PAGE, selected: true });
+	const savedAgain = await capture({ [PAGE_URL]: { body: saved } }, { url: PAGE_URL, content: saved });
+	check("a selection saved again has the stylesheet once", (savedAgain.match(/@layer sf-unselected\{/g) || []).length, 1);
+}
 {
 	const content = await capture(RESOURCES, { url: PAGE_URL, content: PAGE, selected: false });
 	check("control: nothing is hidden or removed without the option", content.includes(">top</header>") && content.includes("after the selection") && content.includes("bottom</footer>"), true);

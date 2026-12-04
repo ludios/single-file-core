@@ -1323,8 +1323,8 @@ class Processor {
 			const getDeclarations = (style: [string, string][]): string => style.map(([propertyName, value]) => propertyName + ":" + value + IMPORTANT_PRIORITY).join(";");
 			const getRules = (suffix: string): string => selector + suffix + "{" + getDeclarations(HIDDEN_NODE_STYLE) + "}svg" + selector + suffix + "{" + getDeclarations(HIDDEN_SVG_NODE_STYLE) + "}";
 			const stylesheetContent = "@layer " + HIDDEN_NODE_CLASS_NAME + "{" + getRules("") + "}" + getRules(HIDDEN_NODE_SELECTOR_SUFFIX);
-			const firstStyleElement = this.doc.head.querySelector("style");
-			if (!firstStyleElement || firstStyleElement.textContent != stylesheetContent || firstStyleElement != this.doc.head.firstElementChild) {
+			const firstStylesheetElement = this.doc.head.querySelector("style, link[rel*=stylesheet]");
+			if (!firstStylesheetElement || firstStylesheetElement.textContent != stylesheetContent) {
 				const styleElement = this.doc.createElement("style");
 				styleElement.textContent = stylesheetContent;
 				this.doc.head.insertBefore(styleElement, this.doc.head.firstChild);
