@@ -43,6 +43,8 @@ const PUNYCODE_SKEW = 38;
 const PUNYCODE_DAMP = 700;
 const PUNYCODE_INITIAL_BIAS = 72;
 const PUNYCODE_INITIAL_CODE_POINT = 128;
+const REGEXP_CREDENTIAL_OPTION_NAME = /(password|token|secret|key)$/i;
+const CREDENTIAL_OPTION_NAMES = ["httpHeaders", "browserCookies"];
 const REGEXP_IP_ADDRESS = /^(\d+\.){3}\d+$|^\[.*\]$/;
 const REGEXP_ENTITY = /&(#\d+|#[xX][\da-fA-F]+|[a-zA-Z][a-zA-Z\d]*);/g;
 const NAMED_ENTITIES = {
@@ -16988,8 +16990,8 @@ async function evalTemplate(template = "", options: CaptureOptions, content?: st
 		"url-search": { getter: () => decode(url.search.substring(1)) },
 		"url-username": { getter: () => decodeComponent(url.username) },
 		"url-original": { getter: () => options.originalUrl },
-		"tab-id": { getter: () => String(options.tabId) },
-		"tab-index": { getter: () => String(options.tabIndex) },
+		"tab-id": { getter: () => options.tabId },
+		"tab-index": { getter: () => options.tabIndex },
 		"url-last-segment": { getter: () => decode(getLastSegment(url, urlHostname)) },
 		"url-filename": {
 			getter: () => {
@@ -17525,6 +17527,9 @@ const TEMPLATE_OMITTED_OPTION_NAMES: readonly (keyof CaptureOptions)[] = ["conte
 function getFilteredOptions(options: CaptureOptions): CaptureOptions {
 	const filteredOptions = Object.assign({}, options);
 	TEMPLATE_OMITTED_OPTION_NAMES.forEach(name => delete filteredOptions[name]);
+	Object.keys(filteredOptions)
+		.filter(name => REGEXP_CREDENTIAL_OPTION_NAME.test(name) || CREDENTIAL_OPTION_NAMES.includes(name))
+		.forEach(name => delete filteredOptions[name]);
 	return filteredOptions;
 }
 
