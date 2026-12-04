@@ -538,7 +538,7 @@ function getProcessorHelperClass(utilInstance: Util) {
 											}
 										}
 									}
-									if (options.imageReductionFactor > 1 && expectedType == "image" && attributeName != "background") {
+									if (options.imageReductionFactor > 1 && expectedType == "image" && attributeName != "background" && !this.testEmptyResource(content)) {
 										const dataURI = await resizeImage(doc, await toDataURI(new Blob([content], { type: contentType })), options, resourceElement);
 										content = (await util.getContent(dataURI, { asBinary: true })).data;
 									}

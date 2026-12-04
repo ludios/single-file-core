@@ -10,7 +10,7 @@ let failed = false;
 // A resource embedded in the page that ends up without content is written as `data:,`, and the
 // rest of the code goes by that value: the rule hiding the images without content, the mark of the
 // images that were broken on the page, the removal of a missing poster. An image is embedded
-// whatever its status, because a browser displays the body of a 404 (see error-status-bodies.js),
+// whatever its status, because a browser displays the body of a 404 (see error-status-bodies.ts),
 // and nothing looked at the size of that body: an answer without any body, which is how many
 // servers answer 404, was embedded as it stood and gave `data:application/octet-stream;base64,`,
 // a data URI holding nothing. It displays as `data:,` does and matched none of the above, so an
@@ -53,7 +53,16 @@ let failed = false;
 	check("the image is hidden by the rule of the images without content", pageData.content.includes(HIDING_RULE), true);
 }
 
-// Control: the case error-status-bodies.js exists for is untouched, a 404 with an image body is
+// With imageReductionFactor, the archive helper redraws an image before storing it, and an image
+// without body went through as the text "undefined": a file of 9 bytes the page linked to.
+{
+	const content = html("<img id=\"lost\" src=\"empty.png\">");
+	const pageData = await captureArchive({ [PAGE_URL]: { body: content }, "https://example.com/empty.png": { body: "", contentType: "image/png" } }, { url: PAGE_URL, content, imageReductionFactor: 2 });
+	check("in an archive with image reduction, an image without body is written as data:,", /<img id="lost"[^>]*src="data:,"/.test(pageData.content), true);
+	check("and no file is stored for it", pageData.resources.images.length, 0);
+}
+
+// Control: the case error-status-bodies.ts exists for is untouched, a 404 with an image body is
 // still embedded.
 {
 	const page = await capturePage("<img id=\"globe\" src=\"globe.png\">", { "https://example.com/globe.png": { body: PNG_BYTES, status: 404, contentType: "image/png" } });
