@@ -31,7 +31,7 @@ import type { TestResource } from "./common.ts";
 const SELECTED = helper.SELECTED_CONTENT_ATTRIBUTE_NAME;
 const PAGE_URL = "https://example.com/page.html";
 const PAGE = html(
-	"<header class=\"top\">top</header><nav style=\"padding:4px!important\">menu</nav><svg id=\"kept\"><linearGradient id=\"paint\"/></svg><br class=\"break\">" +
+	"<header class=\"top\">top</header><nav style=\"padding:4px!important\">menu</nav><aside id=\"spaced\" style=\"padding:4px ! IMPORTANT\">aside</aside><svg id=\"kept\"><linearGradient id=\"paint\"/></svg><br class=\"break\">" +
 	"<main " + SELECTED + "><p " + SELECTED + ">selected text</p><aside>after the selection</aside></main>" +
 	"<footer>bottom</footer>",
 	// a stylesheet of the page, which the one defining the class has to come before
@@ -60,6 +60,8 @@ let failed = false;
 	const nav = styleOf(content, "nav");
 	check("an element with an !important style of its own keeps the inline form", /visibility:\s*hidden\s*!important/.test(nav) && /padding:\s*0(px)?\s*!important/.test(nav), true);
 	check("and takes no class", /<nav[^>]*class=/.test(content), false);
+	// CSS reads the priority whatever its case and the spaces after the "!"
+	check("an !important written in another case or with spaces is found too", /<aside id="spaced"[^>]*visibility:\s*hidden\s*!important/.test(content) && !/<aside[^>]*class=/.test(content), true);
 	check("an unselected svg that is kept is hidden as well", /<svg id="kept" class="sf-unselected">/.test(content), true);
 	check("a line break before the selection is taken out of the flow", /display:\s*none\s*!important/.test(styleOf(content, "br")), true);
 	check("the sibling after the selection is removed", content.includes("after the selection"), false);

@@ -659,6 +659,7 @@ const HIDDEN_NODE_CLASS_NAME = "sf-unselected";
 const HIDDEN_NODE_SELECTOR_SUFFIX = ":not(#_):not(#_):not(#_)";
 const HIDDEN_SVG_NODE_STYLE: [string, string][] = [["display", "block"]];
 const IMPORTANT_PRIORITY = "!important";
+const REGEXP_IMPORTANT_PRIORITY = /!\s*important/i;
 const ORDER_DEPENDENT_RULE = /@(layer|import)\b/i;
 const MANIFEST_TOP_WINDOW_ID = "0";
 const WINDOW_ID_SEPARATOR = ".";
@@ -1242,7 +1243,7 @@ class Processor {
 		}
 
 		function setHiddenNodeStyle(node: Element, style = HIDDEN_NODE_STYLE): void {
-			if (node.closest("template") || (node.getAttribute("style") || "").includes(IMPORTANT_PRIORITY)) {
+			if (node.closest("template") || REGEXP_IMPORTANT_PRIORITY.test(node.getAttribute("style") || "")) {
 				style.forEach(([propertyName, value]) => (node as HTMLElement).style.setProperty(propertyName, value, "important"));
 			} else {
 				node.classList.add(HIDDEN_NODE_CLASS_NAME);
