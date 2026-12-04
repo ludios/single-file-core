@@ -17191,20 +17191,14 @@ async function evalTemplate(template = "", options: CaptureOptions, content?: st
 		};
 		functions["page-element-attribute"].dontReplaceSlash = Boolean(dontReplaceSlash);
 	}
-	template = replaceAll(template, "\\%", "\\\\%");
-	template = replaceAll(template, "\\{", "\\\\{");
-	template = replaceAll(template, "\\|", "\\\\|");
-	template = replaceAll(template, "\\>", "\\\\>");
-	let result = (await parse(template, {
+	return await parse(template, {
 		async callFunction(name, [argument, optionalArguments], lengthData) {
 			const fn = functions[name];
 			if (fn) {
-				argument = argument.replace(/\\\\(.)/g, "$1");
 				if (!optionalArguments) {
 					optionalArguments = [];
 				}
 				optionalArguments = optionalArguments
-					.map(argument => argument.replace(/\\\\(.)/g, "$1"))
 					.filter(argument => argument != undefined && argument != null)
 					.map(argument => argument == "" ? undefined : argument);
 				if ((argument != undefined && argument != null && argument != "") || optionalArguments.length > 0) {
@@ -17231,12 +17225,7 @@ async function evalTemplate(template = "", options: CaptureOptions, content?: st
 				return "";
 			}
 		}
-	}));
-	result = replaceAll(result, "\\\\%", "%");
-	result = replaceAll(result, "\\\\{", "{");
-	result = replaceAll(result, "\\\\|", "|");
-	result = replaceAll(result, "\\\\>", ">");
-	return result;
+	});
 
 	function addDateVariables(date: Date, prefix = ""): void {
 		variables[prefix + "datetime-iso"] = { getter: () => date.toISOString() };
@@ -17266,13 +17255,12 @@ async function evalTemplate(template = "", options: CaptureOptions, content?: st
 	}
 }
 
-function replaceAll(string: string, search: string, replacement: string | (() => string)): string {
+function replaceAll(string: string, search: string, replacement: () => string): string {
 	if (typeof string.replaceAll == "function") {
-		// a cast, since the overloads of replaceAll and replace take a string or a function, not either
-		return string.replaceAll(search, replacement as () => string);
+		return string.replaceAll(search, replacement);
 	} else {
 		const searchRegExp = new RegExp(search.replace(REGEXP_ESCAPE, "\\$1"), "g");
-		return string.replace(searchRegExp, replacement as () => string);
+		return string.replace(searchRegExp, replacement);
 	}
 }
 
