@@ -16959,7 +16959,7 @@ async function evalTemplate(template = "", options: CaptureOptions, content?: st
 		"page-author": { getter: () => decodeEntities(options.info.author) },
 		"page-creator": { getter: () => decodeEntities(options.info.creator) },
 		"page-publisher": { getter: () => decodeEntities(options.info.publisher) },
-		"url-hash": { getter: () => url.hash.substring(1) },
+		"url-hash": { getter: () => decodeComponent(url.hash.substring(1)) },
 		"url-host": { getter: () => url.host.replace(/\/$/, "") },
 		"url-hostname": { getter: () => url.hostname.replace(/\/$/, "") },
 		"url-hostname-suffix": { getter: () => urlSuffix },
@@ -16971,13 +16971,13 @@ async function evalTemplate(template = "", options: CaptureOptions, content?: st
 		"url-href-flat": { getter: () => decode(url.href), dontReplaceSlash: false },
 		"url-referrer": { getter: () => decode(options.referrer), dontReplaceSlash: dontReplaceSlashIfUndefined },
 		"url-referrer-flat": { getter: () => decode(options.referrer), dontReplaceSlash: false },
-		"url-password": { getter: () => url.password },
+		"url-password": { getter: () => decodeComponent(url.password) },
 		"url-pathname": { getter: () => decode(url.pathname).replace(/^\//, "").replace(/\/$/, ""), dontReplaceSlash: dontReplaceSlashIfUndefined },
 		"url-pathname-flat": { getter: () => decode(url.pathname), dontReplaceSlash: false },
 		"url-port": { getter: () => url.port },
 		"url-protocol": { getter: () => url.protocol },
-		"url-search": { getter: () => url.search.substring(1) },
-		"url-username": { getter: () => url.username },
+		"url-search": { getter: () => decode(url.search.substring(1)) },
+		"url-username": { getter: () => decodeComponent(url.username) },
 		"url-original": { getter: () => options.originalUrl },
 		"tab-id": { getter: () => String(options.tabId) },
 		"tab-index": { getter: () => String(options.tabIndex) },
@@ -17063,10 +17063,10 @@ async function evalTemplate(template = "", options: CaptureOptions, content?: st
 		},
 		"url-segment": (index = 0) => {
 			const segments = decode(url.pathname).split("/");
-			while (segments.length > 1 && !segments[segments.length - 1]) {
-				segments.pop();
+			const lastSegment = segments.pop();
+			if (lastSegment) {
+				segments.push(removeExtension(lastSegment));
 			}
-			segments.push(removeExtension(segments.pop()));
 			return segments[index];
 		},
 		"url-hostname-subdomain": (index = 0) => {
@@ -17298,6 +17298,15 @@ function decode(value: string): string {
 	}
 }
 
+function decodeComponent(value: string): string {
+	try {
+		return decodeURIComponent(value);
+		// eslint-disable-next-line no-unused-vars
+	} catch (error) {
+		return value;
+	}
+}
+
 function decodeEntities(value: string): string {
 	// search(), since test() would leave the lastIndex of the global expression where it matched
 	if (!value || value.search(REGEXP_ENTITY) == -1) {
@@ -17329,7 +17338,11 @@ function getReferencedCharacter(codePoint: number): string {
 
 function getLastSegment(url: URL): string {
 	const lastSegment = url.pathname.split("/").filter(segment => segment).pop();
-	return lastSegment ? removeExtension(lastSegment) : url.hostname;
+	if (lastSegment) {
+		return url.pathname.endsWith("/") ? lastSegment : removeExtension(lastSegment);
+	} else {
+		return url.hostname;
+	}
 }
 
 function removeExtension(segment: string): string {
