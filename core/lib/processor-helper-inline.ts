@@ -294,35 +294,33 @@ function getProcessorHelperClass(utilInstance: Util) {
 							const ancestorStyleSheets = new Set(importedStyleSheets);
 							ancestorStyleSheets.add(resourceURL);
 							await this.resolveImportURLs(importedStylesheet, resourceURL, options, workStylesheet, ancestorStyleSheets, { stylesheetURL: resourceURL, stylesheetReferrerPolicy: content.referrerPolicy }, nested);
-							// the conditions are parsed around an empty block, which then takes the rules of the
-							// sheet, so that the sheets it imports stay StyleSheet nodes for flattenImportedStylesheets
-							let wrapperContent = "";
-							let importWrapperCount = 0;
-							if (importedLayerName !== null) {
-								wrapperContent = this.wrapLayer(wrapperContent, importedLayerName);
-								importWrapperCount++;
-							}
-							if (mediaQueryListNode) {
-								const mediaQuery = cssTree.generate(mediaQueryListNode);
-								wrapperContent = this.wrapMediaQuery(wrapperContent, mediaQuery);
-								if (mediaQuery) {
-									importWrapperCount++;
+							const mediaQuery = mediaQueryListNode ? cssTree.generate(mediaQueryListNode) : "";
+							const importWrapperCount = Number(importedLayerName !== null) + Number(Boolean(mediaQuery)) + Number(Boolean(importedSupportsCondition));
+							const wrapImport = (stylesheetContent: string): string => {
+								if (importedLayerName !== null) {
+									stylesheetContent = this.wrapLayer(stylesheetContent, importedLayerName);
 								}
-							}
-							if (importedSupportsCondition) {
-								wrapperContent = "@supports " + importedSupportsCondition + " { " + wrapperContent + " }";
-								importWrapperCount++;
-							}
+								stylesheetContent = this.wrapMediaQuery(stylesheetContent, mediaQuery);
+								if (importedSupportsCondition) {
+									stylesheetContent = "@supports " + importedSupportsCondition + " { " + stylesheetContent + " }";
+								}
+								return stylesheetContent;
+							};
 							if (importWrapperCount) {
-								const wrapperStylesheet = this.parseStylesheet(wrapperContent);
-								let wrapperRule = wrapperStylesheet.children.head.data as cssTree.Atrule;
-								for (let indexWrapper = 1; indexWrapper < importWrapperCount; indexWrapper++) {
-									wrapperRule = wrapperRule.block.children.head.data as cssTree.Atrule;
+								// the conditions are parsed around an empty block, which then takes the rules of the
+								// sheet, so that the sheets it imports stay StyleSheet nodes for flattenImportedStylesheets
+								const wrapperStylesheet = this.parseStylesheet(wrapImport(""));
+								wrapperStylesheet.importWrapperCount = importWrapperCount;
+								const wrappedStylesheet = getImportedStylesheet(wrapperStylesheet);
+								if (wrappedStylesheet) {
+									wrappedStylesheet.wrappers[wrappedStylesheet.wrappers.length - 1].block.children = importedStylesheet.children;
+									importedStylesheet = wrapperStylesheet;
+								} else {
+									// a condition css-tree does not read as one block, as supports(a;b), wraps the
+									// rules as text, where flattenImportedStylesheets sees no sheet of their own
+									importedStylesheet = this.parseStylesheet(wrapImport(cssTree.generate(importedStylesheet)));
 								}
-								wrapperRule.block.children = importedStylesheet.children;
-								importedStylesheet = wrapperStylesheet;
 							}
-							importedStylesheet.importWrapperCount = importWrapperCount;
 							for (let keyName of Object.keys(importedStylesheet)) {
 								node[keyName] = importedStylesheet[keyName];
 							}

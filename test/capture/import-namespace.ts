@@ -89,6 +89,20 @@ check("the namespace rule of a conditional import is written above its condition
 		{ "b.css": "@namespace svg url(\"" + SVG + "\"); svg|rect.case-b { fill: lime }" }),
 	["@namespace svg url(" + SVG + ");@media screen{@layer a{svg|rect.case-b{fill:lime}}}", "p.last{color:rgb(7,8,9)}"]);
 
+// A condition css-tree does not read as one block, as a supports() holding a semicolon, cannot take
+// the rules of the import as a block: they are written in it as text. The save used to fail on it.
+{
+	let content: string, error: Error;
+	try {
+		content = await save("<style>@import \"b.css\" supports(display:grid;); p.last { color: rgb(7, 8, 9) }</style>",
+			{ "b.css": "@namespace svg url(\"" + SVG + "\"); svg|rect.case-b { fill: lime }" });
+	} catch (saveError) {
+		error = saveError;
+	}
+	check("an import whose condition is not one block does not fail the save", [error ? error.message : "saved"], ["saved"]);
+	check("the rules of the importing sheet are kept", [String(content && content.includes("p.last{color:rgb(7,8,9)}"))], ["true"]);
+}
+
 // A namespace rule after a style rule is invalid in the page too: it is not moved to the top, where
 // it would start to apply. removeIgnoredPreludeRules removes it, as it removes every namespace rule
 // the browser ignores.
