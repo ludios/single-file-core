@@ -339,7 +339,10 @@ abstract class ProcessorHelperCommon {
 			}
 			if (options.blockImages && options.linkBlockedImages) {
 				const newSrcset = srcset
-					.map(srcsetValue => Object.assign({}, srcsetValue, { url: getLinkedImageURL(resourceElement, normalizeURL(srcsetValue.url), baseURI, options) }))
+					.map(srcsetValue => {
+						const linkedImageURL = getLinkedImageURL(resourceElement, normalizeURL(srcsetValue.url), baseURI, options);
+						return Object.assign({}, srcsetValue, { url: linkedImageURL && linkedImageURL + getURLHash(srcsetValue.url) });
+					})
 					.filter(srcsetValue => srcsetValue.url)
 					.map(srcsetValue => serializeSrcset([srcsetValue]))
 					.join(", ");

@@ -11,6 +11,7 @@ const PAGE = html(
 	"<img id=relative src=\"a.png\">" +
 	"<img id=absolute src=\"https://cdn.example.org/b.png?v=1#frag\">" +
 	"<img id=candidates src=\"c.png\" srcset=\"c.png 1x, c2.png 2x\">" +
+	"<img id=fragment src=\"sprite.svg#a\" srcset=\"sprite.svg#b 2x\">" +
 	"<picture><source id=source srcset=\"wide.png 800w, https://cdn.example.org/wider.png 1600w\" sizes=\"100vw\"><img id=fallback src=\"narrow.png\"></picture>" +
 	"<video id=poster poster=\"poster.png\"></video>" +
 	"<table id=background background=\"tile.png\"><tr><td>x</td></tr></table>" +
@@ -25,6 +26,8 @@ const LINKED = {
 	relative: ["src", BASE + "a.png"],
 	absolute: ["src", "https://cdn.example.org/b.png?v=1#frag"],
 	candidates: ["srcset", BASE + "c.png 1x, " + BASE + "c2.png 2x"],
+	// a candidate keeps its fragment, which names the part of a sprite drawn, as the src does
+	fragment: ["srcset", BASE + "sprite.svg#b 2x"],
 	source: ["srcset", BASE + "wide.png 800w, https://cdn.example.org/wider.png 1600w"],
 	fallback: ["src", BASE + "narrow.png"],
 	poster: ["poster", BASE + "poster.png"],
@@ -32,7 +35,7 @@ const LINKED = {
 	input: ["src", BASE + "input.png"],
 	svgimage: ["href", BASE + "vector.png"]
 };
-const IMAGE_NAMES = ["a.png", "c.png", "c2.png", "wide.png", "narrow.png", "poster.png", "tile.png", "input.png", "vector.png", "attribute.png", "rule.png", "object.svg"];
+const IMAGE_NAMES = ["sprite.svg", "a.png", "c.png", "c2.png", "wide.png", "narrow.png", "poster.png", "tile.png", "input.png", "vector.png", "attribute.png", "rule.png", "object.svg"];
 
 type Run = (resources: Record<string, TestResource>, options: CaptureOptions) => Promise<string>;
 
