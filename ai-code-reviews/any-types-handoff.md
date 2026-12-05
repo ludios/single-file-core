@@ -557,10 +557,10 @@ design-gpt-6.1-sol.md (brief: design-brief.md). Where the two disagreed, the cho
   inserted (the force-async flag) without the plain attribute. test/capture/async-scripts.ts pins
   it. Worth reporting upstream as a one-line fix, so the fork and upstream converge.
 
-- Open: `{options-text}` and `{options-json}` in a template serialize the capture's `password` into
-  the saved page's infobar or its filename (claude-fable-5-1 on 30e3827). The template strip list
-  now omits the bookkeeping fields but leaves the settings, the password among them, as upstream
-  does; omitting it changes what the template shows, so it is yours to decide.
+- Settled by upstream: `{options-text}` and `{options-json}` in a template serialized the capture's
+  `password` into the saved page's infobar or its filename (claude-fable-5-1 on 30e3827). Upstream
+  a3b84be42e17 (taken on 2026-12-05) leaves out every option whose name ends with password, token,
+  secret or key, and the httpHeaders and browserCookies of the command line tool.
 
 ## Working with the other models
 
