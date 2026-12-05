@@ -557,10 +557,12 @@ design-gpt-6.1-sol.md (brief: design-brief.md). Where the two disagreed, the cho
   inserted (the force-async flag) without the plain attribute. test/capture/async-scripts.ts pins
   it. Worth reporting upstream as a one-line fix, so the fork and upstream converge.
 
-- Settled by upstream: `{options-text}` and `{options-json}` in a template serialized the capture's
-  `password` into the saved page's infobar or its filename (claude-fable-5-1 on 30e3827). Upstream
-  a3b84be42e17 (taken on 2026-12-05) leaves out every option whose name ends with password, token,
-  secret or key, and the httpHeaders and browserCookies of the command line tool.
+- Mostly settled by upstream: `{options-text}` and `{options-json}` in a template serialized the
+  capture's `password` into the saved page's infobar or its filename (claude-fable-5-1 on
+  30e3827578c6). Upstream a3b84be42e17 (taken on 2026-12-05) leaves out every option whose name
+  ends with password, token, secret or key, and the httpHeaders and browserCookies of the command
+  line tool. A credential inside the value of another option still goes through (global-todo.md,
+  "From the upstream merge of 5 December 2026").
 
 ## Working with the other models
 
