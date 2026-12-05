@@ -16,11 +16,11 @@ pnpm run build
 
 The output is the same as upstream's `modules/template-parser.js`, byte for
 byte, without a type: TypeScript reads it as it is, so a change upstream can
-also be taken by copying upstream's file. Since the fork has no ESLint, the
-build fetches upstream's version with `pnpm dlx`, which needs the network, and
-runs it with the two rules of upstream's configuration that change the output.
-`.oxlintrc.json` turns off for this file the one oxlint error the generated
-code has.
+also be taken by copying upstream's file, with the grammar it was built from.
+Since the fork has no ESLint, the build fetches upstream's version with `pnpm
+dlx`, which needs the network, and runs it with the fixable rules of upstream's
+configuration. `.oxlintrc.json` turns off for this file the one oxlint error
+the generated code has.
 
 ## What `build.js` changes in the output of PEG.js
 
@@ -37,8 +37,8 @@ code has.
 - **Lint.** The unused `expectation` parameters, the unused helpers (`location`,
   `expected`, `error`, `peg$otherExpectation`, `peg$buildSimpleError`) and a
   useless escape in a character class are removed, then `eslint --fix` applies
-  the indentation and the quotes of upstream, on a copy named `.js` that
-  replaces `modules/template-parser.ts`.
+  the formatting of upstream, on a copy named `.js` that replaces
+  `modules/template-parser.ts`.
 
 The parser is generated with the `cache` option. A `%` or a `{` that does not
 start a well-formed call or variable is plain text, so a call is first tried

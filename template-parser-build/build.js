@@ -14,10 +14,16 @@ const PARSER_PATH = fileURLToPath(new URL("../modules/template-parser.ts", impor
 // ESLint formats JavaScript files only, and only below its working directory
 const FORMATTED_PATH = fileURLToPath(new URL("template-parser.js", import.meta.url));
 const HEADER_PATH = fileURLToPath(new URL("header.txt", import.meta.url));
-// upstream's version of ESLint and the rules of its configuration that change this file, so that
-// the parser is the same as upstream's modules/template-parser.js
+// upstream's version of ESLint and the fixable rules of its configuration, so that the parser is
+// the same as upstream's modules/template-parser.js
+const ESLINT_RULES = {
+	"indent": ["error", "tab", { "SwitchCase": 1 }],
+	"linebreak-style": ["error", "unix"],
+	"quotes": ["error", "double"],
+	"semi": ["error", "always"]
+};
 const ESLINT_ARGUMENTS = ["dlx", "eslint@10.15.0", "--no-config-lookup", "--report-unused-disable-directives-severity", "off",
-	"--rule", JSON.stringify({ indent: ["error", "tab", { SwitchCase: 1 }] }), "--rule", JSON.stringify({ quotes: ["error", "double"] }), "--fix"];
+	"--rule", JSON.stringify(ESLINT_RULES), "--fix"];
 const FIRST_FUNCTION = "function peg$subclass";
 const EXPORTS = "module.exports = {";
 const UNUSED_FUNCTIONS = ["location", "expected", "error", "peg$otherExpectation", "peg$buildSimpleError"];
