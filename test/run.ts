@@ -112,7 +112,8 @@ async function runSuite(suite: string): Promise<{ code: number, ok: boolean, out
 		// --allow-env is for happy-dom, which pulls ws, whose buffer-util.js reads process.env at
 		// module scope, and for the settings css-generated-stylesheets.ts reads; widen no further than
 		// this, except for the directories named in EXTRA_PERMISSIONS.
-		args: ["run", "--allow-read", "--allow-env", ...(EXTRA_PERMISSIONS[suite.split("/")[0]] || []), new URL(suite, import.meta.url).pathname],
+		// The suite is given as a file URL: the pathname of a URL is not a path on Windows ("/C:/...").
+		args: ["run", "--allow-read", "--allow-env", ...(EXTRA_PERMISSIONS[suite.split("/")[0]] || []), new URL(suite, import.meta.url).href],
 		stdout: "piped",
 		stderr: "piped"
 	});
