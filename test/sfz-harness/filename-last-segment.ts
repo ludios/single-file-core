@@ -53,6 +53,8 @@ check("the host for an empty pathname", await format(TEMPLATE, "https://www.exam
 check("the host for an empty pathname and a query", await format(TEMPLATE, "https://example.com/?q=1"), "example.com");
 check("the host without its port", await format(TEMPLATE, "http://localhost:3000/"), "localhost");
 check("the host when the pathname is two slashes", await format(TEMPLATE, "https://example.com//"), "example.com");
+check("a segment without a dot is kept whole", await format(TEMPLATE, "https://example.com/articles/my-post"), "my-post");
+check("nothing for an address with neither a segment nor a host", await format("page-" + TEMPLATE, "file:///"), "page-");
 
 check("segments of a pathname", await format(SEGMENTS_TEMPLATE, "https://example.com/a/b/page.html"), "()(a)(b)(page)");
 check("segments of a pathname ending with a slash", await format(SEGMENTS_TEMPLATE, "https://example.com/docs/"), "()(docs)()()");
