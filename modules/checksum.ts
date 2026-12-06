@@ -33,8 +33,9 @@
 // of the file as it is stored. This catches accidents and nothing else: whoever edits the file can
 // compute the two attributes again.
 
-const CHECKSUM_ATTRIBUTE_NAME = "data-sf-crc32";
-const FILLER_ATTRIBUTE_NAME = "data-sf-crc32-filler";
+const HEADER_ATTRIBUTE_PREFIX = "data-sf-";
+const CHECKSUM_ATTRIBUTE_NAME = HEADER_ATTRIBUTE_PREFIX + "crc32";
+const FILLER_ATTRIBUTE_NAME = HEADER_ATTRIBUTE_PREFIX + "crc32-filler";
 const VALUE_LENGTH = 8;
 const FILLER_LENGTH = 12;
 const FILLER_DIGIT_BITS = 3;
@@ -63,6 +64,7 @@ const TextEncoder = globalThis.TextEncoder;
 let fillerBasis: FillerVector[], fillerKernel: number[][];
 
 export {
+	HEADER_ATTRIBUTE_PREFIX,
 	CHECKSUM_ATTRIBUTE_NAME,
 	FILLER_ATTRIBUTE_NAME,
 	CHECKSUM_PLACEHOLDER,

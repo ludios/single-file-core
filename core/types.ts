@@ -455,12 +455,19 @@ export interface CaptureContext extends Partial<Omit<DocData, "markedElements" |
 	// who calls core, as {singlefile-name} and {singlefile-version} give it
 	applicationName?: string;
 	applicationVersion?: string;
+	// the commits the application and the core were built from, which the header of the page gives
+	applicationCommit?: string;
+	coreCommit?: string;
+	// the page saved is a frame of the page the user was on
+	requestedFrame?: boolean;
 	keepFilename?: boolean;
 	infobarContent?: string;
 	// no setting of the extension's: removeUnusedStyles then keeps the custom properties nothing reads,
 	// which the strict runs of the cascade harness compare like any other property
 	keepUnusedCustomProperties?: boolean;
 	// set by the core
+	browser?: string;
+	viewport?: string;
 	windowId?: string;
 	baseURI?: string;
 	resourceReferrer?: string;

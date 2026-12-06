@@ -25,6 +25,9 @@ import {
 	getProcessorHelperClass,
 	cssTree
 } from "./processor-helper.ts";
+import { getHeader, setHeader, removeHeader, getSavedDate, getBrowser, getViewport } from "./header.ts";
+import { setChecksum } from "../modules/checksum.ts";
+import type { Header } from "./header.ts";
 import type { CaptureOptions, ContentFetchOptions, FrameData, ImageInfo, Manifest, ManifestData, ManifestEntry, ManifestFrame, PageData, Resources, StylesheetKey, Stylesheets } from "./types.ts";
 import type { ProcessorHelperCommon } from "./lib/processor-helper-common.ts";
 import type { Util } from "./util.ts";
@@ -268,6 +271,10 @@ class Runner {
 		if (root && !this.options.saveFilenameTemplateData && (this.options.openEditor || /{digest-sha-\d/.test(this.options.filenameTemplate))) {
 			this.options.saveFilenameTemplateData = true;
 			this.options.omitReferrerInTemplateData = !/{url-referrer/.test(this.options.filenameTemplate);
+		}
+		if (root && this.options.win) {
+			this.options.browser = getBrowser(this.options.win);
+			this.options.viewport = getViewport(this.options.win);
 		}
 		this.batchRequest = new BatchRequest();
 		this.processor = new Processor(options, processorHelper, this.batchRequest);
@@ -792,6 +799,9 @@ class Processor {
 		if (this.options.insertSingleFileComment) {
 			const firstComment = this.doc.documentElement.firstChild;
 			let infobarURL: string = this.options.saveUrl, infobarSaveDate: Date | string = this.options.saveDate;
+			// the header of the page when it is a saved page which is saved again
+			const savedHeader = getHeader(this.doc);
+			let savedPage = Boolean(savedHeader);
 			if (firstComment.nodeType == 8 && (firstComment.textContent.includes(util.COMMENT_HEADER_LEGACY) || firstComment.textContent.includes(util.COMMENT_HEADER))) {
 				const info = this.doc.documentElement.firstChild.textContent.split("\n");
 				try {
@@ -799,6 +809,7 @@ class Processor {
 					infobarURL = url.split("url: ")[1].trim();
 					infobarSaveDate = saveDate.split("saved date: ")[1];
 					firstComment.remove();
+					savedPage = true;
 					// eslint-disable-next-line no-unused-vars
 				} catch (error) {
 					// ignored
@@ -815,6 +826,30 @@ class Processor {
 			commentText = commentText.replace(/--(!?)>/g, "--$1 >");
 			const commentNode = this.doc.createComment(commentText);
 			this.doc.documentElement.insertBefore(commentNode, this.doc.documentElement.firstChild);
+			// what was true of the page when it was captured stays when it is saved again
+			const header: Header = Object.assign({}, savedHeader, {
+				url: infobarURL,
+				saved: this.options.removeSavedDate ? undefined : (savedHeader && savedHeader.saved) || getSavedDate(infobarSaveDate),
+				info: infobarContent,
+				operation: savedPage ? "resave" : "capture",
+				extension: this.options.applicationVersion,
+				"extension-commit": this.options.applicationCommit,
+				"core-commit": this.options.coreCommit
+			});
+			if (this.options.selected) {
+				header.scope = "selection";
+			} else if (this.options.requestedFrame) {
+				header.scope = "frame";
+			} else if (!savedPage) {
+				header.scope = "page";
+			}
+			if (!savedPage) {
+				header.browser = this.options.browser;
+				header.viewport = this.options.viewport;
+			}
+			setHeader(this.doc, header);
+		} else if (this.options.rootDocument) {
+			removeHeader(this.doc);
 		}
 		const legacyInfobarElement = this.doc.querySelector("singlefile-infobar");
 		if (legacyInfobarElement) {
@@ -882,6 +917,7 @@ class Processor {
 				content = util.serialize(this.doc, this.options.compressHTML, closedParagraphs);
 			}
 		}
+		content = setChecksum(content);
 		if (this.options.displayStats) {
 			const contentSize = util.getContentSize(content);
 			this.stats.set("processed", "HTML bytes", contentSize);

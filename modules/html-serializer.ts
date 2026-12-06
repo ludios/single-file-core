@@ -21,6 +21,8 @@
  *   Source.
  */
 
+import { HEADER_ATTRIBUTE_PREFIX } from "./checksum.ts";
+
 const VOID_TAG_NAMES = ["AREA", "BASE", "BASEFONT", "BGSOUND", "BR", "COL", "COMMAND", "EMBED", "FRAME", "HR", "IMG", "INPUT", "KEYGEN", "LINK", "META", "PARAM", "SOURCE", "TRACK", "WBR"];
 const HTML_PARSER_NAMESPACE_URIS = ["http://www.w3.org/1999/xhtml", "http://www.w3.org/2000/svg", "http://www.w3.org/1998/Math/MathML"];
 
@@ -162,8 +164,15 @@ function serializeAttribute(attribute: Attr, element: Element, compressHTML: boo
 		if (compressHTML && name == "class") {
 			value = Array.from(element.classList).map(className => className.trim()).join(" ");
 		}
+		// the header of a saved page is read without an HTML parser: its attributes keep their double
+		// quotes, and hold no ">" a reader could take for the end of the root start tag
+		const headerAttribute = name.startsWith(HEADER_ATTRIBUTE_PREFIX) && element == element.ownerDocument.documentElement;
 		let simpleQuotesValue;
 		value = value.replace(/&/g, "&amp;").replace(/\u00a0/g, "&nbsp;");
+		if (headerAttribute) {
+			compressHTML = false;
+			value = value.replace(/</g, "&lt;").replace(/>/g, "&gt;");
+		}
 		if (value.includes("\"")) {
 			if (value.includes("'") || !compressHTML) {
 				value = value.replace(/"/g, "&quot;");
