@@ -7,6 +7,7 @@ import { capture, frameData, html, WIN_ID_ATTRIBUTE_NAME } from "./common.ts";
 // and the date by their place in it, and the header repeats them. A page saved again keeps what was
 // true of its capture, and says that it was saved again.
 const { getBrowser, getViewport, getSavedDate } = await import("../../core/header.ts");
+const { helper: editorHelper } = await import("../../single-file-editor-helper.ts");
 
 const PAGE_URL = "https://example.com/page.html?a=1&b=2";
 const OTHER_URL = "https://example.org/other.html";
@@ -164,6 +165,37 @@ let failed = false;
 	const savedAgain = await capture({}, { url: OTHER_URL, content, insertSingleFileComment: true });
 	const savedAgainAttributes = getAttributes(savedAgain);
 	check("the resources: saved again, the counts of the capture stay", [savedAgainAttributes["data-sf-resources-embedded"], savedAgainAttributes["data-sf-resources-failed"], savedAgainAttributes["data-sf-resources-rejected"]], ["3", "1", "2"]);
+}
+
+// the editor serializes the page it shows: its helper writes the header from the one the page had
+// and from the comment, whose infobar text the editor can change, and fills the checksum
+{
+	const first = await capture(resources, { ...OPTIONS, infobarTemplate: "old note", applicationVersion: "1.0.0", applicationCommit: "1".repeat(40) });
+	const doc = new globalThis.DOMParser().parseFromString(first, "text/html");
+	editorHelper.updateInfobarContent(doc, "new note");
+	editorHelper.updateHeader(doc, { operation: "editor", extension: "2.0.0", "extension-commit": "", "core-commit": "2".repeat(40) });
+	const content = editorHelper.setChecksum(editorHelper.serialize(doc) + "<script>/* notes */</script>");
+	const attributes = getAttributes(content);
+	check("edited: the facts of the header", Object.keys(attributes), ["data-sf-crc32", "data-sf-crc32-filler", "data-sf-header", "data-sf-url", "data-sf-saved", "data-sf-info", "data-sf-scope", "data-sf-operation", "data-sf-extension", "data-sf-core-commit", "data-sf-resources-embedded", "data-sf-resources-failed", "data-sf-resources-blocked", "data-sf-resources-rejected", "data-sf-resources-oversized", "lang", "class"]);
+	check("edited: the operation and the builds of the editor", [attributes["data-sf-operation"], attributes["data-sf-extension"], attributes["data-sf-core-commit"]], ["editor", "2.0.0", "2".repeat(40)]);
+	check("edited: the infobar text of the comment", attributes["data-sf-info"], "new note");
+	check("edited: the URL, the date and the scope of the capture", [attributes["data-sf-url"], attributes["data-sf-saved"], attributes["data-sf-scope"]], [PAGE_URL, getAttributes(first)["data-sf-saved"], "page"]);
+	check("edited: the checksum covers what follows the page", getChecksum(content), attributes["data-sf-crc32"]);
+}
+
+{
+	const doc = new globalThis.DOMParser().parseFromString(UPSTREAM_PAGE, "text/html");
+	editorHelper.updateHeader(doc, { operation: "editor" });
+	const attributes = getAttributes(editorHelper.setChecksum(editorHelper.serialize(doc)));
+	check("a page of upstream edited: the header comes from its comment", [attributes["data-sf-header"], attributes["data-sf-url"], attributes["data-sf-saved"], attributes["data-sf-operation"], attributes["data-sf-scope"]], ["1", "https://example.com/first.html", "2026-12-06T14:03:11Z", "editor", undefined]);
+}
+
+{
+	const doc = new globalThis.DOMParser().parseFromString(PAGE, "text/html");
+	editorHelper.updateHeader(doc, { operation: "editor" });
+	const content = editorHelper.setChecksum(editorHelper.serialize(doc));
+	check("a page without a comment edited: a header all the same", Object.keys(getAttributes(content)), ["data-sf-crc32", "data-sf-crc32-filler", "data-sf-header", "data-sf-operation", "lang", "class"]);
+	check("a page without a comment edited: the checksum holds", getChecksum(content), getAttributes(content)["data-sf-crc32"]);
 }
 
 const BROWSERS: [string, string][] = [

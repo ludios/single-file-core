@@ -29,6 +29,9 @@ import * as zip from "./vendor/zip/zip.js";
 import { extract } from "./processors/compression/compression-extract.ts";
 import { display } from "./processors/compression/compression-display.ts";
 import * as notes from "./core/notes.ts";
+import { getHeader, setHeader, getSavedDate } from "./core/header.ts";
+import { setChecksum } from "./modules/checksum.ts";
+import type { Header } from "./core/header.ts";
 import type { CaptureOptions } from "./core/types.ts";
 
 const util = getInstance();
@@ -47,6 +50,17 @@ const helper = {
 	},
 	updateInfobarContent(doc: Document, infobarContent: string): boolean {
 		return infobar.updateInfobarContent(doc, infobarContent);
+	},
+	// Writes the header of a page the editor saves: what the header of the page said, then what its
+	// comment says, which the editor may have changed, then the facts given.
+	updateHeader(doc: Document, header: Header): void {
+		const savedHeader = getHeader(doc) || {};
+		const infobarData = infobar.extractInfobarData(doc);
+		const commentHeader = infobarData && { url: infobarData.saveUrl, saved: savedHeader.saved || getSavedDate(infobarData.saveDate), info: infobarData.infobarContent };
+		setHeader(doc, Object.assign({}, savedHeader, commentHeader, header));
+	},
+	setChecksum(content: string): string {
+		return setChecksum(content);
 	},
 	displayIcon(doc: Document, useShadowRoot?: boolean, options: CaptureOptions = {}): void {
 		return infobar.displayIcon(doc, useShadowRoot, options);
