@@ -215,6 +215,12 @@ let failed = false;
 	check("a page without a comment edited: the checksum holds", getChecksum(content), getAttributes(content)["data-sf-crc32"]);
 }
 
+{
+	const doc = new globalThis.DOMParser().parseFromString("<!DOCTYPE html><html><!-- made with SingleFile --><head></head><body></body></html>", "text/html");
+	editorHelper.updateHeader(doc, { operation: "editor" });
+	check("a page whose first comment only names SingleFile, edited: a header all the same", Object.keys(getAttributes(editorHelper.serialize(doc))), ["data-sf-crc32", "data-sf-crc32-filler", "data-sf-header", "data-sf-operation"]);
+}
+
 const BROWSERS: [string, string][] = [
 	["Mozilla/5.0 (X11; Linux x86_64; rv:146.0) Gecko/20100101 Firefox/146.0", "Firefox 146"],
 	["Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/152.0.0.0 Safari/537.36", "Chrome 152"],

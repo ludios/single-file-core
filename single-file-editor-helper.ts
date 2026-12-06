@@ -55,7 +55,13 @@ const helper = {
 	// comment says, which the editor may have changed, then the facts given.
 	updateHeader(doc: Document, header: Header): void {
 		const savedHeader = getHeader(doc) || {};
-		const infobarData = infobar.extractInfobarData(doc);
+		let infobarData;
+		try {
+			infobarData = infobar.extractInfobarData(doc);
+			// eslint-disable-next-line no-unused-vars
+		} catch (error) {
+			// a comment which names SingleFile without being its comment
+		}
 		const commentHeader = infobarData && { url: infobarData.saveUrl, saved: savedHeader.saved || getSavedDate(infobarData.saveDate), info: infobarData.infobarContent };
 		setHeader(doc, Object.assign({}, savedHeader, commentHeader, header));
 	},
