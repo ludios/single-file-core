@@ -43,8 +43,13 @@ const CHECKSUM_PLACEHOLDER = "0".repeat(VALUE_LENGTH);
 const FILLER_PLACEHOLDER = "0".repeat(FILLER_LENGTH);
 // The slot is where a reader without an HTML parser finds it: after an optional byte order mark and
 // an optional doctype, within the first bytes of the file. The same text further on is page content.
-const SLOT_PATTERN = new RegExp("^(?:\\ufeff|\\xef\\xbb\\xbf)?(?:<![dD][oO][cC][tT][yY][pP][eE][^>]*>)?[\\t\\n\\f\\r ]*<html " +
-	CHECKSUM_ATTRIBUTE_NAME + "=\"[0-9a-f]{" + VALUE_LENGTH + "}\" " + FILLER_ATTRIBUTE_NAME + "=\"[0-7]{" + FILLER_LENGTH + "}\"[\\t\\n\\f\\r />]");
+// The mark is U+FEFF in a string, and its three bytes in a text whose characters stand for bytes.
+const SLOT_PATTERN_SOURCE = "(?:<![dD][oO][cC][tT][yY][pP][eE][^>]*>)?[\\t\\n\\f\\r ]*<html " +
+	CHECKSUM_ATTRIBUTE_NAME + "=\"[0-9a-f]{" + VALUE_LENGTH + "}\" " + FILLER_ATTRIBUTE_NAME + "=\"[0-7]{" + FILLER_LENGTH + "}\"[\\t\\n\\f\\r />]";
+const SLOT_PATTERN = new RegExp("^\\ufeff?" + SLOT_PATTERN_SOURCE);
+const BYTES_SLOT_PATTERN = new RegExp("^(?:\\xef\\xbb\\xbf)?" + SLOT_PATTERN_SOURCE);
+// a root start tag which names the checksum without holding the slot: a tool rewrote the file
+const DAMAGED_SLOT_PATTERN = new RegExp("^(?:\\xef\\xbb\\xbf)?(?:<![dD][oO][cC][tT][yY][pP][eE][^>]*>)?[\\t\\n\\f\\r ]*<html[\\t\\n\\f\\r ][^>]*" + CHECKSUM_ATTRIBUTE_NAME + "\\b", "i");
 const SLOT_SEPARATOR_LENGTH = ("\" " + FILLER_ATTRIBUTE_NAME + "=\"").length;
 const SLOT_END_LENGTH = 2;
 const MAX_SLOT_END = 1024;
@@ -61,7 +66,7 @@ const CRC32_TABLE = new Uint32Array(256).map((_, indexTable) => {
 
 const TextEncoder = globalThis.TextEncoder;
 
-let fillerBasis: FillerVector[], fillerKernel: number[][];
+let fillerBasis: FillerVector[];
 
 export {
 	HEADER_ATTRIBUTE_PREFIX,
@@ -74,7 +79,7 @@ export {
 	getChecksumStatus
 };
 
-// A change of the filler digits and the change of the CRC state it makes once they are read.
+// Bits of the filler digits, and how changing them changes the state of the CRC after the filler.
 interface FillerVector {
 	digits: number[];
 	state: number;
@@ -89,7 +94,7 @@ interface Slot {
 // Returns the content with the two attributes filled for its UTF-8 bytes, or as it is when it has
 // no slot. A string that will be written with a byte order mark has to start with it.
 function setChecksum(content: string): string {
-	const slot = getSlot(content.substring(0, MAX_SLOT_END));
+	const slot = getSlot(content.substring(0, MAX_SLOT_END), SLOT_PATTERN);
 	if (slot) {
 		const encoder = new TextEncoder();
 		const header = encoder.encode(content.substring(0, slot.end));
@@ -108,31 +113,36 @@ function setChecksum(content: string): string {
 
 // Fills the two attributes in the bytes of a file, and tells whether it has a slot.
 function setBytesChecksum(data: Uint8Array): boolean {
-	const slot = getSlot(getText(data, 0, Math.min(data.length, MAX_SLOT_END)));
+	const slot = getSlot(getText(data, 0, Math.min(data.length, MAX_SLOT_END)), BYTES_SLOT_PATTERN);
 	if (slot) {
 		fill(data.subarray(0, slot.end), slot.valueOffset, slot.fillerOffset, [data.subarray(slot.end)]);
 	}
 	return Boolean(slot);
 }
 
+// Tells whether the CRC-32 of a file is the one it shows. A file has the status "none" when its
+// root start tag does not name the checksum, as in a page saved without one, and "mismatch" when
+// it does and the slot is not as it was written.
 function getChecksumStatus(data: Uint8Array): "none" | "ok" | "mismatch" {
-	const slot = getSlot(getText(data, 0, Math.min(data.length, MAX_SLOT_END)));
+	const text = getText(data, 0, Math.min(data.length, MAX_SLOT_END));
+	const slot = getSlot(text, BYTES_SLOT_PATTERN);
 	if (slot) {
 		const value = parseInt(getText(data, slot.valueOffset, VALUE_LENGTH), 16);
 		return ((updateState(INITIAL_STATE, data) ^ INITIAL_STATE) >>> 0) == value ? "ok" : "mismatch";
 	} else {
-		return "none";
+		return DAMAGED_SLOT_PATTERN.test(text) ? "mismatch" : "none";
 	}
 }
 
 // the offsets are those of bytes when each character of the text stands for a byte
-function getSlot(text: string): Slot | undefined {
-	const match = text.match(SLOT_PATTERN);
+function getSlot(text: string, pattern: RegExp): Slot | undefined {
+	const match = text.match(pattern);
 	if (match) {
 		const end = match[0].length;
 		const fillerOffset = end - SLOT_END_LENGTH - FILLER_LENGTH;
 		return { valueOffset: fillerOffset - SLOT_SEPARATOR_LENGTH - VALUE_LENGTH, fillerOffset, end };
 	}
+	return undefined;
 }
 
 function fill(header: Uint8Array, valueOffset: number, fillerOffset: number, chunks: Iterable<Uint8Array>): void {
@@ -160,53 +170,44 @@ function updateState(state: number, data: Uint8Array): number {
 	return state;
 }
 
-// Returns the smallest filler which changes by stateChange the state of the CRC after it. Changing
-// a bit of a digit changes that state by a value which depends on nothing but the place of the bit,
-// and the changes of several bits add up, so this solves 32 linear equations with 36 unknowns.
+// Returns the smallest filler after which the state of the CRC differs by stateChange from what it
+// is after a filler of zeros. Changing a bit of a digit changes that state by a value which depends
+// on nothing but the place of the bit, and the changes of several bits add up, so this solves 32
+// linear equations with 36 unknowns. The basis is made of the bits from the last one of the last
+// digit up, so a bit left out of it can be traded for lower ones: the solution, which has none of
+// those, is the smallest.
 function getFillerDigits(stateChange: number): number[] {
 	if (!fillerBasis) {
 		fillerBasis = [];
-		fillerKernel = [];
-		for (let indexBit = 0; indexBit < FILLER_LENGTH * FILLER_DIGIT_BITS; indexBit++) {
-			const digits = new Array(FILLER_LENGTH).fill(0);
-			digits[Math.floor(indexBit / FILLER_DIGIT_BITS)] = 1 << (indexBit % FILLER_DIGIT_BITS);
-			const vector = reduce({ digits, state: updateState(0, new Uint8Array(digits)) });
-			if (vector.state) {
-				fillerBasis.push(vector);
-			} else {
-				fillerKernel.push(vector.digits);
+		for (let indexDigit = FILLER_LENGTH - 1; indexDigit >= 0; indexDigit--) {
+			for (let indexBit = 0; indexBit < FILLER_DIGIT_BITS; indexBit++) {
+				const digits = new Array(FILLER_LENGTH).fill(0);
+				digits[indexDigit] = 1 << indexBit;
+				const vector = reduce({ digits, state: updateState(0, new Uint8Array(digits)) });
+				if (vector.state) {
+					fillerBasis.push(vector);
+				}
 			}
 		}
 	}
 	const solution = reduce({ digits: new Array(FILLER_LENGTH).fill(0), state: stateChange });
 	if (solution.state) {
-		throw new Error("No filler gives this checksum");
+		throw new Error("No filler gives this state of the CRC");
 	}
-	// the digits of the kernel change nothing, so every sum of them added to a solution is one
-	let fillerDigits = solution.digits;
-	for (let indexSubset = 1; indexSubset < 1 << fillerKernel.length; indexSubset++) {
-		const digits = fillerKernel.reduce((digits, kernelDigits, indexKernel) => indexSubset & (1 << indexKernel) ? addDigits(digits, kernelDigits) : digits, solution.digits);
-		if (digits.join("") < fillerDigits.join("")) {
-			fillerDigits = digits;
-		}
-	}
-	return fillerDigits;
+	return solution.digits;
 }
 
-// Cancels in a vector the lowest bit of each vector of the basis, in the order they were found.
+// Cancels in a vector the lowest bit of the state of each vector of the basis, in the order they
+// were found.
 function reduce(vector: FillerVector): FillerVector {
 	let { digits, state } = vector;
 	fillerBasis.forEach(basisVector => {
 		if (state & basisVector.state & -basisVector.state) {
 			state ^= basisVector.state;
-			digits = addDigits(digits, basisVector.digits);
+			digits = digits.map((digit, indexDigit) => digit ^ basisVector.digits[indexDigit]);
 		}
 	});
 	return { digits, state };
-}
-
-function addDigits(digits: number[], otherDigits: number[]): number[] {
-	return digits.map((digit, indexDigit) => digit ^ otherDigits[indexDigit]);
 }
 
 function getText(data: Uint8Array, offset: number, length: number): string {
@@ -222,7 +223,7 @@ function getText(data: Uint8Array, offset: number, length: number): string {
 function* encodeChunks(encoder: TextEncoder, content: string, offset: number): Generator<Uint8Array> {
 	while (offset < content.length) {
 		let end = Math.min(offset + ENCODED_CHUNK_LENGTH, content.length);
-		if (end < content.length && (content.charCodeAt(end - 1) & 0xfc00) == 0xd800) {
+		if (end < content.length && (content.charCodeAt(end) & 0xfc00) == 0xdc00) {
 			end++;
 		}
 		yield encoder.encode(content.substring(offset, end));

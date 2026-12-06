@@ -34,7 +34,7 @@ FILLED_PAGES.forEach(([label, page]) => {
 	check(label + ": the value is the CRC-32 with the digits at 0", crc32(encoder.encode(page)).toString(16).padStart(8, "0"), value);
 	check(label + ": nothing but the two attributes changed", content.replace(ATTRIBUTES_PATTERN, SLOT), page);
 	check(label + ": the status is ok", getChecksumStatus(data), "ok");
-	check(label + ": filling it again changes nothing", setChecksum(content.replace(value, "ffffffff").replace(filler, "777777777777")), content);
+	check(label + ": filled again from other digits, it is the same", setChecksum(content.replace(value, "ffffffff").replace(filler, "777777777777")), content);
 	const bytes = encoder.encode(page);
 	check(label + ": its bytes have a slot", setBytesChecksum(bytes), true);
 	check(label + ": and get the same digits", new TextDecoder("utf-8", { ignoreBOM: true }).decode(bytes), content);
@@ -43,30 +43,55 @@ FILLED_PAGES.forEach(([label, page]) => {
 	check(label + ": a truncated file is a mismatch", getChecksumStatus(data.subarray(0, data.length - 1)), "mismatch");
 });
 
-const UNFILLED_PAGES: [string, string][] = [
-	["a page saved by upstream", "<!DOCTYPE html> <html lang=\"en\"><head></head><body><p><html " + SLOT + "></p></body></html>"],
-	["a page whose slot is not the first attribute", "<!DOCTYPE html> <html lang=\"en\" " + SLOT + "><head></head></html>"],
-	["a page whose attributes lost their quotes", "<!DOCTYPE html> <html data-sf-crc32=00000000 data-sf-crc32-filler=000000000000><head></head></html>"],
-	["a page whose root start tag is in upper case", "<!DOCTYPE html> <HTML " + SLOT + "><head></head></html>"],
-	["a page whose slot is past the first 1024 bytes", "<!DOCTYPE html" + " ".repeat(1024) + "> " + ROOT + BODY],
-	["a page whose slot is past the first 1024 bytes once encoded", "<!DOCTYPE html SYSTEM \"" + "é".repeat(480) + "\"> " + ROOT + BODY],
-	["a page with text before the doctype", "x<!DOCTYPE html> " + ROOT + BODY],
-	["an empty page", ""]
+// A page without the slot is left as it is. Its status is "none" when its root start tag does not
+// name the checksum, and "mismatch" when it does: a tool which rewrote the start tag of a saved page
+// (dropped the quotes, moved the attributes, changed the case) changed the file.
+const UNFILLED_PAGES: [string, string, string][] = [
+	["a page saved by upstream", "<!DOCTYPE html> <html lang=\"en\"><head></head><body><p><html " + SLOT + "></p></body></html>", "none"],
+	["a page whose slot is past the first 1024 bytes", "<!DOCTYPE html" + " ".repeat(1024) + "> " + ROOT + BODY, "none"],
+	["a page with text before the doctype", "x<!DOCTYPE html> " + ROOT + BODY, "none"],
+	["a page without a root start tag", "<!DOCTYPE html> <script>/* <html " + SLOT + "> */</script>", "none"],
+	["an empty page", "", "none"],
+	["a page whose slot is not the first attribute", "<!DOCTYPE html> <html lang=\"en\" " + SLOT + "><head></head></html>", "mismatch"],
+	["a page whose attributes lost their quotes", "<!DOCTYPE html> <html data-sf-crc32=00000000 data-sf-crc32-filler=000000000000><head></head></html>", "mismatch"],
+	["a page whose root start tag is in upper case", "<!DOCTYPE html> <HTML " + SLOT.toUpperCase() + "><head></head></html>", "mismatch"],
+	["a page whose value has a digit which is not one", "<!DOCTYPE html> " + ROOT.replace(CHECKSUM_PLACEHOLDER, "0000000g") + BODY, "mismatch"],
+	["a page whose slot ends past the first 1024 bytes once encoded", "<!DOCTYPE html SYSTEM \"" + "é".repeat(480) + "\"> " + ROOT + BODY, "mismatch"]
 ];
-UNFILLED_PAGES.forEach(([label, page]) => {
+UNFILLED_PAGES.forEach(([label, page, status]) => {
 	check(label + ": is left as it is", setChecksum(page), page);
 	check(label + ": has no slot in its bytes", setBytesChecksum(encoder.encode(page)), false);
-	check(label + ": has the status none", getChecksumStatus(encoder.encode(page)), "none");
+	check(label + ": its status", getChecksumStatus(encoder.encode(page)), status);
 });
+check("a string starting with the characters of the bytes of a byte order mark: is left as it is", setChecksum("\xef\xbb\xbf" + ROOT), "\xef\xbb\xbf" + ROOT);
 
-// the encoder is given the page a part at a time, and a part must not end inside a surrogate pair
+// one writer and another agree on the filler: of those which give the value, the smallest
+check("the value and the filler of a known page", setChecksum("<!DOCTYPE html> " + ROOT + BODY).match(ATTRIBUTES_PATTERN).slice(1), ["eeee5415", "113401741667"]);
+{
+	const content = setChecksum("<!DOCTYPE html> " + ROOT + BODY);
+	const [, , filler] = content.match(ATTRIBUTES_PATTERN);
+	let smallerFillers = 0;
+	// a sample of the smaller fillers: those which differ in the last four digits only
+	for (let candidate = 0; candidate < parseInt(filler.substring(8), 8); candidate++) {
+		const candidateContent = content.replace(filler, filler.substring(0, 8) + candidate.toString(8).padStart(4, "0"));
+		if (getChecksumStatus(encoder.encode(candidateContent)) == "ok") {
+			smallerFillers++;
+		}
+	}
+	check("the smaller fillers with the same first digits which give the value", smallerFillers, 0);
+}
+
+// the encoder is given the page a part at a time, and a part must not end inside a surrogate pair,
+// nor take the first half of the next pair along with a high surrogate which has no other half
 for (const padding of [0, 1, 2, 3]) {
 	const page = "<!DOCTYPE html> " + ROOT + "x".repeat(padding) + "😀".repeat(1024 * 1024 + 7) + "\ud83d";
 	const content = setChecksum(page);
 	check("a long page of surrogate pairs, shifted by " + padding + ": the status is ok", getChecksumStatus(encoder.encode(content)), "ok");
+	const lonePage = "<!DOCTYPE html> " + ROOT + "x".repeat(1024 * 1024 - 2 + padding) + "\ud83d😀".repeat(3);
+	check("a lone high surrogate before a pair, shifted by " + padding + ": the status is ok", getChecksumStatus(encoder.encode(setChecksum(lonePage))), "ok");
 }
 
-// every state of the CRC has a filler: the 12 digits span the 32 bits wherever the slot is
+// pages of many contents and two places of the slot all get a filler
 let state = 1;
 let unsolved = 0;
 for (let indexPage = 0; indexPage < 3000; indexPage++) {
@@ -81,7 +106,7 @@ for (let indexPage = 0; indexPage < 3000; indexPage++) {
 		unsolved++;
 	}
 }
-check("pages of 3000 different contents whose status is not ok", unsolved, 0);
+check("of 3000 pages, those whose status is not ok", unsolved, 0);
 
 if (failed) {
 	console.log("FAILED");
