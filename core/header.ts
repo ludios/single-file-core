@@ -83,6 +83,7 @@ function getHeader(doc: Document): Header | undefined {
 		});
 		return header;
 	}
+	return undefined;
 }
 
 // Writes the header in front of the other attributes of the root element, in place of the one it
@@ -113,6 +114,7 @@ function getSavedDate(date: Date | string): string | undefined {
 	if (!isNaN(time)) {
 		return new Date(time).toISOString().replace(/\.\d+Z$/, "Z");
 	}
+	return undefined;
 }
 
 // The name and the major version of the browser, e.g. Firefox 146.
@@ -126,6 +128,7 @@ function getBrowser(win: Window): string | undefined {
 			}
 		}
 	}
+	return undefined;
 }
 
 // The size of the viewport in CSS pixels and the device pixel ratio, e.g. 1280x720@2: they decide
@@ -134,4 +137,5 @@ function getViewport(win: Window): string | undefined {
 	if (win.innerWidth && win.innerHeight && win.devicePixelRatio) {
 		return win.innerWidth + "x" + win.innerHeight + "@" + Math.round(win.devicePixelRatio * 100) / 100;
 	}
+	return undefined;
 }
