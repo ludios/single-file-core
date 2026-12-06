@@ -29,8 +29,9 @@ Since 2026-12-06 a saved page starts its root start tag with `data-sf-*` attribu
 ## Open
 
 - Nothing verifies a file yet. Both advisers wanted the editor to check the raw bytes when it opens a file, warn on a mismatch, and write a fresh value only on a save the user asked for.
-- No whole-file value for an archive which starts as a PNG image, nor for a plain ZIP.
-- A doctype of about 900 bytes, or one holding `>`, leaves the 20 digits at `0`.
+- No whole-file value for an archive which starts as a PNG image, nor for a plain ZIP. The wrapper of a self-extracting archive has the checksum and none of the other facts.
 - With a URL over about 140 characters `<meta charset>` lies past the first 1024 bytes, since the URL is written twice in front of it. Chromium 158 and Firefox 161 read such a local file as UTF-8 all the same (measured 2026-12-06, also with non-ASCII text only after 100 KB).
 - The two commits put a lower bound on the date of a page saved with `removeSavedDate`.
-- Found on the way, not fixed: saving again an undated page with dates on writes `saved date: undefined` in the comment (`core/index.ts`, the re-save branch of `getPageData`).
+- The proof hash of `addProof` and `{digest-sha-256}` are taken before an application adds a byte order mark and fills the checksum again, so with `includeBOM` they are not those of the file (the mark alone already made them differ).
+- The counts are of fetches (see the document): a stylesheet fetched again in another charset counts twice, and a frame dropped before the output still counts.
+- The reviews of f7ecc3bcb22e..c986bb353951 are in ~/.ai-code-reviews; what they found and was taken is in 5579cd12856b, 70f97cb4f71c and 597110191cb2.
