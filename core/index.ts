@@ -754,8 +754,7 @@ class Processor {
 				expectedType: "document",
 				acceptHeaders: this.options.acceptHeaders,
 				networkTimeout: this.options.networkTimeout,
-				manifestEntries: this.options.manifestEntries,
-				resourceCounts: this.options.resourceCounts
+				manifestEntries: this.options.manifestEntries
 			});
 			pageContent = content.data || "";
 		}

@@ -313,6 +313,8 @@ function getInstance(utilOptions?: UtilOptions) {
 
 	async function fetchContent(resourceURL: string, options: ContentFetchOptions, entry?: ManifestEntry): Promise<FetchResponse> {
 		let response, startTime, networkTimeoutId, networkTimeoutPromise, resolveNetworkTimeoutPromise;
+		// what the manifest alone records: the counts of the header need nothing but the outcome
+		const manifestEntry = options.manifestEntries ? entry : undefined;
 		const fetchResource = utilOptions.fetch;
 		const fetchFrameResource = utilOptions.frameFetch;
 		if (DEBUG) {
@@ -351,15 +353,15 @@ function getInstance(utilOptions?: UtilOptions) {
 			if (options.frameId) {
 				try {
 					response = await fetchWithRetry(fetchFrameResource, { frameId: options.frameId, ...fetchOptions });
-					setManifestResponse(entry, response, MANIFEST_FETCHED_BY_FRAME);
+					setManifestResponse(manifestEntry, response, MANIFEST_FETCHED_BY_FRAME);
 					// eslint-disable-next-line no-unused-vars
 				} catch (error) {
 					response = await fetchWithRetry(fetchResource, fetchOptions);
-					setManifestResponse(entry, response, MANIFEST_FETCHED_BY_PAGE);
+					setManifestResponse(manifestEntry, response, MANIFEST_FETCHED_BY_PAGE);
 				}
 			} else {
 				response = await fetchWithRetry(fetchResource, fetchOptions);
-				setManifestResponse(entry, response, MANIFEST_FETCHED_BY_PAGE);
+				setManifestResponse(manifestEntry, response, MANIFEST_FETCHED_BY_PAGE);
 			}
 		} catch (error) {
 			setManifestError(entry, error);
@@ -377,10 +379,7 @@ function getInstance(utilOptions?: UtilOptions) {
 			setManifestError(entry, error);
 			return options.inline ? { data: options.asBinary ? helper.EMPTY_RESOURCE : "", resourceURL } : { resourceURL };
 		}
-		// the counts of the header need the outcome only, and no digest of every resource
-		if (options.manifestEntries) {
-			await setManifestContent(entry, buffer);
-		}
+		await setManifestContent(manifestEntry, buffer);
 		resourceURL = response.url || resourceURL;
 		let contentType = "", charset;
 		try {
@@ -400,10 +399,10 @@ function getInstance(utilOptions?: UtilOptions) {
 		if (!charset && options.charset) {
 			charset = options.charset;
 		}
-		if (entry) {
-			entry.contentType = contentType;
+		if (manifestEntry) {
+			manifestEntry.contentType = contentType;
 			if (charset) {
-				entry.charset = charset;
+				manifestEntry.charset = charset;
 			}
 		}
 		if (options.asBinary) {
