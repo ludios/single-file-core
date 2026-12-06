@@ -723,7 +723,7 @@ EOCD record, overshoot by exactly the region's start position in the file. A rea
 the recovered region MUST therefore apply a uniform negative shift of that amount, the
 prepended-data compensation ZIP readers already implement: from the region's point of
 view the missing bytes look like a prefix that was stripped. In the
-specimen of §8.2 the shift is 122005 bytes: Info-ZIP reports `missing 122005 bytes in
+specimen of §8.2 the shift is 122066 bytes: Info-ZIP reports `missing 122066 bytes in
 zipfile`, adds `(attempting to process anyway)` and lists both entries, while readers
 that compensate silently, such as Python's `zipfile`, show no diagnostic at all. The
 shift also puts `page.pdf` out of the
