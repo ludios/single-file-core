@@ -51,7 +51,7 @@ const SLOT_PATTERN_SOURCE = "(?:<![dD][oO][cC][tT][yY][pP][eE][^>]*>)?[\\t\\n\\f
 const SLOT_PATTERN = new RegExp("^\\ufeff?" + SLOT_PATTERN_SOURCE);
 const BYTES_SLOT_PATTERN = new RegExp("^(?:\\xef\\xbb\\xbf)?" + SLOT_PATTERN_SOURCE);
 // a root start tag which names the checksum without holding the slot: a tool rewrote the file
-const DAMAGED_SLOT_PATTERN = new RegExp("^(?:\\xef\\xbb\\xbf)?(?:<![dD][oO][cC][tT][yY][pP][eE][^>]*>)?[\\t\\n\\f\\r ]*<html[\\t\\n\\f\\r ][^>]*" + CHECKSUM_ATTRIBUTE_NAME + "\\b", "i");
+const DAMAGED_SLOT_PATTERN = new RegExp("^(?:\\xef\\xbb\\xbf)?(?:<![dD][oO][cC][tT][yY][pP][eE][^>]*>)?[\\t\\n\\f\\r ]*<html[\\t\\n\\f\\r ](?:[^>]*[\\t\\n\\f\\r ])?" + CHECKSUM_ATTRIBUTE_NAME + "[\\t\\n\\f\\r =/>]", "i");
 const SLOT_SEPARATOR_LENGTH = ("\" " + FILLER_ATTRIBUTE_NAME + "=\"").length;
 const SLOT_END_LENGTH = 2;
 const MAX_SLOT_END = 1024;
