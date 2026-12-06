@@ -41,6 +41,8 @@ const FILLER_LENGTH = 12;
 const FILLER_DIGIT_BITS = 3;
 const CHECKSUM_PLACEHOLDER = "0".repeat(VALUE_LENGTH);
 const FILLER_PLACEHOLDER = "0".repeat(FILLER_LENGTH);
+// the two attributes as a root start tag has them before the checksum is filled
+const EMPTY_SLOT = CHECKSUM_ATTRIBUTE_NAME + "=\"" + CHECKSUM_PLACEHOLDER + "\" " + FILLER_ATTRIBUTE_NAME + "=\"" + FILLER_PLACEHOLDER + "\"";
 // The slot is where a reader without an HTML parser finds it: after an optional byte order mark and
 // an optional doctype, within the first bytes of the file. The same text further on is page content.
 // The mark is U+FEFF in a string, and its three bytes in a text whose characters stand for bytes.
@@ -74,6 +76,7 @@ export {
 	FILLER_ATTRIBUTE_NAME,
 	CHECKSUM_PLACEHOLDER,
 	FILLER_PLACEHOLDER,
+	EMPTY_SLOT,
 	setChecksum,
 	setBytesChecksum,
 	getChecksumStatus

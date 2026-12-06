@@ -6,6 +6,7 @@
 // about 20 KB. This builds an equivalent specimen from the harness, deterministically and with no
 // network, and asserts both the offsets the document prints and the structural relations they
 // stand for. A writer change that moves the layout fails here instead of rotting in the prose.
+import { crc32 } from "node:zlib";
 import "./dom-stub.ts";
 import { makeOptions, runProcess, freezeDate } from "./common.ts";
 import type { ArchivePageData } from "../../processors/compression/compression.ts";
@@ -44,7 +45,9 @@ const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
 const at = needle => text.indexOf(needle);
 
 const doctype = at("<!DOCTYPE html>");
-const root = at("<html data-sfz>");
+// the root start tag starts with the CRC-32 of the whole file and its filler (doc/saved-page-header.md)
+const rootStartTag = text.match(/<html data-sf-crc32="([0-9a-f]{8})" data-sf-crc32-filler="[0-7]{12}" data-sfz>/) || [""];
+const root = rootStartTag.index === undefined ? -1 : rootStartTag.index;
 const charset = at("<meta charset=");
 const charsetEnd = charset + text.substring(charset).indexOf(">") + 1;
 const comment = at("<!--\n url:");
@@ -73,7 +76,8 @@ console.log([
 // declaration precedes the comment, because the comment carries an unbounded URL
 check("doctype opens the file", doctype, 0);
 check("root element start tag follows the doctype with nothing between", root, doctype + "<!DOCTYPE html>".length);
-check("charset declaration follows the root element start tag", charset, root + "<html data-sfz>".length);
+check("charset declaration follows the root element start tag", charset, root + rootStartTag[0].length);
+check("the CRC-32 of the file is the one its root element start tag shows", crc32(bytes).toString(16).padStart(8, "0"), rootStartTag[1]);
 check("the comment begins where the charset declaration ends", comment, charsetEnd);
 check("the charset declaration is inside the prescan window", charsetEnd <= 1024, true);
 

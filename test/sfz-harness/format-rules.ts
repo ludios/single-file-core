@@ -113,7 +113,7 @@ function imageResource(url: string): ArchiveFile {
 	pageData.doctype = "<!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.1//EN\" \"" + "x".repeat(2000) + ".dtd\">";
 	const { bytes } = await runProcess(pageData, options);
 	const text = decodeText(bytes);
-	check("oversized doctype is replaced", text.startsWith("<!DOCTYPE html><html data-sfz>"), true);
+	check("oversized doctype is replaced", /^<!DOCTYPE html><html data-sf-crc32="[0-9a-f]{8}" data-sf-crc32-filler="[0-7]{12}" data-sfz>/.test(text), true);
 	check("pdf header stays inside the scan window", text.indexOf("%PDF-") <= 1024, true);
 }
 
@@ -123,7 +123,7 @@ function imageResource(url: string): ArchiveFile {
 	pageData.doctype = "<!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.1//EN\" \"" + "x".repeat(2000) + ".dtd\">";
 	const { bytes } = await runProcess(pageData, options);
 	const text = decodeText(bytes);
-	check("oversized doctype is replaced without the pdf face", text.startsWith("<!DOCTYPE html><html data-sfz>"), true);
+	check("oversized doctype is replaced without the pdf face", /^<!DOCTYPE html><html data-sf-crc32="[0-9a-f]{8}" data-sf-crc32-filler="[0-7]{12}" data-sfz>/.test(text), true);
 	check("charset declaration stays inside the scan window", charsetDeclarationEnd(text) <= 1024, true);
 }
 

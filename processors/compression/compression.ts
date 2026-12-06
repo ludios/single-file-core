@@ -32,6 +32,7 @@ import {
 } from "./../../vendor/zip/zip.js";
 import type { ZipWriterAddDataOptions, ZipWriterConstructorOptions } from "./../../vendor/zip/zip.js";
 import type { AdditionalPageData, CaptureOptions, Resource } from "./../../core/types.ts";
+import { EMPTY_SLOT, setBytesChecksum } from "./../../modules/checksum.ts";
 import {
 	extract
 } from "./compression-extract.ts";
@@ -406,6 +407,9 @@ async function buildArchive(pageData: ArchivePageData, options: CompressionOptio
 			options.embeddedImage.slice(options.embeddedImage.length - PNG_IEND_LENGTH)
 		], { type: "application/octet-stream" });
 	} else {
+		if (options.selfExtractingArchive) {
+			setBytesChecksum(pageContent);
+		}
 		return new Blob([pageContent], { type: "application/octet-stream" });
 	}
 }
@@ -625,9 +629,11 @@ function getStartHTMLArray(pageData: ArchivePageData, options: CompressionOption
 	if (options.includeBOM && !options.extractDataFromPage && !options.embeddedImage) {
 		bom = "\ufeff";
 	}
-	const doctype = options.embeddedImage ? "" : pageData.doctype;
+	const doctype = options.embeddedImage ? "" : pageData.doctype || "";
 	const charset = options.extractDataFromPage ? "windows-1252" : "utf-8";
-	const documentStart = "<html data-sfz><meta charset=" + charset + ">";
+	// the checksum of the whole file, as a page has it; a file which starts as an image has none,
+	// since its root start tag is not at the start of the file
+	const documentStart = "<html" + (options.embeddedImage ? "" : " " + EMPTY_SLOT) + " data-sfz><meta charset=" + charset + ">";
 	const startOffset = options.embeddedImage ?
 		PNG_SIGNATURE_LENGTH + PNG_IHDR_LENGTH + PNG_TEXT_CHUNK_HEADER_LENGTH : 0;
 	let html = bom + doctype + documentStart;

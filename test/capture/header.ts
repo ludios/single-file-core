@@ -1,5 +1,5 @@
 import { crc32 } from "node:zlib";
-import { capture, frameData, html, WIN_ID_ATTRIBUTE_NAME } from "./common.ts";
+import { capture, captureArchive, capturePageData, frameData, html, WIN_ID_ATTRIBUTE_NAME } from "./common.ts";
 
 // A saved page says what it is in data-sf-* attributes at the start of its root start tag: the
 // CRC-32 of the file and its filler, the version of this header, then one fact per attribute. The
@@ -8,6 +8,7 @@ import { capture, frameData, html, WIN_ID_ATTRIBUTE_NAME } from "./common.ts";
 // true of its capture, and says that it was saved again.
 const { getBrowser, getViewport, getSavedDate } = await import("../../core/header.ts");
 const { helper: editorHelper } = await import("../../single-file-editor-helper.ts");
+const { getChecksumStatus } = await import("../../modules/checksum.ts");
 
 const PAGE_URL = "https://example.com/page.html?a=1&b=2";
 const OTHER_URL = "https://example.org/other.html";
@@ -165,6 +166,22 @@ let failed = false;
 	const savedAgain = await capture({}, { url: OTHER_URL, content, insertSingleFileComment: true });
 	const savedAgainAttributes = getAttributes(savedAgain);
 	check("the resources: saved again, the counts of the capture stay", [savedAgainAttributes["data-sf-resources-embedded"], savedAgainAttributes["data-sf-resources-failed"], savedAgainAttributes["data-sf-resources-rejected"]], ["3", "1", "2"]);
+}
+
+// A self-extracting archive is a page too: the root start tag of its wrapper shows the CRC-32 of the
+// whole file, ZIP data included. The page inside has its own, which is also the CRC-32 its ZIP
+// entry records. A ZIP file has no root start tag to hold one.
+{
+	const pageData = await capturePageData(resources, { ...OPTIONS, compressContent: true, selfExtractingArchive: true });
+	const data = new Uint8Array(pageData.content as number[]);
+	check("a self-extracting archive: its root start tag", /^<!DOCTYPE html><html data-sf-crc32="[0-9a-f]{8}" data-sf-crc32-filler="[0-7]{12}" data-sfz><meta charset=utf-8>/.test(new TextDecoder().decode(data.subarray(0, 200))), true);
+	check("a self-extracting archive: the status of the file", getChecksumStatus(data), "ok");
+	data[data.length - 100] ^= 1;
+	check("a self-extracting archive: with a changed byte in its ZIP data", getChecksumStatus(data), "mismatch");
+	const archivePageData = await captureArchive(resources, OPTIONS);
+	check("a self-extracting archive: the status of the page inside", getChecksumStatus(encoder.encode(archivePageData.content as string)), "ok");
+	const zipPageData = await capturePageData(resources, { ...OPTIONS, compressContent: true, selfExtractingArchive: false });
+	check("a ZIP file: no checksum", getChecksumStatus(new Uint8Array(zipPageData.content as number[])), "none");
 }
 
 // the editor serializes the page it shows: its helper writes the header from the one the page had

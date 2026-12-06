@@ -1864,9 +1864,11 @@ starts within 8 MiB, and the `page.pdf` header counts.
 
 ### 8.2 Anatomy of a small archive
 
-Offsets in `universal.sfz.html` (123077 bytes, two entries, saved from `example.com`
+Offsets in `universal.sfz.html` (123138 bytes, two entries, saved from `example.com`
 with the §8.3 command, on the build named there).
 The layout is the *universal* row of the byte map (§3).
+The root element start tag has since gained the two attributes of the checksum, and the
+offsets after it are those of that capture moved by their 61 bytes.
 
 These numbers are one capture, not a contract. Everything from the bootstrap onward
 moves whenever the inlined ZIP library changes size, so treat the table as an
@@ -1881,25 +1883,25 @@ specimen without a network.
 | Offset | Bytes | Region |
 |---|---|---|
 | 0 | `<!DOCTYPE html>` | `html-prologue` begins |
-| 15 | `<html data-sfz>` | root element start tag; the attribute is the reference implementation's own marker (§1.3) |
-| 30 | `<meta charset=windows-1252>` | the charset rule, inside the first 1024 bytes (§2.1) |
-| 57 | `<!--` … `-->` (ends at 200) | comment written by the implementation; its content is implementation-defined, but where it may appear is not (§3.1, §4.6, §5.6). It follows the charset declaration so it cannot push it out of the prescan window |
-| 200 | `<title>` … `</title>` (ends at 229) | the page title, as numeric character references (§4.6) |
-| 677 | `<style>` | the stylesheet of the blank-page backstop (§4.1) |
-| 855 | `<body hidden>` | start of the blank-page backstop (§4.1) |
-| 868, 913 | wait and error messages | the two visible elements |
-| 1134 | `<script>` … `</script>` (ends at 121993) | `bootstrap`: ZIP reader, extractor, display, acquisition |
-| 121993 | `<!--sfz-data` | wrapper start tag, opening the ZIP region and carrying its identifier (§5.1) |
-| 122005 | `PK\3\4` | first local file header, `index.html` (1110 bytes, deflated to 593) — the ZIP region begins |
-| 122647 | `PK\3\4` | local file header, `manifest.json` (168 bytes, deflated to 130) |
-| 122829 | `PK\1\2` | central directory: `index.html`, then `manifest.json` |
-| 122981 | `PK\5\6` | EOCD: 2 entries, directory size 152, directory offset 122829 — an absolute file position (§5.3) — comment length 0 |
-| 123003 | `-->` | wrapper close tag; the ZIP region ends here |
-| 123006 | `<sfz-extra-data>` … `</sfz-extra-data>` | recovery payload, appended placement (§5.2); 24 base64 characters for this archive |
-| 123063 | `</body></html>` | end tags; end of file at 123077 |
+| 15 | `<html data-sf-crc32="…" data-sf-crc32-filler="…" data-sfz>` | root element start tag; `data-sfz` is the reference implementation's own marker (§1.3), and the two attributes before it hold the CRC-32 of the whole file ([saved-page-header.md](saved-page-header.md)) |
+| 91 | `<meta charset=windows-1252>` | the charset rule, inside the first 1024 bytes (§2.1) |
+| 118 | `<!--` … `-->` (ends at 261) | comment written by the implementation; its content is implementation-defined, but where it may appear is not (§3.1, §4.6, §5.6). It follows the charset declaration so it cannot push it out of the prescan window |
+| 261 | `<title>` … `</title>` (ends at 290) | the page title, as numeric character references (§4.6) |
+| 738 | `<style>` | the stylesheet of the blank-page backstop (§4.1) |
+| 916 | `<body hidden>` | start of the blank-page backstop (§4.1) |
+| 929, 974 | wait and error messages | the two visible elements |
+| 1195 | `<script>` … `</script>` (ends at 122054) | `bootstrap`: ZIP reader, extractor, display, acquisition |
+| 122054 | `<!--sfz-data` | wrapper start tag, opening the ZIP region and carrying its identifier (§5.1) |
+| 122066 | `PK\3\4` | first local file header, `index.html` (1110 bytes, deflated to 593) — the ZIP region begins |
+| 122708 | `PK\3\4` | local file header, `manifest.json` (168 bytes, deflated to 130) |
+| 122890 | `PK\1\2` | central directory: `index.html`, then `manifest.json` |
+| 123042 | `PK\5\6` | EOCD: 2 entries, directory size 152, directory offset 122890 — an absolute file position (§5.3) — comment length 0 |
+| 123064 | `-->` | wrapper close tag; the ZIP region ends here |
+| 123067 | `<sfz-extra-data>` … `</sfz-extra-data>` | recovery payload, appended placement (§5.2); 24 base64 characters for this archive |
+| 123124 | `</body></html>` | end tags; end of file at 123138 |
 
 The appended run is 74 bytes, well inside the 16361-byte default budget (§5.2). The ZIP region
-is the 998 bytes from 122005 to 123003; the universal extractor reproduces the first 996
+is the 998 bytes from 122066 to 123064; the universal extractor reproduces the first 996
 of them and supplies the last two itself (§1.3).
 
 ### 8.3 Specimens
