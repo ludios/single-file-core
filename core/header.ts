@@ -47,7 +47,6 @@ const HEADER_NAMES = [
 	"browser",
 	"viewport"
 ];
-const HEADER_ATTRIBUTE_NAMES = [CHECKSUM_ATTRIBUTE_NAME, FILLER_ATTRIBUTE_NAME, HEADER_VERSION_ATTRIBUTE_NAME, ...HEADER_NAMES.map(name => HEADER_ATTRIBUTE_PREFIX + name)];
 const BROWSER_PATTERNS: [RegExp, string][] = [
 	[/\bEdg\/(\d+)/, "Edge"],
 	[/\bOPR\/(\d+)/, "Opera"],
@@ -59,6 +58,7 @@ const BROWSER_PATTERNS: [RegExp, string][] = [
 ];
 
 export {
+	hasHeader,
 	getHeader,
 	setHeader,
 	removeHeader,
@@ -72,10 +72,15 @@ type Header = Record<string, string>;
 
 export type { Header };
 
-// Returns the header of a page saved with one, and undefined for any other page.
+function hasHeader(doc: Document): boolean {
+	return doc.documentElement.hasAttribute(HEADER_VERSION_ATTRIBUTE_NAME);
+}
+
+// Returns the header of a page saved with one of this version, and undefined for any other page:
+// the facts of a later version may not mean what they mean here.
 function getHeader(doc: Document): Header | undefined {
 	const rootElement = doc.documentElement;
-	if (rootElement.hasAttribute(HEADER_VERSION_ATTRIBUTE_NAME)) {
+	if (rootElement.getAttribute(HEADER_VERSION_ATTRIBUTE_NAME) == HEADER_VERSION) {
 		const header: Header = {};
 		HEADER_NAMES.forEach(name => {
 			if (rootElement.hasAttribute(HEADER_ATTRIBUTE_PREFIX + name)) {
@@ -105,8 +110,10 @@ function setHeader(doc: Document, header: Header): void {
 	attributes.forEach(attribute => rootElement.setAttributeNode(attribute));
 }
 
+// Removes the header of a page, with the attributes a later version may have added to it.
 function removeHeader(doc: Document): void {
-	HEADER_ATTRIBUTE_NAMES.forEach(attributeName => doc.documentElement.removeAttribute(attributeName));
+	const rootElement = doc.documentElement;
+	Array.from(rootElement.attributes).filter(attribute => attribute.name.startsWith(HEADER_ATTRIBUTE_PREFIX)).forEach(attribute => rootElement.removeAttributeNode(attribute));
 }
 
 // The date in UTC to the second, e.g. 2026-12-06T14:03:11Z, or undefined when it is not one.

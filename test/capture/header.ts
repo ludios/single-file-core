@@ -117,6 +117,53 @@ let failed = false;
 	check("an undated page of upstream saved again: the header has no date", "data-sf-saved" in getAttributes(content), false);
 }
 
+// the header alone says where and when the page was captured once its comment is gone, and the new
+// comment says the same
+{
+	const first = (await capture(resources, OPTIONS)).replace(/<!--[^]*?-->/, "").replace(/ data-sf-saved="[^"]+"/, " data-sf-saved=\"2020-01-02T03:04:05Z\"");
+	const content = await capture({ [OTHER_URL]: { body: first } }, { url: OTHER_URL, content: first, insertSingleFileComment: true });
+	const attributes = getAttributes(content);
+	const comment = content.substring(content.indexOf("<!--") + 4, content.indexOf("-->"));
+	check("saved again without its comment: the URL and the date of the capture", [attributes["data-sf-url"], attributes["data-sf-saved"], attributes["data-sf-operation"]], [PAGE_URL, "2020-01-02T03:04:05Z", "resave"]);
+	check("saved again without its comment: the comment gets them", [comment.includes(" url: " + PAGE_URL + " \n"), getSavedDate(comment.split("saved date: ")[1].trim())], [true, "2020-01-02T03:04:05Z"]);
+}
+
+{
+	const first = (await capture(resources, { ...OPTIONS, removeSavedDate: true })).replace(/<!--[^]*?-->/, "");
+	const content = await capture({ [OTHER_URL]: { body: first } }, { url: OTHER_URL, content: first, insertSingleFileComment: true });
+	check("an undated page saved again without its comment: still undated", ["data-sf-saved" in getAttributes(content), content.includes("saved date:")], [false, false]);
+}
+
+// a header of another version is replaced, with the attributes this version does not know, and
+// none of its facts are taken for those of this version
+{
+	const first = (await capture(resources, OPTIONS)).replace("data-sf-header=\"1\"", "data-sf-header=\"2\" data-sf-later=\"x\"").replace("data-sf-scope=\"page\"", "data-sf-scope=\"other\"").replace(/<!--[^]*?-->/, "");
+	const content = await capture({ [OTHER_URL]: { body: first } }, { url: OTHER_URL, content: first, insertSingleFileComment: true });
+	const attributes = getAttributes(content);
+	check("a header of a later version saved again", [attributes["data-sf-header"], attributes["data-sf-operation"], attributes["data-sf-scope"], attributes["data-sf-later"], attributes["data-sf-url"]], ["1", "resave", undefined, undefined, OTHER_URL]);
+}
+
+{
+	const page = "<!DOCTYPE html><html data-sf-theme=\"dark\" title=\"a > b\"><head></head><body><p>one</p></body></html>";
+	const content = await capture({ [PAGE_URL]: { body: page } }, { url: PAGE_URL, content: page });
+	check("without the comment: an attribute of the page which only looks like the header stays", content.includes("<html data-sf-theme=\"dark\" title=\"a &gt; b\">"), true);
+	const withHeader = await capture({ [PAGE_URL]: { body: page } }, { url: PAGE_URL, content: page, insertSingleFileComment: true });
+	check("an attribute of the root with a \">\": the root start tag still ends at its first one", [withHeader.match(ROOT_START_TAG_PATTERN)[0].endsWith(" title=\"a &gt; b\">"), getAttributes(withHeader).title], [true, "a > b"]);
+}
+
+// a root start tag which a reader cannot reach, behind a doctype of a kilobyte, gets the header
+// without the checksum, and not two attributes of zeros
+{
+	const page = "<!DOCTYPE html SYSTEM \"" + "x".repeat(1100) + "\"><html><head></head><body></body></html>";
+	const content = await capture({ [PAGE_URL]: { body: page } }, { url: PAGE_URL, content: page, insertSingleFileComment: true });
+	check("an overlong doctype: the header without the checksum", [content.includes("<html data-sf-header=\"1\" "), content.includes("data-sf-crc32"), getChecksumStatus(encoder.encode(content))], [true, false, "none"]);
+}
+
+{
+	const content = await capture({ [OTHER_URL]: { body: UNDATED_UPSTREAM_PAGE } }, { url: OTHER_URL, content: UNDATED_UPSTREAM_PAGE, insertSingleFileComment: true });
+	check("an undated page of upstream saved again: its comment gets no date", content.includes("saved date:"), false);
+}
+
 {
 	const first = await capture(resources, OPTIONS);
 	const content = await capture({ [OTHER_URL]: { body: first } }, { url: OTHER_URL, content: first });
@@ -179,7 +226,7 @@ let failed = false;
 	data[data.length - 100] ^= 1;
 	check("a self-extracting archive: with a changed byte in its ZIP data", getChecksumStatus(data), "mismatch");
 	const archivePageData = await captureArchive(resources, OPTIONS);
-	check("a self-extracting archive: the status of the page inside", getChecksumStatus(encoder.encode(archivePageData.content as string)), "ok");
+	check("a self-extracting archive: the status of the page inside", getChecksumStatus(encoder.encode(archivePageData.content)), "ok");
 	const zipPageData = await capturePageData(resources, { ...OPTIONS, compressContent: true, selfExtractingArchive: false });
 	check("a ZIP file: no checksum", getChecksumStatus(new Uint8Array(zipPageData.content as number[])), "none");
 }
@@ -189,13 +236,13 @@ let failed = false;
 {
 	const first = await capture(resources, { ...OPTIONS, infobarTemplate: "old note", applicationVersion: "1.0.0", applicationCommit: "1".repeat(40) });
 	const doc = new globalThis.DOMParser().parseFromString(first, "text/html");
-	editorHelper.updateInfobarContent(doc, "new note");
+	editorHelper.updateInfobarContent(doc, " new --> note ");
 	editorHelper.updateHeader(doc, { operation: "editor", extension: "2.0.0", "extension-commit": "", "core-commit": "2".repeat(40) });
 	const content = editorHelper.setChecksum(editorHelper.serialize(doc) + "<script>/* notes */</script>");
 	const attributes = getAttributes(content);
 	check("edited: the facts of the header", Object.keys(attributes), ["data-sf-crc32", "data-sf-crc32-filler", "data-sf-header", "data-sf-url", "data-sf-saved", "data-sf-info", "data-sf-scope", "data-sf-operation", "data-sf-extension", "data-sf-core-commit", "data-sf-resources-embedded", "data-sf-resources-failed", "data-sf-resources-blocked", "data-sf-resources-rejected", "data-sf-resources-oversized", "lang", "class"]);
 	check("edited: the operation and the builds of the editor", [attributes["data-sf-operation"], attributes["data-sf-extension"], attributes["data-sf-core-commit"]], ["editor", "2.0.0", "2".repeat(40)]);
-	check("edited: the infobar text of the comment", attributes["data-sf-info"], "new note");
+	check("edited: the infobar text as typed, without the spaces around it", attributes["data-sf-info"], "new --> note");
 	check("edited: the URL, the date and the scope of the capture", [attributes["data-sf-url"], attributes["data-sf-saved"], attributes["data-sf-scope"]], [PAGE_URL, getAttributes(first)["data-sf-saved"], "page"]);
 	check("edited: the checksum covers what follows the page", getChecksum(content), attributes["data-sf-crc32"]);
 }

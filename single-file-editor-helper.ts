@@ -29,6 +29,7 @@ import * as zip from "./vendor/zip/zip.js";
 import { extract } from "./processors/compression/compression-extract.ts";
 import { display } from "./processors/compression/compression-display.ts";
 import * as notes from "./core/notes.ts";
+import { HEADER_ATTRIBUTE_PREFIX } from "./modules/checksum.ts";
 import { getHeader, setHeader, getSavedDate } from "./core/header.ts";
 import { setChecksum } from "./modules/checksum.ts";
 import type { Header } from "./core/header.ts";
@@ -48,13 +49,18 @@ const helper = {
 	extractInfobarData(doc: Document): infobar.InfobarData {
 		return infobar.extractInfobarData(doc);
 	},
+	// the header of the page, when it has one, gets the text as the comment does
 	updateInfobarContent(doc: Document, infobarContent: string): boolean {
-		return infobar.updateInfobarContent(doc, infobarContent);
+		const updated = infobar.updateInfobarContent(doc, infobarContent);
+		if (updated && getHeader(doc)) {
+			doc.documentElement.setAttribute(HEADER_ATTRIBUTE_PREFIX + "info", (infobarContent || "").split("\n").map(line => line.trim()).join("\n").trim());
+		}
+		return updated;
 	},
-	// Writes the header of a page the editor saves: what the header of the page said, then what its
-	// comment says, which the editor may have changed, then the facts given.
+	// Writes the header of a page the editor saves: what the header of the page said, or what its
+	// comment says when it had none, then the facts given.
 	updateHeader(doc: Document, header: Header): void {
-		const savedHeader = getHeader(doc) || {};
+		const savedHeader = getHeader(doc);
 		let infobarData;
 		try {
 			infobarData = infobar.extractInfobarData(doc);
@@ -62,8 +68,8 @@ const helper = {
 		} catch (error) {
 			// a comment which names SingleFile without being its comment
 		}
-		const commentHeader = infobarData && { url: infobarData.saveUrl, saved: savedHeader.saved || getSavedDate(infobarData.saveDate), info: infobarData.infobarContent };
-		setHeader(doc, Object.assign({}, savedHeader, commentHeader, header));
+		const commentHeader = infobarData && { url: infobarData.saveUrl, saved: getSavedDate(infobarData.saveDate), info: infobarData.infobarContent };
+		setHeader(doc, Object.assign({}, savedHeader || commentHeader, header));
 	},
 	setChecksum(content: string): string {
 		return setChecksum(content);

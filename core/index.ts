@@ -25,8 +25,8 @@ import {
 	getProcessorHelperClass,
 	cssTree
 } from "./processor-helper.ts";
-import { getHeader, setHeader, removeHeader, getSavedDate, getBrowser, getViewport } from "./header.ts";
-import { setChecksum } from "../modules/checksum.ts";
+import { hasHeader, getHeader, setHeader, removeHeader, getSavedDate, getBrowser, getViewport } from "./header.ts";
+import { EMPTY_SLOT, setChecksum } from "../modules/checksum.ts";
 import type { Header } from "./header.ts";
 import type { CaptureOptions, ContentFetchOptions, FrameData, ImageInfo, Manifest, ManifestData, ManifestEntry, ManifestFrame, PageData, Resources, StylesheetKey, Stylesheets } from "./types.ts";
 import type { ProcessorHelperCommon } from "./lib/processor-helper-common.ts";
@@ -806,7 +806,7 @@ class Processor {
 			let infobarURL: string = this.options.saveUrl, infobarSaveDate: Date | string = this.options.saveDate;
 			// the header of the page when it is a saved page which is saved again
 			const savedHeader = getHeader(this.doc);
-			let savedPage = Boolean(savedHeader);
+			let savedComment = false;
 			if (firstComment.nodeType == 8 && (firstComment.textContent.includes(util.COMMENT_HEADER_LEGACY) || firstComment.textContent.includes(util.COMMENT_HEADER))) {
 				const info = this.doc.documentElement.firstChild.textContent.split("\n");
 				try {
@@ -814,16 +814,26 @@ class Processor {
 					infobarURL = url.split("url: ")[1].trim();
 					infobarSaveDate = saveDate.split("saved date: ")[1];
 					firstComment.remove();
-					savedPage = true;
+					savedComment = true;
 					// eslint-disable-next-line no-unused-vars
 				} catch (error) {
 					// ignored
 				}
 			}
+			// the URL and the date of the capture are those of the header, then those of the comment
+			if (savedHeader) {
+				infobarURL = savedHeader.url || infobarURL;
+				if (getSavedDate(savedHeader.saved)) {
+					infobarSaveDate = new Date(savedHeader.saved);
+				} else if (!savedComment) {
+					infobarSaveDate = undefined;
+				}
+			}
+			const savedPage = savedComment || hasHeader(this.doc);
 			const infobarContent = (this.options.infobarContent || "").replace(/\\n/g, "\n").replace(/\\t/g, "\t");
 			commentText = "\n " + (this.options.useLegacyCommentHeader ? util.COMMENT_HEADER_LEGACY : util.COMMENT_HEADER) +
 				" \n url: " + infobarURL +
-				(this.options.removeSavedDate ? " " : " \n saved date: " + infobarSaveDate) +
+				(this.options.removeSavedDate || !infobarSaveDate ? " " : " \n saved date: " + infobarSaveDate) +
 				(infobarContent ? " \n info: " + infobarContent : "") + "\n";
 			// the infobar template resolves {page-title} and its kind against the captured page, so
 			// this text can carry "-->" and close the comment early, turning the rest into markup.
@@ -834,7 +844,7 @@ class Processor {
 			// what was true of the page when it was captured stays when it is saved again
 			const header: Header = Object.assign({}, savedHeader, {
 				url: infobarURL,
-				saved: this.options.removeSavedDate ? undefined : (savedHeader && savedHeader.saved) || getSavedDate(infobarSaveDate),
+				saved: this.options.removeSavedDate ? undefined : getSavedDate(infobarSaveDate),
 				info: infobarContent,
 				operation: savedPage ? "resave" : "capture",
 				extension: this.options.applicationVersion,
@@ -854,7 +864,7 @@ class Processor {
 				Object.keys(this.options.resourceCounts).forEach(outcome => header["resources-" + outcome] = String(this.options.resourceCounts[outcome]));
 			}
 			setHeader(this.doc, header);
-		} else if (this.options.rootDocument) {
+		} else if (this.options.rootDocument && hasHeader(this.doc)) {
 			removeHeader(this.doc);
 		}
 		const legacyInfobarElement = this.doc.querySelector("singlefile-infobar");
@@ -923,7 +933,13 @@ class Processor {
 				content = util.serialize(this.doc, this.options.compressHTML, closedParagraphs);
 			}
 		}
-		content = setChecksum(content);
+		const checkedContent = setChecksum(content);
+		if (checkedContent == content && this.options.insertSingleFileComment) {
+			// the root start tag is out of the reach of a reader, behind an overlong doctype
+			content = content.replace(" " + EMPTY_SLOT, "");
+		} else {
+			content = checkedContent;
+		}
 		if (this.options.displayStats) {
 			const contentSize = util.getContentSize(content);
 			this.stats.set("processed", "HTML bytes", contentSize);

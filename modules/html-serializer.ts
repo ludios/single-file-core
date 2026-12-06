@@ -165,13 +165,16 @@ function serializeAttribute(attribute: Attr, element: Element, compressHTML: boo
 			value = Array.from(element.classList).map(className => className.trim()).join(" ");
 		}
 		// the header of a saved page is read without an HTML parser: its attributes keep their double
-		// quotes, and hold no ">" a reader could take for the end of the root start tag
-		const headerAttribute = name.startsWith(HEADER_ATTRIBUTE_PREFIX) && element == element.ownerDocument.documentElement;
+		// quotes, and no attribute of the root holds a ">" a reader could take for the end of its
+		// start tag
+		const rootAttribute = element == element.ownerDocument.documentElement;
 		let simpleQuotesValue;
 		value = value.replace(/&/g, "&amp;").replace(/\u00a0/g, "&nbsp;");
-		if (headerAttribute) {
-			compressHTML = false;
+		if (rootAttribute) {
 			value = value.replace(/</g, "&lt;").replace(/>/g, "&gt;");
+			if (name.startsWith(HEADER_ATTRIBUTE_PREFIX)) {
+				compressHTML = false;
+			}
 		}
 		if (value.includes("\"")) {
 			if (value.includes("'") || !compressHTML) {
