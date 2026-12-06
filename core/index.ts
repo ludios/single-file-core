@@ -272,6 +272,10 @@ class Runner {
 			this.options.saveFilenameTemplateData = true;
 			this.options.omitReferrerInTemplateData = !/{url-referrer/.test(this.options.filenameTemplate);
 		}
+		if (root) {
+			// one object, which the options of the frames are copied with
+			this.options.resourceCounts = { embedded: 0, failed: 0, blocked: 0, rejected: 0, oversized: 0 };
+		}
 		if (root && this.options.win) {
 			this.options.browser = getBrowser(this.options.win);
 			this.options.viewport = getViewport(this.options.win);
@@ -562,7 +566,8 @@ class BatchRequest<TContent extends string | Uint8Array<ArrayBuffer> = string | 
 						blockMixedContent,
 						acceptHeaders: options.acceptHeaders,
 						networkTimeout: options.networkTimeout,
-						manifestEntries: options.manifestEntries
+						manifestEntries: options.manifestEntries,
+						resourceCounts: options.resourceCounts
 					});
 				} finally {
 					release();
@@ -749,7 +754,8 @@ class Processor {
 				expectedType: "document",
 				acceptHeaders: this.options.acceptHeaders,
 				networkTimeout: this.options.networkTimeout,
-				manifestEntries: this.options.manifestEntries
+				manifestEntries: this.options.manifestEntries,
+				resourceCounts: this.options.resourceCounts
 			});
 			pageContent = content.data || "";
 		}
@@ -846,6 +852,7 @@ class Processor {
 			if (!savedPage) {
 				header.browser = this.options.browser;
 				header.viewport = this.options.viewport;
+				Object.keys(this.options.resourceCounts).forEach(outcome => header["resources-" + outcome] = String(this.options.resourceCounts[outcome]));
 			}
 			setHeader(this.doc, header);
 		} else if (this.options.rootDocument) {

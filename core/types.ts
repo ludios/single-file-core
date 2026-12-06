@@ -148,6 +148,9 @@ export interface ManifestEntry {
 	timing?: ManifestTiming;
 }
 
+// How many resources of the page and its frames the capture fetched, by what became of them.
+export type ResourceCounts = Record<ManifestEntry["outcome"], number>;
+
 // A captured document in the manifest: the top document or a frame named by its window ID.
 export interface ManifestFrame {
 	id: string;
@@ -477,6 +480,7 @@ export interface CaptureContext extends Partial<Omit<DocData, "markedElements" |
 	stylesheetReferrers?: Map<string, StylesheetReferrer>;
 	generatedDataURIs?: Set<string>;
 	manifestEntries?: ManifestEntry[];
+	resourceCounts?: ResourceCounts;
 	inlineStylesheets?: Map<number, InlineStylesheet>;
 	inlineStylesheetsRefs?: Map<Element, number>;
 	scrolling?: string;
@@ -545,4 +549,5 @@ export interface ContentFetchOptions {
 	acceptHeaders?: Record<string, string>;
 	networkTimeout?: number;
 	manifestEntries?: ManifestEntry[];
+	resourceCounts?: ResourceCounts;
 }

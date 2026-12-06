@@ -316,7 +316,8 @@ function getProcessorHelperClass(utilInstance: Util) {
 					expectedType: "stylesheet",
 					acceptHeaders: options.acceptHeaders,
 					networkTimeout: options.networkTimeout,
-					manifestEntries: options.manifestEntries
+					manifestEntries: options.manifestEntries,
+					resourceCounts: options.resourceCounts
 				});
 				if (content.failed) {
 					const liveContent = this.getLiveStylesheetContent(element, options);
@@ -530,7 +531,8 @@ function getProcessorHelperClass(utilInstance: Util) {
 													referrerPolicy: getReferrerPolicy(resourceElement),
 													acceptHeaders: options.acceptHeaders,
 													networkTimeout: options.networkTimeout,
-													manifestEntries: options.manifestEntries
+													manifestEntries: options.manifestEntries,
+													resourceCounts: options.resourceCounts
 												})).data;
 												// eslint-disable-next-line no-unused-vars
 											} catch (error) {

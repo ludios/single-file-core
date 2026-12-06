@@ -1,5 +1,5 @@
 import { crc32 } from "node:zlib";
-import { capture, html } from "./common.ts";
+import { capture, frameData, html, WIN_ID_ATTRIBUTE_NAME } from "./common.ts";
 
 // A saved page says what it is in data-sf-* attributes at the start of its root start tag: the
 // CRC-32 of the file and its filler, the version of this header, then one fact per attribute. The
@@ -25,7 +25,7 @@ let failed = false;
 	const content = await capture(resources, OPTIONS);
 	const attributes = getAttributes(content);
 	const names = Object.keys(attributes);
-	check("a page: the header comes first, then the attributes the root had", names, ["data-sf-crc32", "data-sf-crc32-filler", "data-sf-header", "data-sf-url", "data-sf-saved", "data-sf-scope", "data-sf-operation", "lang", "class"]);
+	check("a page: the header comes first, then the attributes the root had", names, ["data-sf-crc32", "data-sf-crc32-filler", "data-sf-header", "data-sf-url", "data-sf-saved", "data-sf-scope", "data-sf-operation", "data-sf-resources-embedded", "data-sf-resources-failed", "data-sf-resources-blocked", "data-sf-resources-rejected", "data-sf-resources-oversized", "lang", "class"]);
 	check("a page: the root start tag is the first thing after the doctype", content.startsWith("<!DOCTYPE html> <html data-sf-crc32=\"" + attributes["data-sf-crc32"] + "\" data-sf-crc32-filler=\"" + attributes["data-sf-crc32-filler"] + "\" data-sf-header=\"1\" "), true);
 	check("a page: the CRC-32 of the file is the one it shows", crc32(encoder.encode(content)).toString(16).padStart(8, "0"), attributes["data-sf-crc32"]);
 	check("a page: the URL", attributes["data-sf-url"], PAGE_URL);
@@ -57,7 +57,7 @@ let failed = false;
 {
 	const content = await capture(resources, { ...OPTIONS, compressHTML: true });
 	const rootStartTag = content.match(ROOT_START_TAG_PATTERN)[0];
-	check("compressed HTML: the header keeps its quotes", /^<html data-sf-crc32="[0-9a-f]{8}" data-sf-crc32-filler="[0-7]{12}" data-sf-header="1" data-sf-url="[^"]+" data-sf-saved="[^"]+" data-sf-scope="page" data-sf-operation="capture" lang=en class="a b">$/.test(rootStartTag), true);
+	check("compressed HTML: the header keeps its quotes", /^<html data-sf-crc32="[0-9a-f]{8}" data-sf-crc32-filler="[0-7]{12}" data-sf-header="1" data-sf-url="[^"]+" data-sf-saved="[^"]+" data-sf-scope="page" data-sf-operation="capture"( data-sf-resources-[a-z]+="0"){5} lang=en class="a b">$/.test(rootStartTag), true);
 	check("compressed HTML: the URL keeps its ampersand escaped", rootStartTag.includes("data-sf-url=\"https://example.com/page.html?a=1&amp;b=2\""), true);
 	check("compressed HTML: the checksum holds", getChecksum(content), getAttributes(content)["data-sf-crc32"]);
 }
@@ -88,7 +88,7 @@ let failed = false;
 		.replace(/ data-sf-saved="[^"x]+"/, " data-sf-saved=\"2020-01-02T03:04:05Z\"").replace(" data-sf-saved=\"x\"", "");
 	const content = await capture({ [OTHER_URL]: { body: first } }, { url: OTHER_URL, content: first, insertSingleFileComment: true, applicationVersion: "2.0.0", infobarTemplate: "note" });
 	const attributes = getAttributes(content);
-	check("saved again: the facts of the header", Object.keys(attributes), ["data-sf-crc32", "data-sf-crc32-filler", "data-sf-header", "data-sf-url", "data-sf-saved", "data-sf-info", "data-sf-scope", "data-sf-operation", "data-sf-extension", "data-sf-browser", "data-sf-viewport", "lang", "class"]);
+	check("saved again: the facts of the header", Object.keys(attributes), ["data-sf-crc32", "data-sf-crc32-filler", "data-sf-header", "data-sf-url", "data-sf-saved", "data-sf-info", "data-sf-scope", "data-sf-operation", "data-sf-extension", "data-sf-resources-embedded", "data-sf-resources-failed", "data-sf-resources-blocked", "data-sf-resources-rejected", "data-sf-resources-oversized", "data-sf-browser", "data-sf-viewport", "lang", "class"]);
 	check("saved again: the operation", attributes["data-sf-operation"], "resave");
 	check("saved again: the URL of the capture", attributes["data-sf-url"], PAGE_URL);
 	check("saved again: the date of the capture", attributes["data-sf-saved"], "2020-01-02T03:04:05Z");
@@ -125,6 +125,45 @@ let failed = false;
 {
 	const content = await capture(resources, { url: PAGE_URL, content: PAGE });
 	check("without the comment: no header", content.startsWith("<!DOCTYPE html> <html lang=\"en\" class=\"a b\">"), true);
+}
+
+// how many resources the capture fetched for the page and its frames, by what became of them: one
+// which is referenced twice is fetched once, and one given as a data URI is not fetched
+{
+	const STYLESHEET_URL = "https://example.com/style.css";
+	const IMAGE_URL = "https://cdn.example.net/picture.png";
+	const EMPTY_URL = "https://example.com/empty.png";
+	const INSECURE_URL = "http://example.com/insecure.css";
+	const UNREACHABLE_URL = "https://example.com/unreachable.png";
+	const MISSING_SCRIPT_URL = "https://example.com/missing.js";
+	const FRAME_URL = "https://example.com/frame.html";
+	const FRAME_SCRIPT_URL = "https://example.com/frame.js";
+	const IMAGE = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]);
+	const RESOURCES_PAGE = html(
+		"<link rel=\"stylesheet\" href=\"" + STYLESHEET_URL + "\"><link rel=\"stylesheet\" href=\"" + INSECURE_URL + "\">" +
+		"<img src=\"" + IMAGE_URL + "\"><img src=\"" + IMAGE_URL + "\"><img src=\"" + EMPTY_URL + "\"><img src=\"" + UNREACHABLE_URL + "\">" +
+		"<img src=\"data:image/gif;base64,R0lGODlhAQABAAAAACw=\">" +
+		"<script src=\"" + MISSING_SCRIPT_URL + "\"></script>" +
+		"<iframe src=\"" + FRAME_URL + "\" " + WIN_ID_ATTRIBUTE_NAME + "=\"0.1\"></iframe>");
+	const FRAME_PAGE = html("<script src=\"" + FRAME_SCRIPT_URL + "\"></script>");
+	const pageResources = {
+		[STYLESHEET_URL]: { body: "body{color:red}", contentType: "text/css" },
+		[IMAGE_URL]: { body: IMAGE, contentType: "image/png" },
+		[EMPTY_URL]: { body: "", contentType: "image/png", status: 404 },
+		[INSECURE_URL]: { body: "body{color:blue}", contentType: "text/css" },
+		[UNREACHABLE_URL]: { onRequest: () => { throw new TypeError("Failed to fetch"); } },
+		[FRAME_SCRIPT_URL]: { body: "console.log(1)", contentType: "text/javascript" }
+	};
+	const options = { url: PAGE_URL, content: RESOURCES_PAGE, frames: [frameData("0.1", FRAME_URL, FRAME_PAGE)], blockScripts: false, blockMixedContent: true, removeUnusedStyles: false, insertSingleFileComment: true };
+	const content = await capture(pageResources, options);
+	const attributes = getAttributes(content);
+	check("the resources: their counts, of the page and its frame", [attributes["data-sf-resources-embedded"], attributes["data-sf-resources-failed"], attributes["data-sf-resources-blocked"], attributes["data-sf-resources-rejected"], attributes["data-sf-resources-oversized"]], ["3", "1", "1", "2", "0"]);
+	check("the resources: the counts come before the browser", Object.keys(attributes).slice(7, 12), ["data-sf-resources-embedded", "data-sf-resources-failed", "data-sf-resources-blocked", "data-sf-resources-rejected", "data-sf-resources-oversized"]);
+	const smallContent = await capture(pageResources, { ...options, maxResourceSizeEnabled: true, maxResourceSize: 0.000001 });
+	check("the resources: those over the maximum size", getAttributes(smallContent)["data-sf-resources-oversized"], "3");
+	const savedAgain = await capture({}, { url: OTHER_URL, content, insertSingleFileComment: true });
+	const savedAgainAttributes = getAttributes(savedAgain);
+	check("the resources: saved again, the counts of the capture stay", [savedAgainAttributes["data-sf-resources-embedded"], savedAgainAttributes["data-sf-resources-failed"], savedAgainAttributes["data-sf-resources-rejected"]], ["3", "1", "2"]);
 }
 
 const BROWSERS: [string, string][] = [

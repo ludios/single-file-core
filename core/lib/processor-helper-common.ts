@@ -444,7 +444,8 @@ abstract class ProcessorHelperCommon {
 			expectedType: "stylesheet",
 			acceptHeaders: options.acceptHeaders,
 			networkTimeout: options.networkTimeout,
-			manifestEntries: options.manifestEntries
+			manifestEntries: options.manifestEntries,
+			resourceCounts: options.resourceCounts
 		});
 		if (!(matchCharsetEquals(content.data, content.charset) || matchCharsetEquals(content.data, options.charset))) {
 			options = Object.assign({}, options, { charset: getCharset(content.data) });

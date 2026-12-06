@@ -297,11 +297,16 @@ function getInstance(utilOptions?: UtilOptions) {
 	function getContent(resourceURL: string, options: ContentFetchOptions & { asBinary: true, inline?: false }): Promise<FetchResponse<Uint8Array<ArrayBuffer>>>;
 	function getContent(resourceURL: string, options: ContentFetchOptions): Promise<FetchResponse>;
 	async function getContent(resourceURL: string, options: ContentFetchOptions): Promise<FetchResponse> {
-		const entry: ManifestEntry = options.manifestEntries && !resourceURL.startsWith(DATA_URI_PREFIX) ? { url: resourceURL, role: options.expectedType || EXPECTED_TYPE_DOCUMENT, outcome: MANIFEST_OUTCOME_FAILED } : undefined;
+		const entry: ManifestEntry = (options.manifestEntries || options.resourceCounts) && !resourceURL.startsWith(DATA_URI_PREFIX) ? { url: resourceURL, role: options.expectedType || EXPECTED_TYPE_DOCUMENT, outcome: MANIFEST_OUTCOME_FAILED } : undefined;
 		const content = await fetchContent(resourceURL, options, entry);
 		if (entry) {
-			options.manifestEntries.push(entry);
-			content.manifestEntry = entry;
+			if (options.resourceCounts) {
+				options.resourceCounts[entry.outcome]++;
+			}
+			if (options.manifestEntries) {
+				options.manifestEntries.push(entry);
+				content.manifestEntry = entry;
+			}
 		}
 		return content;
 	}
@@ -372,7 +377,10 @@ function getInstance(utilOptions?: UtilOptions) {
 			setManifestError(entry, error);
 			return options.inline ? { data: options.asBinary ? helper.EMPTY_RESOURCE : "", resourceURL } : { resourceURL };
 		}
-		await setManifestContent(entry, buffer);
+		// the counts of the header need the outcome only, and no digest of every resource
+		if (options.manifestEntries) {
+			await setManifestContent(entry, buffer);
+		}
 		resourceURL = response.url || resourceURL;
 		let contentType = "", charset;
 		try {
