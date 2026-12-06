@@ -21,6 +21,7 @@
  *   Source.
  */
 
+import * as checksum from "./checksum.ts";
 import * as fontsMinifier from "./css-fonts-minifier.ts";
 import * as mediasAltMinifier from "./css-medias-alt-minifier.ts";
 import * as printMedias from "./css-print-medias.ts";
@@ -30,6 +31,7 @@ import * as serializer from "./html-serializer.ts";
 import * as templateFormatter from "./template-formatter.ts";
 
 export {
+	checksum,
 	fontsMinifier,
 	mediasAltMinifier,
 	printMedias,
