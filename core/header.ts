@@ -53,7 +53,8 @@ const BROWSER_PATTERNS: [RegExp, string][] = [
 	[/\bOPR\/(\d+)/, "Opera"],
 	[/\bVivaldi\/(\d+)/, "Vivaldi"],
 	[/\bFirefox\/(\d+)/, "Firefox"],
-	[/\bChrome\/(\d+)/, "Chrome"],
+	// headless Chrome names itself HeadlessChrome
+	[/Chrome\/(\d+)/, "Chrome"],
 	[/\bVersion\/(\d+).* Safari\//, "Safari"]
 ];
 
